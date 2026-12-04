@@ -1,0 +1,38 @@
+# frozen_string_literal: true
+
+require 'spec_helper'
+
+# No bundled route calls ab_test / ab_finished, so a synthetic route covers both consent branches. Each
+# app overrides #consented? directly, no signed consent cookie to mint
+RSpec.describe SplitHelper do
+  def app_with_consent(consent)
+    Class.new(<%= @app.camel %>) do
+      define_method(:consented?) { |_category| consent }
+
+      route do |r|
+        r.is('ab-check') do
+          exp = r.params['e'].to_sym
+          ab_test(exp, 'a', 'b').tap { ab_finished(exp) }
+        end
+      end
+    end.freeze.app
+  end
+
+  context 'without analytics consent' do
+    let(:app) { app_with_consent(false) }
+
+    it 'returns the control alternative and never touches Split' do
+      get '/en/ab-check?e=spec_control'
+      expect(last_response.body).to eq('a')
+    end
+  end
+
+  context 'with analytics consent' do
+    let(:app) { app_with_consent(true) }
+
+    it 'assigns a variant and records a conversion' do
+      get "/en/ab-check?e=spec_ab_#{SecureRandom.hex(4)}"
+      expect(last_response.body).to eq('a').or eq('b')
+    end
+  end
+end

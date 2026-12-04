@@ -1,0 +1,47 @@
+<section class="prose prose-sm max-w-3xl mx-auto">
+  <h1><%%= t('legal.cookies.title') %></h1>
+  <p><%%= t('legal.cookies.intro') %></p>
+
+  <h2><%%= t('legal.cookies.categories_heading') %></h2>
+
+  <%% @categories.each do |cat| %>
+    <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4 mb-4 not-prose">
+      <legend class="fieldset-legend px-2 text-base font-semibold">
+        <%%= ::I18n.t("consent_kit.categories.#{cat}") %>
+      </legend>
+
+      <p class="text-sm">
+        <%%= ::I18n.t("consent_kit.category_descriptions.#{cat}") %>
+      </p>
+
+      <%% services = @services_by_cat[cat] %>
+      <%% if services.any? %>
+        <p class="text-sm font-medium mt-3"><%%= t('legal.cookies.services_heading') %></p>
+        <ul class="text-sm space-y-2 mt-1">
+          <%% services.each do |service| %>
+            <li>
+              <strong><%%= service.name %></strong><%%= service.purpose ? " — #{service.purpose}." : '' %>
+              <%% if service.privacy_policy %>
+                <a href="<%%= service.privacy_policy %>" target="_blank" rel="noopener" class="link link-primary">
+                  <%%= ::I18n.t('consent_kit.preferences.policy') %>
+                </a>
+              <%% end %>
+            </li>
+          <%% end %>
+        </ul>
+      <%% else %>
+        <%%# Plain italics, opacity-reduced text fails WCAG color-contrast on the dark theme -%>
+        <p class="text-sm italic mt-2"><%%= t('legal.cookies.services_empty') %></p>
+      <%% end %>
+    </fieldset>
+  <%% end %>
+
+  <h2><%%= t('legal.cookies.manage_heading') %></h2>
+  <p><%%= t('legal.cookies.manage_body') %></p>
+  <p>
+    <%%# Native popover rendered by views/consent_kit/_banner.erb, /consent has no GET handler -%>
+    <button type="button" class="btn btn-primary btn-sm not-prose" popovertarget="consent-preferences">
+      <%%= t('legal.cookies.manage_link') %>
+    </button>
+  </p>
+</section>

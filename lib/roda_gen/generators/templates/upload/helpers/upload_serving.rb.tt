@@ -1,0 +1,43 @@
+# frozen_string_literal: true
+
+# Shared plumbing for every `roda g upload` resource. Each generated
+# routes file registers it with `plugin UploadServing`; re-registering
+# is a no-op, so any number of upload resources share one copy.
+module UploadServing
+  module InstanceMethods
+    # Cap from file_upload_max_size, Shrine answers 413 above it, a folder
+    # drop's path is kept as metadata once sanitised
+    def direct_upload_options
+      {
+        max_size:       Settings.for_system('file_upload_max_size').to_i,
+        upload_context: lambda do |request|
+          path = request.params['relative_path'].to_s
+          keep = path.length.between?(1, 512) && !path.start_with?('/') && !path.split('/').include?('..')
+          keep ? { metadata: { 'relative_path' => path } } : {}
+        end
+      }
+    end
+
+    # Prod hands off to Caddy with X-Accel-Redirect so no Puma worker streams the file, dev streams inline.
+    # The /upload prefix is the storage directory on disk, not a route
+    def serve_shrine_file(record, request, derivative: nil)
+      request.halt 404 unless record
+      io = derivative ? record.file(derivative) : record.file
+      request.halt 404 unless io
+
+      attachment_headers!(io)
+      if self.class.production?
+        response['X-Accel-Redirect'] = "/upload/#{io.storage_key}/#{io.id}"
+      else
+        response.write(io.read)
+      end
+    end
+
+    # filename is user supplied, strip quote, CR and LF so Content-Disposition cannot be split
+    def attachment_headers!(io)
+      safe_name = (io.original_filename || 'file').gsub(/["\r\n]/, '_')
+      response['Content-Type']        = io.mime_type || 'application/octet-stream'
+      response['Content-Disposition'] = %(inline; filename="#{safe_name}")
+    end
+  end
+end

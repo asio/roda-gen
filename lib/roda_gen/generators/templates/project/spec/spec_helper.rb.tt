@@ -1,0 +1,93 @@
+# frozen_string_literal: true
+
+ENV['RACK_ENV'] = 'test'
+
+# Web and browser specs boot under the web role so production's GRANT boundary fires in tests
+# ||= so an explicit DATABASE_ROLE in the env wins
+running_web_specs = ARGV.any? { it.include?('spec/web') || it.include?('spec/browser') }
+ENV['DATABASE_ROLE'] ||= running_web_specs ? 'web' : 'app'
+
+require 'fileutils'
+require 'simplecov'
+
+# Suite name from the first spec/ argument (spec/browser/wcag -> browser_wcag), keys the SimpleCov
+# command_name so concurrent suites don't clobber each other and the JSON file lib/tasks/spec.rake rolls up
+spec_arg = ARGV.find { it.start_with?('spec/') }
+SUITE = if spec_arg
+          spec_arg.delete_prefix('spec/')
+                  .delete_suffix('.rb')
+                  .tr('/', '_')
+                  .delete_suffix('_spec')
+        else
+          'all'
+        end
+
+# Must match SPEC_SUMMARY_DIR in lib/tasks/spec.rake
+SPEC_SUMMARY_DIR = 'tmp/spec_summary'
+FileUtils.mkdir_p(SPEC_SUMMARY_DIR)
+
+SimpleCov.start do
+  skip '/spec/'
+  skip '/db/migrate/'
+  # Initializers hold hook behavior the suite tests through the front
+  # door (Rodauth hooks, error handlers, session skip), so measure them.
+  # Boot plumbing's only test is that anything runs at all, keep it out.
+  skip '/config/boot.rb'
+  skip '/config/puma.rb'
+  skip '/config/database.rb'
+  skip '/config/console.rb'
+  enable_coverage :branch
+  coverage_dir 'tmp/coverage'
+  command_name "RSpec:#{SUITE}"
+end
+
+RSpec.configure do |config|
+  config.add_formatter 'json', "#{SPEC_SUMMARY_DIR}/#{SUITE}.json"
+end
+
+require_relative '../config/boot'
+require_relative '../<%= @app.snake %>'
+require 'rack/test'
+require 'mail'
+
+# Web role has INSERT-only on audit_log.audit_log, so specs inspect it through the app role
+# Goes through Database.connect so pg_json is loaded, otherwise jsonb columns come back as raw strings
+ADMIN_DB = if ENV['DATABASE_ROLE'] == 'app'
+             DB
+           else
+             Database.connect(<%= @app.camel %>Config.database.app_url)
+           end
+
+require 'shrine/storage/memory'
+Shrine.storages = {
+  cache: Shrine::Storage::Memory.new,
+  store: Shrine::Storage::Memory.new
+}
+
+Dir[File.expand_path('support/**/*.rb', __dir__)].each { |f| require f }
+
+RSpec.configure do |c|
+  c.include Rack::Test::Methods, type: :web
+  c.include AuthHelpers,         type: :web
+  c.define_derived_metadata(file_path: %r{/spec/web/})     { |m| m[:type] = :web }
+  c.define_derived_metadata(file_path: %r{/spec/models/})  { |m| m[:type] = :model }
+  c.define_derived_metadata(file_path: %r{/spec/daemons/}) { |m| m[:type] = :daemon }
+
+  c.before { Mail::TestMailer.deliveries.clear }
+
+  c.expect_with :rspec do |expectations|
+    expectations.include_chain_clauses_in_custom_matcher_descriptions = true
+  end
+
+  c.mock_with :rspec do |mocks|
+    mocks.verify_partial_doubles = true
+  end
+
+  c.disable_monkey_patching!
+  c.warnings = false
+  c.order = :random
+end
+
+def app
+  <%= @app.camel %>.app
+end

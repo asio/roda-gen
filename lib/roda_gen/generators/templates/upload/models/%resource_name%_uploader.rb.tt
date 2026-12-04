@@ -1,0 +1,19 @@
+# frozen_string_literal: true
+
+require 'image_processing/vips'
+
+class <%= @resource.camel %>Uploader < Shrine
+  # The no-JS path posts raw files to the form and never passes the
+  # endpoint's cap, so the validator reuses file_upload_max_size.
+  # Add a MIME allowlist here before taking arbitrary uploads
+  Attacher.validate do
+    validate_max_size Settings.for_system('file_upload_max_size').to_i
+  end
+
+  # Non-image uploads fail Vips, keep only the thumb that exists
+  Attacher.derivatives do |original|
+    { thumb: ImageProcessing::Vips.source(original).resize_to_limit!(300, 300) }
+  rescue ::Vips::Error
+    {}
+  end
+end

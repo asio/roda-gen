@@ -1,0 +1,321 @@
+en:
+  # Read by views/layout.erb for <html dir>, an RTL locale declares dir: rtl here.
+  # Keyed under html. since the I18n gem reserves the i18n. namespace for plural rules
+  html:
+    dir: ltr
+
+  forms:
+    required_legend: Fields marked * are required.
+    errors:
+      summary_heading: Please fix the following before continuing
+    profile:
+      heading: Your profile
+      save: Save profile
+      updated_flash: Your profile has been updated.
+      fieldset:
+        identity: Identity
+        name: Name
+        address: Address
+        preferences: Preferences
+        contact: Contact
+    recovery_codes:
+      intro: Recovery codes are single-use backup codes for signing in if you lose access to your authenticator app. Generate them now, then save them somewhere safe — they are shown only once.
+      heading: Your recovery codes
+      save_warning: Save these codes now. Each one is single-use; you will need one to sign in if you lose access to your authenticator. They are shown only on this page and cannot be retrieved later.
+      print_hint: Use your browser's print menu (Cmd/Ctrl+P) to save as PDF or print to paper.
+    login:
+      remember_me: Remember me on this device
+    logout:
+      intro: Sign out on this device. You will be returned to the login page.
+    two_factor_manage:
+      intro: Manage the second factor used to confirm it is you when you sign in.
+      empty: No second factor is available to set up or remove right now.
+    confirm_password:
+      intro: Confirm your current password to continue. Some actions require a recent password check to protect your account.
+    recovery_auth:
+      intro: Can’t reach your authenticator? Enter one of the single-use recovery codes you saved when you set it up.
+    close_account:
+      intro: Closing your account stops you from signing in. Your account record stays in the system so audit history remains intact, but no one — not even you — can reuse it.
+    otp_disable:
+      intro: Removing two-factor authentication leaves your account protected by your password alone. Re-enable it as soon as you can.
+    create_account:
+      fieldset:
+        account: Account
+        profile: Profile
+      label:
+        email: Email
+        password: Password
+        password_confirm: Confirm password
+        first_name: First name
+        last_name: Last name
+        address: Address
+        postal_code: Postal code
+        city: City
+        country: Country
+        language: Language
+        time_zone: Time zone
+        mobile_number: Mobile
+        personal_identity_number: "Personal identity number (Swedish personnummer, 12 digits)"
+        gender: Gender
+      gender:
+        prefer_not_to_say: Prefer not to say
+        male: Male
+        female: Female
+        non_binary: Non-binary
+
+  legal:
+    footer:
+      aria_label: Footer
+      contact: Contact
+      privacy: Privacy
+      cookies: Cookies
+      disclaimer: Disclaimer
+    contact:
+      title: Contact and company information
+      intro: |
+        Information required by the Swedish E-handelslag (2 § 7) and the
+        EU e-Commerce Directive (2000/31/EC, Art. 5).
+      company_heading: Company
+      company_name: Company name
+      org_nr: Organisation number
+      vat_id: VAT ID
+      representative: Authorised representative
+      address_heading: Postal address
+      contact_heading: Contact
+      email: Email
+      phone: Phone
+      supervisory_heading: Supervisory authority
+    privacy:
+      title: Privacy policy
+      intro: |
+        How we collect, use, store and protect your personal data, what
+        rights you have under the EU General Data Protection Regulation
+        (GDPR Art. 13–22), and how to reach us about it.
+      controller_heading: Data controller
+      controller_body: |
+        The data controller is the legal entity listed on our contact
+        page. Reach the data-protection contact at the address below for
+        any question about how your data is handled.
+      collect_heading: What we collect
+      collect_body: |
+        When you create an account we store your email, hashed password,
+        and the profile fields you submit (name, postal address, phone,
+        personal identity number, language and time zone). Every
+        security-relevant action — sign in, sign out, password change,
+        consent change, etc. — is recorded in an audit log together
+        with a timestamp, IP address and a session identifier.
+      legal_basis_heading: Legal basis
+      legal_basis_body: |
+        We process the data we collect on the basis of (a) performance
+        of the contract you enter when you create an account, (b) our
+        legitimate interest in operating the service securely, and
+        (c) your consent for any optional cookie category you enable.
+      retention_heading: Retention
+      retention_body: |
+        Account data is retained while the account is active and for
+        twelve months after closure for fraud prevention and audit
+        purposes. Audit-log entries are retained for the period stated
+        in the cookie policy and may be retained longer where required
+        by law.
+      rights_heading: Your rights
+      rights_body: |
+        Under GDPR Art. 15–22 you have the right to access your data,
+        rectify inaccurate data, request erasure, restrict or object to
+        processing, and receive your data in a portable format. You may
+        also lodge a complaint with the Integritetsskyddsmyndigheten
+        (IMY) if you believe your rights have been infringed.
+      contact_heading: How to reach us
+      contact_body: |
+        Send data-protection requests to the address listed under
+        "Contact" below. We respond within one calendar month.
+    cookies:
+      title: Cookie policy
+      intro: |
+        We use cookies and similar storage to run the site, remember
+        your preferences, and — where you allow it — measure how the
+        site is used. Strictly necessary cookies are set automatically;
+        all other categories are set only after you give consent.
+      categories_heading: Cookie categories
+      services_heading: Third-party services
+      services_empty: No third-party services are registered in this category.
+      manage_heading: Manage your preferences
+      manage_body: |
+        You can change your cookie choice at any time on the cookie
+        preferences page. Withdrawing consent stops the relevant
+        cookies from being set on subsequent visits.
+      manage_link: Open cookie preferences
+    disclaimer:
+      title: Disclaimer
+      intro: |
+        The site is operated in good faith and the team behind it tries
+        to keep the content accurate, but no warranty is given that the
+        information here is complete or current.
+      accuracy_heading: Accuracy of information
+      accuracy_body: |
+        Pages may contain factual errors or out-of-date information.
+        We make no representation or warranty of any kind, express or
+        implied, about the completeness, accuracy, reliability or
+        availability of the content.
+      liability_heading: Limitation of liability
+      liability_body: |
+        Use of the site is at your own risk. To the maximum extent
+        permitted by law, the operator is not liable for any loss or
+        damage arising from your use of the site or reliance on its
+        content.
+      external_heading: External links
+      external_body: |
+        Links to third-party sites are provided for convenience only.
+        We have no control over the content or availability of those
+        sites and accept no responsibility for them.
+      ip_heading: Intellectual property
+      ip_body: |
+        Unless otherwise stated, the content on this site is owned by
+        the operator and may not be reproduced without permission.
+      governing_law_heading: Governing law
+      governing_law_body: |
+        This disclaimer is governed by Swedish law. Disputes shall be
+        settled by Swedish courts.
+
+  nav:
+    primary: Primary
+    language: Language
+    user:
+      sign_in: Sign in
+      sign_out: Sign out
+      profile: Profile
+      change_password: Change password
+      change_email: Change email
+      two_factor: Two-factor authentication
+      recovery_codes: Recovery codes
+      close_account: Close account
+      section:
+        profile: Profile
+        security: Security
+        account: Account
+
+  admin:
+    close: Close
+    impersonating: "You are impersonating %{email}."
+    stop_impersonating: Stop impersonating
+    impersonate:
+      open: Impersonate a user
+      title: Impersonate a user
+      search_placeholder: Search by email or name…
+      no_results: No matching users.
+    locked_accounts:
+      open: Locked accounts
+      title: Locked accounts
+      none: No locked accounts.
+      unlocked: "Unlocked %{email}."
+    flags:
+      nav: Flags
+      title: Feature flags
+      none: No feature flags yet.
+      col:
+        flag: Flag
+        state: State
+        actions: Actions
+      enable: Enable
+      disable: Disable
+      set_percentage: Set %
+      new_key: New flag key
+      create: Create flag
+      created: "Created flag %{key}."
+      updated: "Updated flag %{key}."
+      state:
+        enabled: 'On'
+        disabled: 'Off'
+        partial: "%{percentage}% of actors"
+
+  push:
+    fieldset: Notifications
+    description: Get push notifications in this browser, even when the site is closed.
+    enable: Enable notifications
+    enabled: Notifications enabled
+    unsupported: Not supported in this browser
+    notification:
+      title: "%{app}"
+      body: You have a new notification.
+
+  upload:
+    drop_here: Drop files or folders here
+    hint: Up to %{max} MB per file. Folders keep their structure.
+    choose_files: Choose files
+    choose_folder: Choose a folder
+    too_large: Too large (max %{max} MB)
+    too_many: Too many files at once (max %{max})
+    failed: Upload failed
+    done: Uploaded
+
+  # consent_kit leaves this key to a default
+  consent_kit:
+    preferences:
+      close: Close
+
+  gdpr:
+    nav: Your data
+    title: Your data
+    export:
+      heading: Export your data
+      description: We’ll email you a machine-readable copy of the personal data we hold about you.
+      button: Request export
+      queued: We’ll email your data export shortly.
+    erase:
+      heading: Erase your account
+      description: Permanently close your account and erase your personal data.
+      warning: This can’t be undone. Your account is closed immediately; some records are kept in pseudonymized form only as long as the law requires.
+      confirm_label: I understand this is permanent.
+      button: Erase my account
+    erased_page:
+      heading: Your account has been erased
+      body: Your account is closed and your personal data is being erased. We’ve emailed you a confirmation.
+      retention_note: A minimal pseudonymized record is retained only as long as the law requires, then automatically deleted.
+      home_link: Back to homepage
+
+  # Autonyms for views/_language_switcher.erb, same set in every locale file
+  locales:
+    de: Deutsch
+    en: English
+    es: Español
+    fr: Français
+    it: Italiano
+    sv: Svenska
+    tru: ܣܘܪܝܘܝܐ
+
+  errors:
+    not_found:
+      title: Page not found
+      body: The page you’re looking for doesn’t exist or has moved.
+    forbidden:
+      title: Access denied
+      body: You don’t have permission to view this page.
+    server_error:
+      title: Something went wrong
+      body: We hit an unexpected error. The team has been notified.
+    back_home: Back to homepage
+
+  validation:
+    must_not_be_blank: must not be blank
+
+  # Pluralization demo, I18n::Backend::Pluralization picks the form per locale via twitter_cldr (30_i18n.rb)
+  cart:
+    items:
+      one: "1 item"
+      other: "%{count} items"
+
+  mailers:
+    account_unlocked:
+      subject: "Your %{app} account has been unlocked"
+      greeting: "Hi %{recipient},"
+      body: "An administrator has unlocked your %{app} account. You can sign in again."
+      sign_off: "— The %{app} team"
+    data_export:
+      subject: "Your %{app} data export"
+      greeting: "Hi %{recipient},"
+      body: "Your personal data export is attached as a JSON file."
+      sign_off: "— The %{app} team"
+    data_erased:
+      subject: "Your %{app} account has been erased"
+      greeting: "Hi %{recipient},"
+      body: "Your account has been closed and your personal data erased. A minimal pseudonymized record is retained only as long as the law requires."
+      sign_off: "— The %{app} team"

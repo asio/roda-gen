@@ -1,0 +1,12 @@
+# frozen_string_literal: true
+
+require 'web-push'
+
+class <%= @app.camel %>
+  # Keys in settings/<env>.local.yml (rake secrets:install), subject in settings.yml
+  VAPID_OPTIONS = {
+    subject:     <%= @app.camel %>Config.web_push.subject,
+    public_key:  <%= @app.camel %>Config.web_push.public_key,
+    private_key: <%= @app.camel %>Config.web_push.private_key
+  }.freeze
+end

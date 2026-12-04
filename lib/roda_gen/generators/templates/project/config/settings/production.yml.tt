@@ -1,0 +1,13 @@
+# Merged on top of settings.yml, secrets in settings/production.local.yml
+# (mode 0600, never committed, rake secrets:print emits a template)
+site:
+  domain:
+    scheme: "https"
+    host:   "<%= @app.dash %>.example.com"   # replace with the real domain
+  # Extra Host: headers accepted beyond domain.host, backstops Rodauth's reset-link
+  # generation against a hostile Host header (HostAllowlist in 45_security.rb, production only)
+  allowed_hosts: []
+
+# Debian socket, RHEL uses /var/run/redis/redis.sock
+redis:
+  url: "unix:///var/run/redis/redis-server.sock?db=0"

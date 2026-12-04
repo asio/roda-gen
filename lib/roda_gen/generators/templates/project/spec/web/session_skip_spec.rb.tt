@@ -1,0 +1,74 @@
+# frozen_string_literal: true
+
+require 'spec_helper'
+
+# The route block in <%= @app.snake %>.rb gates rodauth.check_* behind the same predicate, both layers must agree
+RSpec.describe 'session-skip middleware optimisation' do
+  describe <%= @app.camel %>::SessionlessPaths do
+    describe '.add_prefixes' do
+      it 'extends the prefix set for host-registered paths' do
+        prefixes = described_class.instance_variable_get(:@prefixes)
+        pairs    = described_class.instance_variable_get(:@prefix_pairs)
+        described_class.add_prefixes(['/zz-metrics', ''])
+        expect(described_class.match?('/zz-metrics/sub')).to be true
+      ensure
+        described_class.instance_variable_set(:@prefixes, prefixes)
+        described_class.instance_variable_set(:@prefix_pairs, pairs)
+      end
+    end
+
+    describe '.match?' do
+      it 'matches a bare prefix (exact)' do
+        expect(described_class.match?('/heartbeat')).to be true
+      end
+
+      it 'matches under a prefix' do
+        expect(described_class.match?('/heartbeat/db')).to be true
+      end
+
+      # Regression, a bare start_with? matched /heartbeats too
+      it 'does not match a sibling that merely shares the prefix bytes' do
+        expect(described_class.match?('/heartbeats')).to be false
+      end
+
+      it 'rejects a nil path' do
+        expect(described_class.match?(nil)).to be false
+      end
+
+      it 'matches an exact-path entry (no child path exists)' do
+        expect(described_class.match?('/favicon.svg')).to be true
+      end
+
+      it 'does not match an auth path (sanity)' do
+        expect(described_class.match?('/account/login')).to be false
+      end
+
+      it 'covers every static-content + heartbeat prefix we ship' do
+        %w[
+          /heartbeat /assets /fonts
+          /favicon.svg /favicon.ico /apple-touch-icon.png
+          /manifest.webmanifest /robots.txt /service-worker.js
+        ].each do |p|
+          expect(described_class.match?(p)).to be(true), "expected #{p.inspect} to match"
+        end
+      end
+    end
+  end
+
+  describe <%= @app.camel %>::ConditionalRedisSession do
+    # Rack::Session::Redis adds rack.session to env on the way down
+    let(:captures)   { [] }
+    let(:inner_app)  { ->(env) { captures << env and [200, {}, ['ok']] } }
+    let(:middleware) { described_class.new(inner_app, redis_server: REDIS_OPTIONS, key: '_spec.sid') }
+
+    it 'bypasses Rack::Session::Redis for SessionlessPaths' do
+      middleware.call(Rack::MockRequest.env_for('/heartbeat/live'))
+      expect(captures.last['rack.session']).to be_nil
+    end
+
+    it 'runs Rack::Session::Redis for non-sessionless paths' do
+      middleware.call(Rack::MockRequest.env_for('/account/login'))
+      expect(captures.last['rack.session']).not_to be_nil
+    end
+  end
+end

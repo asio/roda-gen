@@ -1,0 +1,11 @@
+<h1><%= @plural.capitalize %></h1>
+
+<%% if @records.empty? %>
+  <p>No <%= @plural %> yet.</p>
+<%% else %>
+  <ul>
+    <%% @records.each do |record| %>
+      <li><a href="/<%= @plural %>/<%%= record.id %>"><%%= h record.name %></a></li>
+    <%% end %>
+  </ul>
+<%% end %>

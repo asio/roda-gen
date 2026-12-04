@@ -1,0 +1,12 @@
+{
+  "name":             "<%= @app.human %>",
+  "short_name":       "<%= @app.human %>",
+  "start_url":        "/",
+  "display":          "browser",
+  "background_color": "#ffffff",
+  "theme_color":      "#faf7f5",
+  "icons": [
+    { "src": "/favicon.svg",         "type": "image/svg+xml", "sizes": "any" },
+    { "src": "/apple-touch-icon.png", "type": "image/png",     "sizes": "180x180" }
+  ]
+}

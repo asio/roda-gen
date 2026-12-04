@@ -1,0 +1,257 @@
+# frozen_string_literal: true
+
+require 'ipaddr'
+require 'active_support/core_ext/date/calculations'
+require 'active_support/core_ext/date_and_time/calculations'
+
+# Append-only, range-partitioned by occurred_at. Actions are not seeded,
+# register with AuditAction.create and refresh_cache!
+class AuditLog < Sequel::Model(Sequel[:audit_log][:audit_log]) # rubocop:disable Metrics/ClassLength -- one model owns record, redaction, retention and partitioning
+  unrestrict_primary_key
+
+  # Web role has INSERT but no SELECT, Sequel's default RETURNING * would be denied
+  set_dataset dataset.disable_insert_returning
+
+  # :monthly, :quarterly or :yearly, existing partitions keep their size
+  PARTITION_CADENCE = :quarterly
+
+  # Wide keyword surface is the audit API, metadata defaults to {}
+  # :reek:LongParameterList
+  # :reek:ControlParameter
+  def self.record(action:,
+                  actor_type:  :system,
+                  actor_id:    nil,
+                  actor_label: nil,
+                  payload:     nil,
+                  metadata:    {},
+                  request_id:  nil,
+                  session_id:  nil,
+                  ip_address:  nil,
+                  status:      :success)
+    values = {
+      action_id:     AuditAction.id_for!(action),
+      actor_type_id: AuditActorType.id_for!(actor_type),
+      actor_id:      actor_id,
+      actor_label:   actor_label,
+      payload:       payload ? Sequel.pg_jsonb_wrap(payload) : nil,
+      metadata:      Sequel.pg_jsonb_wrap(metadata || {}),
+      request_id:    request_id,
+      session_id:    session_id,
+      ip_address:    sanitize_ip(ip_address),
+      status_id:     AuditStatus.id_for!(status)
+    }
+    id = dataset.insert(values)
+    # Dev console echo of every business event, the audit table stays
+    # the record; production prints nothing here
+    # simplecov:disable — dev-only console echo, the audit row above is the record
+    if <%= @app.camel %>.development?
+      line = "audit #{action} #{status} actor=#{actor_type}:#{actor_id || '-'}"
+      line += " #{payload.inspect}" if payload
+      <%= @app.camel %>.logger.info(line)
+    end
+    # simplecov:enable
+    id
+  end
+
+  # PG inet rejects a multi-value XFF, a 500 there would be an account enumeration oracle
+  def self.sanitize_ip(value)
+    return nil if value.blank?
+
+    IPAddr.new(value.to_s.strip).to_s
+  rescue IPAddr::InvalidAddressError
+    nil
+  end
+  private_class_method :sanitize_ip
+
+  # Art. 17 redaction set, replaced with the marker anywhere in payload/metadata
+  REDACT_KEYS = %w[
+    email first_name last_name address postal_code city
+    mobile_number personal_identity_number
+  ].freeze
+  REDACTION_MARKER = '[redacted]'
+
+  def self.redacted_value_for(key, value)
+    if REDACT_KEYS.include?(key.to_s) && value.present?
+      REDACTION_MARKER
+    else
+      redact_pii(value)
+    end
+  end
+  private_class_method :redacted_value_for
+
+  # Duck-typed since Sequel's JSONBHash wraps a Hash rather than subclassing it,
+  # case/when Hash would miss it
+  def self.redact_pii(value)
+    if value.respond_to?(:each_pair)
+      value.each_with_object({}) { |(k, v), out| out[k] = redacted_value_for(k, v) }
+    elsif value.respond_to?(:to_ary)
+      value.to_ary.map { redact_pii(it) }
+    else
+      value
+    end
+  end
+
+  def self.redact_row!(row)
+    pk_filter = { audit_log_id: row[:audit_log_id], occurred_at: row[:occurred_at] }
+    label     = row[:actor_label]
+    dataset.where(pk_filter).update(
+      actor_label: label.blank? ? label : REDACTION_MARKER,
+      metadata:    Sequel.pg_jsonb_wrap(redact_pii(row[:metadata] || {})),
+      payload:     row[:payload] && Sequel.pg_jsonb_wrap(redact_pii(row[:payload]))
+    )
+  end
+  private_class_method :redact_row!
+
+  # Run as DATABASE_ROLE=app, web has no UPDATE on audit_log
+  def self.erase_for_account!(account_id)
+    account_id = Integer(account_id)
+    rows = dataset.where do
+      Sequel.|(
+        { actor_id: account_id },
+        Sequel.lit("(metadata->>'impersonator_id')::bigint = ?", account_id)
+      )
+    end.all
+
+    rows.each { |row| redact_row!(row) }
+    rows.length
+  end
+
+  def self.partition_droppable?(partition, cutoff)
+    return false if partition[:name] == 'audit_log_default'
+    return false unless (m = partition[:bound].match(/TO \('([^']+)'\)/))
+
+    Date.parse(m[1]) <= cutoff
+  end
+  private_class_method :partition_droppable?
+
+  # Retention, run as DATABASE_ROLE=app
+  def self.drop_partitions_before(cutoff)
+    cutoff = Date.parse(cutoff.to_s) unless cutoff.is_a?(Date)
+    rows = DB[Sequel.lit(<<~SQL)].all
+      SELECT child.relname AS name,
+             pg_get_expr(child.relpartbound, child.oid) AS bound
+      FROM pg_inherits
+      JOIN pg_class child ON child.oid = pg_inherits.inhrelid
+      JOIN pg_class parent ON parent.oid = pg_inherits.inhparent
+      JOIN pg_namespace ns ON ns.oid = parent.relnamespace
+      WHERE parent.relname = 'audit_log' AND ns.nspname = 'audit_log'
+    SQL
+
+    rows.select { |r| partition_droppable?(r, cutoff) }.map do |r|
+      DB.run "DROP TABLE audit_log.#{r[:name]}"
+      r[:name]
+    end
+  end
+
+  PERIOD_FORMAT = /\A(?<year>\d{4})(?:-(?<month>\d{2})|-Q(?<quarter>[1-4]))?\z/i
+
+  def self.partition_for_period(period_str)
+    m = period_str.to_s.match(PERIOD_FORMAT)
+    raise ArgumentError, "Unrecognised period: #{period_str.inspect}. Use YYYY-MM, YYYY-Q1..Q4, or YYYY." unless m
+
+    start, cadence = period_start_and_cadence(m)
+    partition_triple(start, cadence)
+  end
+
+  # q*3 is the quarter's last month, beginning_of_quarter snaps back
+  def self.period_start_and_cadence(match)
+    year = match[:year].to_i
+    if match[:month]
+      [Date.new(year, match[:month].to_i, 1), :monthly]
+    elsif match[:quarter]
+      [Date.new(year, match[:quarter].to_i * 3, 1).beginning_of_quarter, :quarterly]
+    else
+      [Date.new(year, 1, 1), :yearly]
+    end
+  end
+  private_class_method :period_start_and_cadence
+
+  # cadence selects the strategy
+  # :reek:ControlParameter
+  def self.partition_for(today, offset, cadence)
+    start =
+      case cadence
+      when :monthly   then today.beginning_of_month.months_since(offset)
+      when :quarterly then today.beginning_of_quarter.months_since(offset * 3)
+      when :yearly    then today.beginning_of_year.years_since(offset)
+      end
+    partition_triple(start, cadence)
+  end
+
+  # :reek:ControlParameter
+  def self.partition_triple(start, cadence)
+    case cadence
+    when :monthly   then ["audit_log_#{start.strftime('%Y_%m')}", start, start.next_month]
+    when :quarterly then ["audit_log_#{start.year}_q#{start.quarter}", start, start.months_since(3)]
+    when :yearly    then ["audit_log_#{start.year}", start, start.next_year]
+    else raise ArgumentError, "unknown cadence: #{cadence.inspect}"
+    end
+  end
+  private_class_method :partition_triple
+
+  # Through pg_inherits, a bare relname lookup would match an unrelated public.audit_log_<period>
+  def self.partition_exists?(name)
+    DB.fetch(<<~SQL, name).any?
+      SELECT 1
+      FROM pg_inherits i
+      JOIN pg_class child ON child.oid = i.inhrelid
+      JOIN pg_namespace child_ns ON child_ns.oid = child.relnamespace
+      JOIN pg_class parent ON parent.oid = i.inhparent
+      JOIN pg_namespace parent_ns ON parent_ns.oid = parent.relnamespace
+      WHERE child.relname = ?
+        AND child_ns.nspname = 'audit_log'
+        AND parent.relname = 'audit_log'
+        AND parent_ns.nspname = 'audit_log'
+    SQL
+  end
+  private_class_method :partition_exists?
+
+  # CREATE, INSERT, DELETE then ATTACH since PG refuses a partition overlapping
+  # the default. Run as DATABASE_ROLE=app
+  def self.evacuate_default_partition(period_str)
+    name, range_start, range_end = partition_for_period(period_str)
+
+    return { name: name, moved: 0, status: :already_partitioned } if partition_exists?(name)
+
+    DB.transaction do
+      moved = default_partition_row_count(range_start, range_end)
+      next { name: name, moved: 0, status: :nothing_in_default } if moved.zero?
+
+      perform_evacuation_sql(name, range_start, range_end)
+      { name: name, moved: moved, status: :evacuated }
+    end
+  end
+
+  def self.default_partition_row_count(range_start, range_end)
+    DB[Sequel[:audit_log][:audit_log_default]]
+      .where(Sequel.lit('occurred_at >= ? AND occurred_at < ?', range_start, range_end))
+      .count
+  end
+  private_class_method :default_partition_row_count
+
+  # impersonator_id is a generated column, INSERT ... SELECT * would hit PG's
+  # "cannot insert non-DEFAULT into generated column"
+  EVACUATION_COLUMNS = %w[
+    audit_log_id occurred_at actor_type_id actor_id actor_label
+    action_id payload metadata request_id session_id ip_address
+    status_id
+  ].join(', ').freeze
+  private_constant :EVACUATION_COLUMNS
+
+  def self.perform_evacuation_sql(name, range_start, range_end)
+    DB.run "CREATE TABLE audit_log.#{name} (LIKE audit_log.audit_log INCLUDING ALL)"
+    DB.run Sequel.lit(
+      "INSERT INTO audit_log.#{name} (#{EVACUATION_COLUMNS}) " \
+      "SELECT #{EVACUATION_COLUMNS} FROM audit_log.audit_log_default " \
+      'WHERE occurred_at >= ? AND occurred_at < ?',
+      range_start, range_end
+    )
+    DB.run Sequel.lit(
+      'DELETE FROM audit_log.audit_log_default WHERE occurred_at >= ? AND occurred_at < ?',
+      range_start, range_end
+    )
+    DB.run "ALTER TABLE audit_log.audit_log ATTACH PARTITION audit_log.#{name} " \
+           "FOR VALUES FROM ('#{range_start}') TO ('#{range_end}')"
+  end
+  private_class_method :perform_evacuation_sql
+end

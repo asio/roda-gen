@@ -1,0 +1,319 @@
+sv:
+  # Read by views/layout.erb for <html dir>, an RTL locale declares dir: rtl here.
+  # Keyed under html. since the I18n gem reserves the i18n. namespace for plural rules
+  html:
+    dir: ltr
+
+  forms:
+    required_legend: Fält märkta med * är obligatoriska.
+    errors:
+      summary_heading: Rätta följande innan du fortsätter
+    profile:
+      heading: Din profil
+      save: Spara profil
+      updated_flash: Din profil har uppdaterats.
+      fieldset:
+        identity: Identitet
+        name: Namn
+        address: Adress
+        preferences: Inställningar
+        contact: Kontakt
+    recovery_codes:
+      intro: Återställningskoder är engångskoder att logga in med om du tappar tillgången till din autentiseringsapp. Skapa dem nu och spara dem på ett säkert ställe — de visas bara en gång.
+      heading: Dina återställningskoder
+      save_warning: Spara koderna nu. Varje kod kan bara användas en gång och behövs för att logga in om du tappar tillgången till din autentiseringsapp. De visas endast på den här sidan och går inte att hämta igen senare.
+      print_hint: Använd webbläsarens utskriftsmeny (Cmd/Ctrl+P) för att spara som PDF eller skriva ut på papper.
+    login:
+      remember_me: Kom ihåg mig på den här enheten
+    logout:
+      intro: Logga ut från den här enheten. Du tas tillbaka till inloggningssidan.
+    two_factor_manage:
+      intro: Hantera den andra faktorn som används för att bekräfta att det är du som loggar in.
+      empty: Det finns ingen andra faktor att lägga till eller ta bort just nu.
+    confirm_password:
+      intro: Bekräfta ditt nuvarande lösenord för att fortsätta. Vissa åtgärder kräver en färsk lösenordskontroll för att skydda kontot.
+    recovery_auth:
+      intro: Kommer du inte åt din autentiseringsapp? Skriv in en av engångskoderna du sparade när du satte upp den.
+    close_account:
+      intro: När kontot stängs kan du inte logga in längre. Kontoraderaden ligger kvar i systemet så att revisionsspår bevaras, men ingen — inte heller du — kan använda kontot igen.
+    otp_disable:
+      intro: När du tar bort tvåfaktorsautentisering skyddas kontot bara av ditt lösenord. Slå på den igen så snart du kan.
+    create_account:
+      fieldset:
+        account: Konto
+        profile: Profil
+      label:
+        email: E-post
+        password: Lösenord
+        password_confirm: Bekräfta lösenord
+        first_name: Förnamn
+        last_name: Efternamn
+        address: Adress
+        postal_code: Postnummer
+        city: Stad
+        country: Land
+        language: Språk
+        time_zone: Tidszon
+        mobile_number: Mobil
+        personal_identity_number: "Personnummer (12 siffror, t.ex. 198001011234)"
+        gender: Kön
+      gender:
+        prefer_not_to_say: Vill inte ange
+        male: Man
+        female: Kvinna
+        non_binary: Icke-binär
+
+  legal:
+    footer:
+      aria_label: Sidfot
+      contact: Kontakt
+      privacy: Integritet
+      cookies: Cookies
+      disclaimer: Ansvarsfriskrivning
+    contact:
+      title: Kontakt- och företagsuppgifter
+      intro: |
+        Uppgifter enligt 2 § 7 lagen om elektronisk handel (e-handelslagen)
+        och artikel 5 i EU:s e-handelsdirektiv (2000/31/EG).
+      company_heading: Företag
+      company_name: Företagsnamn
+      org_nr: Organisationsnummer
+      vat_id: Momsregistreringsnummer
+      representative: Behörig företrädare
+      address_heading: Postadress
+      contact_heading: Kontakt
+      email: E-post
+      phone: Telefon
+      supervisory_heading: Tillsynsmyndighet
+    privacy:
+      title: Integritetspolicy
+      intro: |
+        Hur vi samlar in, använder, lagrar och skyddar dina personuppgifter,
+        vilka rättigheter du har enligt dataskyddsförordningen (GDPR
+        artikel 13–22) och hur du når oss om detta.
+      controller_heading: Personuppgiftsansvarig
+      controller_body: |
+        Personuppgiftsansvarig är den juridiska person som anges på vår
+        kontaktsida. Kontakta dataskyddsombudet på adressen nedan för
+        frågor om hur dina uppgifter hanteras.
+      collect_heading: Vilka uppgifter vi samlar in
+      collect_body: |
+        När du skapar ett konto lagrar vi din e-postadress, ett hashat
+        lösenord samt de profiluppgifter du fyller i (namn, postadress,
+        telefon, personnummer, språk och tidszon). Varje
+        säkerhetsrelevant händelse — inloggning, utloggning, lösenordsbyte,
+        samtyckesändring och liknande — registreras i en revisionslogg
+        tillsammans med tidsstämpel, IP-adress och sessions-ID.
+      legal_basis_heading: Rättslig grund
+      legal_basis_body: |
+        Vi behandlar uppgifterna med stöd av (a) fullgörande av det avtal
+        du ingår när du skapar ett konto, (b) vårt berättigade intresse
+        av att driva tjänsten säkert och (c) ditt samtycke för varje
+        valfri cookie-kategori du aktiverar.
+      retention_heading: Lagring
+      retention_body: |
+        Kontouppgifter sparas så länge kontot är aktivt samt tolv månader
+        efter avslut för bedrägeriförebyggande och revisionsändamål.
+        Revisionsloggar sparas under den tid som anges i cookie-policyn
+        och kan sparas längre där lag kräver det.
+      rights_heading: Dina rättigheter
+      rights_body: |
+        Enligt GDPR artikel 15–22 har du rätt att få tillgång till dina
+        uppgifter, få felaktiga uppgifter rättade, begära radering,
+        begränsa eller invända mot behandling samt få ut dina uppgifter
+        i ett portabelt format. Du kan också lämna in ett klagomål till
+        Integritetsskyddsmyndigheten (IMY) om du anser att dina
+        rättigheter har åsidosatts.
+      contact_heading: Så når du oss
+      contact_body: |
+        Skicka dataskyddsärenden till adressen under "Kontakt" nedan.
+        Vi svarar inom en kalendermånad.
+    cookies:
+      title: Cookie-policy
+      intro: |
+        Vi använder cookies och liknande lagring för att driva sajten,
+        komma ihåg dina inställningar och — om du tillåter det — mäta
+        hur sajten används. Strikt nödvändiga cookies sätts automatiskt;
+        alla andra kategorier sätts först efter att du gett ditt samtycke.
+      categories_heading: Cookie-kategorier
+      services_heading: Tredjepartstjänster
+      services_empty: Inga tredjepartstjänster är registrerade i denna kategori.
+      manage_heading: Hantera dina inställningar
+      manage_body: |
+        Du kan när som helst ändra ditt val på sidan för cookie-inställningar.
+        Återkallat samtycke gör att respektive cookies inte sätts vid
+        kommande besök.
+      manage_link: Öppna cookie-inställningarna
+    disclaimer:
+      title: Ansvarsfriskrivning
+      intro: |
+        Sajten drivs i god tro och vi strävar efter att hålla innehållet
+        korrekt, men ingen garanti lämnas för att informationen är
+        fullständig eller aktuell.
+      accuracy_heading: Information och felaktigheter
+      accuracy_body: |
+        Sidor kan innehålla faktafel eller inaktuell information. Vi
+        lämnar ingen utfästelse eller garanti, vare sig uttrycklig eller
+        underförstådd, om innehållets fullständighet, riktighet,
+        tillförlitlighet eller tillgänglighet.
+      liability_heading: Ansvarsbegränsning
+      liability_body: |
+        Användning av sajten sker på egen risk. I största möjliga
+        utsträckning som lagen tillåter ansvarar inte operatören för
+        förlust eller skada som uppstår genom användning av sajten
+        eller tilltro till dess innehåll.
+      external_heading: Externa länkar
+      external_body: |
+        Länkar till tredjepartssajter tillhandahålls endast av
+        bekvämlighetsskäl. Vi har ingen kontroll över innehållet eller
+        tillgängligheten på dessa sajter och tar inget ansvar för dem.
+      ip_heading: Immateriella rättigheter
+      ip_body: |
+        Om inget annat anges ägs innehållet på denna sajt av operatören
+        och får inte återges utan tillstånd.
+      governing_law_heading: Tillämplig lag
+      governing_law_body: |
+        På denna ansvarsfriskrivning tillämpas svensk lag. Tvister ska
+        avgöras av svensk domstol.
+
+  nav:
+    primary: Primär
+    language: Språk
+    user:
+      sign_in: Logga in
+      sign_out: Logga ut
+      profile: Profil
+      change_password: Byt lösenord
+      change_email: Byt e-postadress
+      two_factor: Tvåfaktorsautentisering
+      recovery_codes: Återställningskoder
+      close_account: Avsluta konto
+      section:
+        profile: Profil
+        security: Säkerhet
+        account: Konto
+
+  admin:
+    close: Stäng
+    impersonating: "Du agerar som %{email}."
+    stop_impersonating: Sluta agera som annan
+    impersonate:
+      open: Agera som användare
+      title: Agera som användare
+      search_placeholder: Sök på e-post eller namn…
+      no_results: Inga matchande användare.
+    locked_accounts:
+      open: Låsta konton
+      title: Låsta konton
+      none: Inga låsta konton.
+      unlocked: "%{email} har låsts upp."
+    flags:
+      nav: Flaggor
+      title: Funktionsflaggor
+      none: Inga funktionsflaggor ännu.
+      col:
+        flag: Flagga
+        state: Status
+        actions: Åtgärder
+      enable: Aktivera
+      disable: Inaktivera
+      set_percentage: Ange %
+      new_key: Ny flaggnyckel
+      create: Skapa flagga
+      created: "Flagga %{key} skapad."
+      updated: "Flagga %{key} uppdaterad."
+      state:
+        enabled: På
+        disabled: Av
+        partial: "%{percentage}% av aktörerna"
+
+  push:
+    fieldset: Aviseringar
+    description: Få push-aviseringar i den här webbläsaren, även när webbplatsen är stängd.
+    enable: Aktivera aviseringar
+    enabled: Aviseringar aktiverade
+    unsupported: Stöds inte i den här webbläsaren
+    notification:
+      title: "%{app}"
+      body: Du har en ny avisering.
+
+  upload:
+    drop_here: Släpp filer eller mappar här
+    hint: Upp till %{max} MB per fil. Mappar behåller sin struktur.
+    choose_files: Välj filer
+    choose_folder: Välj en mapp
+    too_large: För stor (max %{max} MB)
+    too_many: För många filer på en gång (max %{max})
+    failed: Uppladdningen misslyckades
+    done: Uppladdad
+
+  consent_kit:
+    preferences:
+      close: Stäng
+
+  gdpr:
+    nav: Dina uppgifter
+    title: Dina uppgifter
+    export:
+      heading: Exportera dina uppgifter
+      description: Vi mejlar dig en maskinläsbar kopia av de personuppgifter vi har om dig.
+      button: Begär export
+      queued: Vi mejlar din dataexport inom kort.
+    erase:
+      heading: Radera ditt konto
+      description: Stäng ditt konto permanent och radera dina personuppgifter.
+      warning: Detta kan inte ångras. Ditt konto stängs omedelbart; vissa uppgifter behålls i pseudonymiserad form endast så länge lagen kräver.
+      confirm_label: Jag förstår att detta är permanent.
+      button: Radera mitt konto
+    erased_page:
+      heading: Ditt konto har raderats
+      body: Ditt konto är stängt och dina personuppgifter håller på att raderas. Vi har mejlat dig en bekräftelse.
+      retention_note: En minimal pseudonymiserad uppgift behålls endast så länge lagen kräver och raderas sedan automatiskt.
+      home_link: Tillbaka till startsidan
+
+  locales:
+    de: Deutsch
+    en: English
+    es: Español
+    fr: Français
+    it: Italiano
+    sv: Svenska
+    tru: ܣܘܪܝܘܝܐ
+
+  errors:
+    not_found:
+      title: Sidan kunde inte hittas
+      body: Sidan du letar efter finns inte eller har flyttats.
+    forbidden:
+      title: Åtkomst nekad
+      body: Du har inte behörighet att visa den här sidan.
+    server_error:
+      title: Något gick fel
+      body: Ett oväntat fel uppstod. Teamet har blivit underrättat.
+    back_home: Tillbaka till startsidan
+
+  validation:
+    must_not_be_blank: får inte vara tomt
+
+  # Pluralization demo, I18n::Backend::Pluralization picks the form per locale via twitter_cldr (30_i18n.rb)
+  cart:
+    items:
+      one: "1 vara"
+      other: "%{count} varor"
+
+  mailers:
+    account_unlocked:
+      subject: "Ditt %{app}-konto har låsts upp"
+      greeting: "Hej %{recipient},"
+      body: "En administratör har låst upp ditt %{app}-konto. Du kan logga in igen."
+      sign_off: "— %{app}-teamet"
+    data_export:
+      subject: "Din dataexport från %{app}"
+      greeting: "Hej %{recipient},"
+      body: "Din export av personuppgifter bifogas som en JSON-fil."
+      sign_off: "— %{app}-teamet"
+    data_erased:
+      subject: "Ditt %{app}-konto har raderats"
+      greeting: "Hej %{recipient},"
+      body: "Ditt konto har stängts och dina personuppgifter har raderats. En minimal pseudonymiserad uppgift behålls endast så länge lagen kräver."
+      sign_off: "— %{app}-teamet"

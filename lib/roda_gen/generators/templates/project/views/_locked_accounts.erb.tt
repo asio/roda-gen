@@ -1,0 +1,18 @@
+<%%# Wired by assets/javascripts/admin.js, the data-csrf token on the list covers every unlock form -%>
+<button type="button" class="btn btn-ghost btn-circle" data-admin-open="locked"
+        aria-label="<%%= t('admin.locked_accounts.open') %>">
+  <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+    <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5V6.75a4.5 4.5 0 1 1 9 0v3.75M3.75 21.75h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H3.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"/>
+  </svg>
+</button>
+<dialog id="admin-locked-dialog" class="modal">
+  <div class="modal-box">
+    <h2 class="text-lg font-bold mb-3"><%%= t('admin.locked_accounts.title') %></h2>
+    <ul id="admin-locked-results" class="menu w-full p-0"
+        data-empty="<%%= t('admin.locked_accounts.none') %>"
+        data-csrf="<%%= csrf_token('/admin/accounts/unlock') %>"></ul>
+    <div class="modal-action">
+      <form method="dialog"><button class="btn"><%%= t('admin.close') %></button></form>
+    </div>
+  </div>
+</dialog>

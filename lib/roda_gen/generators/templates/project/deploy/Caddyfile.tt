@@ -1,0 +1,69 @@
+{
+	# Scrape at http://localhost:2019/metrics (admin API, localhost only)
+	servers {
+		metrics
+	}
+}
+
+http://<%= @app.dash %>.example.com {
+	redir https://{host}{uri} permanent
+}
+
+<%= @app.dash %>.example.com {
+	# DNS-01 via GleSYS needs a Caddy built with the provider:
+	#   xcaddy build --with github.com/caddy-dns/glesys
+	# Credentials come from caddy.service's environment, never committed here
+	tls {
+		dns glesys {
+			project {env.GLESYS_PROJECT}
+			api_key {env.GLESYS_API_KEY}
+		}
+		propagation_timeout -1
+		propagation_delay 30s
+	}
+
+	root * /var/www/<%= @app.snake %>/public
+
+	encode zstd gzip
+
+	# No Content-Security-Policy here, the app sets it and two CSP headers intersect
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Frame-Options           "DENY"
+		X-Content-Type-Options    "nosniff"
+		Referrer-Policy           "strict-origin-when-cross-origin"
+		Permissions-Policy        "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		-Server
+	}
+
+	@assets path /assets/*
+	header @assets Cache-Control "public, immutable, max-age=31536000"
+
+	@static_ext {
+		path *.ico *.css *.js *.png *.jpg *.jpeg *.gif *.svg *.woff *.woff2
+		not path /assets/*
+	}
+	header @static_ext Cache-Control "public, max-age=2592000"
+
+	# logrotate owns rotation (deploy/logrotate/<%= @app.snake %>-caddy), Caddy's own roller only triggers on size
+	log {
+		output file /var/log/caddy/<%= @app.snake %>-access.log {
+			roll_disable
+		}
+		format json
+	}
+
+	@public_file file
+	handle @public_file {
+		file_server
+	}
+
+	handle {
+		reverse_proxy unix//var/www/<%= @app.snake %>/tmp/puma.sock {
+			# private_ranges trusts an LB on a private network, swap in the CDN's
+			# public ranges if the edge is public (for instance Cloudflare)
+			trusted_proxies static private_ranges
+			header_up X-Real-IP {remote_host}
+		}
+	}
+}

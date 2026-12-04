@@ -1,0 +1,53 @@
+# frozen_string_literal: true
+
+require 'fileutils'
+require 'mail'
+
+class <%= @app.camel %>
+  # simplecov:disable — env-gated, no test run boots this block
+  configure :development do
+    mail_dir = File.expand_path('../../tmp/mail', __dir__)
+    FileUtils.mkdir_p(mail_dir)
+    Mail.defaults { delivery_method :file, location: mail_dir }
+  end
+  # simplecov:enable
+
+  configure :test do
+    Mail.defaults { delivery_method :test }
+  end
+
+  # simplecov:disable — env-gated, no test run boots this block
+  configure :production do
+    smtp = <%= @app.camel %>Config.mail.accounts.default.smtp
+    Mail.defaults do
+      delivery_method :smtp,
+                      address:              smtp.address,
+                      port:                 smtp.port,
+                      user_name:            smtp.user_name,
+                      password:             smtp.password,
+                      authentication:       smtp.authentication.to_sym,
+                      enable_starttls_auto: smtp.enable_starttls_auto
+    end
+  end
+  # simplecov:enable
+end
+
+# Application log of every delivery — the operator's "did the mail go
+# out". Registered on the Mail gem itself so Rodauth's mails are covered
+# too, not only <%= @app.camel %>Mailer's. Recipient and subject only, never bodies.
+class MailLogObserver
+  def self.delivered_email(mail)
+    <%= @app.camel %>.logger.info("mail sent to=#{mail.to&.join(',')} subject=#{mail.subject.inspect}")
+  end
+end
+Mail.register_observer(MailLogObserver)
+
+# Multipart bodies (the GDPR export attachment) lose the mailer plugin's
+# content_type charset and Mail warns per send; interceptors run before
+# encoding, so every message gets an explicit charset here
+class MailCharsetInterceptor
+  def self.delivering_email(mail)
+    mail.charset ||= 'UTF-8'
+  end
+end
+Mail.register_interceptor(MailCharsetInterceptor)

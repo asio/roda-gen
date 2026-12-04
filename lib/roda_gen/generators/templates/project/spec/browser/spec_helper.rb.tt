@@ -1,0 +1,146 @@
+# frozen_string_literal: true
+
+ENV['RACK_ENV'] ||= 'test'
+
+# Web role so the production GRANT boundary is exercised end-to-end
+ENV['DATABASE_ROLE'] ||= 'web'
+
+require_relative '../spec_helper'
+
+require 'capybara/rspec'
+require 'capybara/playwright'
+# Only for the bundled axe.min.js
+require 'axe/configuration'
+
+PLAYWRIGHT_BROWSER = ENV.fetch('PLAYWRIGHT_BROWSER', 'firefox').to_sym
+
+Capybara.register_driver(:playwright) do |app|
+  Capybara::Playwright::Driver.new(
+    app,
+    browser_type:                   PLAYWRIGHT_BROWSER,
+    headless:                       true,
+    # Project-local CLI, pinned to the playwright-ruby-client version
+    playwright_cli_executable_path: File.expand_path('../../node_modules/.bin/playwright', __dir__)
+  )
+end
+
+Capybara.default_driver    = :playwright
+Capybara.javascript_driver = :playwright
+# Freeze a subclass, not the class, Roda refuses to subclass a frozen app and uat/upload_spec.rb
+# mounts its own Class.new(<%= @app.camel %>)
+Capybara.app               = Class.new(<%= @app.camel %>).freeze.app
+Capybara.server            = :puma, { Silent: true }
+
+Dir[File.expand_path('support/**/*.rb', __dir__)].each { |f| require f }
+
+# axe-core-rspec's matcher needs Selenium APIs the Playwright driver lacks, so inject and run axe
+# through Capybara. axe.run with no options covers WCAG 2.0/2.1 A + AA
+module AxeAudit
+  module_function
+
+  def violations(page, run_options = {}) # rubocop:disable Metrics/MethodLength -- inline JS heredoc dominates the line count
+    page.execute_script(Axe::Configuration.instance.jslib)
+    page.evaluate_async_script(<<~JS, run_options)
+      var options = arguments[0] || {};
+      var done    = arguments[arguments.length - 1];
+      // Wait for fonts and stylesheets, axe otherwise scans mid-paint and trips color-contrast on
+      // default-styled elements. 2s per-resource cap so one slow asset can't hang the suite
+      var sheetReady = function(link) {
+        if (link.sheet) return Promise.resolve();
+        return new Promise(function(resolve) {
+          var done = function() { resolve(); };
+          link.addEventListener('load',  done, { once: true });
+          link.addEventListener('error', done, { once: true });
+          setTimeout(done, 2000);
+        });
+      };
+      // Two rAF ticks buy a full paint cycle so computed styles read final colors, not mid-paint values
+      var nextPaint = function() {
+        return new Promise(function(resolve) {
+          requestAnimationFrame(function() {
+            requestAnimationFrame(function() { resolve(); });
+          });
+        });
+      };
+      // Rodauth autofocuses the login field and its focus-ring transition left axe reading a mid-transition
+      // colour, an intermittent color-contrast fail. 1s cap per animation so an infinite one can't hang
+      var animationsSettled = function() {
+        var anims = document.getAnimations ? document.getAnimations() : [];
+        return Promise.all(anims.map(function(a) {
+          return Promise.race([
+            a.finished.catch(function() {}),
+            new Promise(function(resolve) { setTimeout(resolve, 1000); })
+          ]);
+        }));
+      };
+      Promise.all([
+        document.fonts.ready,
+        Promise.all(Array.from(document.querySelectorAll('link[rel="stylesheet"]')).map(sheetReady))
+      ])
+      .then(nextPaint)
+      .then(animationsSettled)
+      .then(nextPaint)
+      .then(function() { return window.axe.run(document, options); })
+      .then(function(r) { done(r.violations); })
+      .catch(function(e) { done([{ id: 'axe-run-error', impact: 'critical', help: e.message, helpUrl: '', nodes: [{}] }]); });
+    JS
+  end
+end
+
+RSpec::Matchers.define :be_axe_clean do |run_options = {}|
+  match do |page|
+    # WCAG audits the page at rest, not the consent interstitial
+    page.execute_script("document.querySelectorAll('dialog[open]').forEach(function(d){ d.close(); })")
+    @violations = AxeAudit.violations(page, run_options)
+    @violations.empty?
+  end
+
+  failure_message do |_page|
+    details = @violations.map do |v|
+      count = Array(v['nodes']).size
+      "  • [#{v['impact']}] #{v['id']} — #{v['help']} (#{count} node#{'s' unless count == 1})\n    #{v['helpUrl']}"
+    end
+    'expected the page to have no axe-core accessibility violations, ' \
+      "but found #{@violations.size}:\n\n#{details.join("\n")}"
+  end
+end
+
+# Accept consent via fetch on first visit so the open <dialog> banner doesn't intercept later clicks.
+# Specs testing the first-visit flow use their own session (uat/consent_nojs_spec.rb)
+module AcceptConsentOnVisit # rubocop:disable Style/OneClassPerFile
+  def visit(*args, **kwargs)
+    result = super
+    page.evaluate_async_script(<<~JS)
+      var done = arguments[arguments.length - 1];
+      var dialog = document.getElementById('consent-banner-dialog');
+      if (!dialog || !dialog.open) { done(true); return; }
+      // Close visually so the next click can land while fetch is in flight
+      dialog.close();
+      var form = document.getElementById('consent-kit-accept-all-form');
+      if (!form) { done(true); return; }
+      fetch(form.action, { method: 'POST', body: new FormData(form), credentials: 'same-origin' })
+        .then(function(){ done(true); })
+        .catch(function(){ done(true); });
+    JS
+    result
+  rescue Capybara::NotSupportedByDriverError
+    result
+  end
+end
+
+RSpec.configure do |config|
+  config.define_derived_metadata(file_path: %r{/spec/browser/}) do |meta|
+    meta[:type] = :browser
+  end
+
+  # capybara/rspec auto-includes only on :feature/:system
+  config.include Capybara::DSL,           type: :browser
+  config.include Capybara::RSpecMatchers, type: :browser
+  config.include BrowserAuthHelpers,      type: :browser
+  config.prepend AcceptConsentOnVisit,    type: :browser
+
+  # One Playwright session per file, reset cookies and storage between examples
+  config.before(:each, type: :browser) do
+    Capybara.reset_sessions!
+  end
+end

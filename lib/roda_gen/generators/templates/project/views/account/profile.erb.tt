@@ -1,0 +1,149 @@
+<form method="post" action="/account/profile" class="max-w-2xl mx-auto space-y-6">
+  <%%== csrf_tag('/account/profile') %>
+
+  <header>
+    <h1 class="text-2xl font-bold"><%%= t('forms.profile.heading') %></h1>
+    <p class="meta"><%%= t('forms.required_legend') %></p>
+  </header>
+
+  <%%== field_error_summary(label_prefix: 'forms.create_account.label') %>
+
+  <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4 space-y-3">
+    <legend class="fieldset-legend px-2 text-base font-semibold"><%%= t('forms.profile.fieldset.identity') %></legend>
+
+    <%%# Disabled on purpose, email changes via change-login and personal_identity_number is immutable after signup -%>
+    <label class="block">
+      <span class="block mb-1 text-sm font-medium"><%%= t('forms.create_account.label.email') %></span>
+      <input type="email" class="input w-full" value="<%%= current_account.email %>" disabled>
+    </label>
+
+    <label class="block">
+      <span class="block mb-1 text-sm font-medium"><%%= t('forms.create_account.label.personal_identity_number') %></span>
+      <input type="text" class="input w-full" value="<%%= @profile.personal_identity_number %>" disabled>
+    </label>
+  </fieldset>
+
+  <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4 space-y-3">
+    <legend class="fieldset-legend px-2 text-base font-semibold"><%%= t('forms.profile.fieldset.name') %></legend>
+
+    <div class="grid sm:grid-cols-2 gap-3">
+      <label class="block">
+        <span class="block mb-1 text-sm font-medium"><%%= t('forms.create_account.label.first_name') %></span>
+        <input type="text" name="first_name" id="field-first_name" class="input w-full" value="<%%= @profile.first_name %>" required <%%== field_error_aria(:first_name) %>>
+        <%%== field_error_for(:first_name) %>
+      </label>
+
+      <label class="block">
+        <span class="block mb-1 text-sm font-medium"><%%= t('forms.create_account.label.last_name') %></span>
+        <input type="text" name="last_name" id="field-last_name" class="input w-full" value="<%%= @profile.last_name %>" required <%%== field_error_aria(:last_name) %>>
+        <%%== field_error_for(:last_name) %>
+      </label>
+    </div>
+
+    <label class="block">
+      <span class="block mb-1 text-sm font-medium"><%%= t('forms.create_account.label.gender') %></span>
+      <select name="gender" id="field-gender" class="select w-full" <%%== field_error_aria(:gender) %>>
+        <option value=""><%%= t('forms.create_account.gender.prefer_not_to_say') %></option>
+        <%% Gender.order(:gender).each do |g| %>
+          <option value="<%%= g.gender %>"<%%= ' selected' if @profile.gender == g.gender %>><%%= t("forms.create_account.gender.#{g.gender}") %></option>
+        <%% end %>
+      </select>
+      <%%== field_error_for(:gender) %>
+    </label>
+  </fieldset>
+
+  <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4 space-y-3">
+    <legend class="fieldset-legend px-2 text-base font-semibold"><%%= t('forms.profile.fieldset.address') %></legend>
+
+    <label class="block">
+      <span class="block mb-1 text-sm font-medium"><%%= t('forms.create_account.label.address') %></span>
+      <input type="text" name="address" id="field-address" class="input w-full" value="<%%= @profile.address %>" required <%%== field_error_aria(:address) %>>
+      <%%== field_error_for(:address) %>
+    </label>
+
+    <div class="grid sm:grid-cols-2 gap-3">
+      <label class="block">
+        <span class="block mb-1 text-sm font-medium"><%%= t('forms.create_account.label.postal_code') %></span>
+        <input type="text" name="postal_code" id="field-postal_code" class="input w-full" value="<%%= @profile.postal_code %>" required <%%== field_error_aria(:postal_code) %>>
+        <%%== field_error_for(:postal_code) %>
+      </label>
+
+      <label class="block">
+        <span class="block mb-1 text-sm font-medium"><%%= t('forms.create_account.label.city') %></span>
+        <input type="text" name="city" id="field-city" class="input w-full" value="<%%= @profile.city %>" required <%%== field_error_aria(:city) %>>
+        <%%== field_error_for(:city) %>
+      </label>
+    </div>
+
+    <label class="block">
+      <span class="block mb-1 text-sm font-medium"><%%= t('forms.create_account.label.country') %></span>
+      <select name="country" id="field-country" class="select w-full" required <%%== field_error_aria(:country) %>>
+        <%% SignupFormData.countries.each do |c| %>
+          <option value="<%%= c.iso_code %>"<%%= ' selected' if @profile.country == c.iso_code %>><%%= c.name %></option>
+        <%% end %>
+      </select>
+      <%%== field_error_for(:country) %>
+    </label>
+  </fieldset>
+
+  <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4 space-y-3">
+    <legend class="fieldset-legend px-2 text-base font-semibold"><%%= t('forms.profile.fieldset.preferences') %></legend>
+
+    <div class="grid sm:grid-cols-2 gap-3">
+      <label class="block">
+        <span class="block mb-1 text-sm font-medium"><%%= t('forms.create_account.label.language') %></span>
+        <select name="language" id="field-language" class="select w-full" required <%%== field_error_aria(:language) %>>
+          <%% SignupFormData.languages_by_country.each do |(country_iso, country_name), langs| %>
+            <optgroup label="<%%= country_name %>" data-country-iso="<%%= country_iso %>">
+              <%% langs.each do |lang| %>
+                <option value="<%%= lang[:language_code] %>"<%%= ' selected' if @profile.language == lang[:language_code] %>><%%= lang[:language_name] %></option>
+              <%% end %>
+            </optgroup>
+          <%% end %>
+        </select>
+        <%%== field_error_for(:language) %>
+      </label>
+
+      <label class="block">
+        <span class="block mb-1 text-sm font-medium"><%%= t('forms.create_account.label.time_zone') %></span>
+        <select name="time_zone" id="field-time_zone" class="select w-full" required <%%== field_error_aria(:time_zone) %>>
+          <%% SignupFormData.time_zones_by_country.each do |(country_iso, country_name), zones| %>
+            <optgroup label="<%%= country_name %>" data-country-iso="<%%= country_iso %>">
+              <%% zones.each do |z| %>
+                <option value="<%%= z[:time_zone] %>"<%%= ' selected' if @profile.time_zone == z[:time_zone] %>><%%= z[:time_zone] %></option>
+              <%% end %>
+            </optgroup>
+          <%% end %>
+        </select>
+        <%%== field_error_for(:time_zone) %>
+      </label>
+    </div>
+  </fieldset>
+
+  <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4 space-y-3">
+    <legend class="fieldset-legend px-2 text-base font-semibold"><%%= t('forms.profile.fieldset.contact') %></legend>
+
+    <label class="block">
+      <span class="block mb-1 text-sm font-medium"><%%= t('forms.create_account.label.mobile_number') %></span>
+      <input type="tel" name="mobile_number" id="field-mobile_number" class="input w-full" value="<%%= @profile.mobile_number %>" required <%%== field_error_aria(:mobile_number) %>>
+      <%%== field_error_for(:mobile_number) %>
+    </label>
+  </fieldset>
+
+  <button type="submit" class="btn btn-primary w-full"><%%= t('forms.profile.save') %></button>
+</form>
+
+<%%# Wired by assets/javascripts/push.js, kept outside the form so it never submits the profile -%>
+<section class="max-w-2xl mx-auto mt-6">
+  <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4">
+    <legend class="fieldset-legend px-2 text-base font-semibold"><%%= t('push.fieldset') %></legend>
+    <p class="meta mb-3"><%%= t('push.description') %></p>
+    <button type="button" id="push-enable" class="btn btn-outline"
+            data-vapid-key="<%%= <%= @app.camel %>Config.web_push.public_key %>"
+            data-csrf="<%%= csrf_token('/push/subscribe') %>"
+            data-enabled-label="<%%= t('push.enabled') %>"
+            data-unsupported="<%%= t('push.unsupported') %>">
+      <%%= t('push.enable') %>
+    </button>
+  </fieldset>
+</section>

@@ -1,0 +1,155 @@
+# frozen_string_literal: true
+
+require 'spec_helper'
+
+# Impersonate and unlock forms are built client-side, so their route_csrf token sits in a data-csrf attribute on '/'
+RSpec.describe 'admin actions' do
+  def sign_in_admin
+    admin = sign_up_and_log_in
+    AccountRole.create(account_id: admin.id, role_id: 'admin')
+    admin
+  end
+
+  def make_account(first: 'Tess', last: "T#{SecureRandom.hex(3)}", locked: false)
+    account = Account.create(email: Faker::Internet.email(name: "t-#{SecureRandom.hex(4)}"), status_id: 2)
+    AccountProfile.create(
+      account_id: account.id, first_name: first, last_name: last,
+      address: Faker::Address.street_address, postal_code: Faker::Address.zip_code,
+      city: Faker::Address.city, country: 'SE', language: 'sv', time_zone: 'Europe/Stockholm',
+      mobile_number: Faker::PhoneNumber.cell_phone,
+      personal_identity_number: Faker::IDNumber.swedish_personal_identity_number
+    )
+    DB[:account_lockouts].insert(id: account.id, key: SecureRandom.hex, deadline: Time.now + 3600) if locked
+    account
+  end
+
+  def data_csrf(element_id)
+    get '/'
+    follow_redirect! while last_response.redirect?
+    last_response.body[/id="#{element_id}"[^>]*data-csrf="([^"]+)"/m, 1]
+  end
+
+  describe 'GET /admin/accounts/search' do
+    it 'requires accounts.impersonate' do
+      sign_up_and_log_in # plain user, no role
+      get '/en/admin/accounts/search?q=tess'
+      expect(last_response.status).to eq(403)
+    end
+
+    it 'returns matching non-locked accounts as JSON and excludes locked ones' do
+      sign_in_admin
+      open_target   = make_account
+      locked_target = make_account(locked: true)
+
+      get '/en/admin/accounts/search?q=Tess'
+      expect(last_response.status).to eq(200)
+      ids = JSON.parse(last_response.body).map { |row| row['id'] }
+      expect(ids).to include(open_target.id)
+      expect(ids).not_to include(locked_target.id)
+    end
+
+    it 'returns an empty result for a blank query' do
+      sign_in_admin
+      get '/en/admin/accounts/search?q='
+      expect(JSON.parse(last_response.body)).to eq([])
+    end
+  end
+
+  describe 'GET /admin/accounts/locked' do
+    it 'requires accounts.unlock' do
+      sign_up_and_log_in
+      get '/en/admin/accounts/locked'
+      expect(last_response.status).to eq(403)
+    end
+
+    it 'lists locked accounts as JSON' do
+      sign_in_admin
+      locked = make_account(locked: true)
+      get '/en/admin/accounts/locked'
+      ids = JSON.parse(last_response.body).map { |row| row['id'] }
+      expect(ids).to include(locked.id)
+    end
+  end
+
+  describe 'POST /admin/impersonate' do
+    it 'audits the start and flips current_account to the target' do
+      admin  = sign_in_admin
+      target = make_account
+      post '/admin/impersonate', 'account_id' => target.id, '_csrf' => data_csrf('admin-impersonate-search')
+
+      expect(last_audit('admin.impersonate.start', actor_id: admin.id)).not_to be_nil
+
+      get '/'
+      follow_redirect! while last_response.redirect?
+      # Page renders in the target's own language, so match email and form action rather than text
+      expect(last_response.body).to include(target.email)
+      expect(last_response.body).to include('action="/admin/stop-impersonating"')
+    end
+
+    it '404s when the target account does not exist' do
+      sign_in_admin
+      post '/admin/impersonate', 'account_id' => 0, '_csrf' => data_csrf('admin-impersonate-search')
+      expect(last_response.status).to eq(404)
+    end
+  end
+
+  describe 'POST /admin/stop-impersonating' do
+    it 'clears the impersonation and audits the stop' do
+      admin  = sign_in_admin
+      target = make_account
+      post '/admin/impersonate', 'account_id' => target.id, '_csrf' => data_csrf('admin-impersonate-search')
+
+      get '/'
+      follow_redirect! while last_response.redirect?
+      stop_token = last_response.body[%r{action="/admin/stop-impersonating".*?name="_csrf"\s+value="([^"]+)"}m, 1]
+      post '/admin/stop-impersonating', '_csrf' => stop_token
+
+      expect(last_audit('admin.impersonate.stop', actor_id: admin.id)).not_to be_nil
+      get '/'
+      follow_redirect! while last_response.redirect?
+      expect(last_response.body).not_to include('action="/admin/stop-impersonating"')
+    end
+
+    # The stop form only renders while impersonating, so its CSRF token is out of reach here. An app
+    # subclass without check_csrf! drives the no-op branch
+    context 'when not currently impersonating' do
+      let(:app) do
+        Class.new(<%= @app.camel %>) do
+          route do |r|
+            r.on 'account' do
+              r.rodauth
+              r.pass
+            end
+            r.hash_branches
+          end
+        end.freeze.app
+      end
+
+      it 'is a harmless no-op that still audits the current admin' do
+        admin = sign_in_admin
+        post '/admin/stop-impersonating'
+        expect(last_audit('admin.impersonate.stop', actor_id: admin.id)).not_to be_nil
+      end
+    end
+  end
+
+  describe 'POST /admin/accounts/unlock' do
+    it 'clears the lockout, emails the user, and audits' do
+      admin  = sign_in_admin
+      locked = make_account(locked: true)
+      Mail::TestMailer.deliveries.clear
+
+      post '/admin/accounts/unlock', 'account_id' => locked.id, '_csrf' => data_csrf('admin-locked-results')
+
+      expect(DB[:account_lockouts].where(id: locked.id).count).to eq(0)
+      expect(Mail::TestMailer.deliveries.flat_map(&:to)).to include(locked.email)
+      expect(last_audit('admin.account.unlock', actor_id: admin.id)).not_to be_nil
+    end
+
+    it '404s when the target account does not exist' do
+      sign_in_admin
+      post '/admin/accounts/unlock', 'account_id' => 0, '_csrf' => data_csrf('admin-locked-results')
+      expect(last_response.status).to eq(404)
+    end
+  end
+end

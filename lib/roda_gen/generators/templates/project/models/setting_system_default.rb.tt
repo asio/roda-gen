@@ -1,0 +1,11 @@
+# frozen_string_literal: true
+
+# Every setting name needs a row here, Settings.for_system / for_user return nil otherwise
+class SettingSystemDefault < Sequel::Model
+  set_primary_key :name
+  unrestrict_primary_key
+
+  plugin :timestamps, update_on_create: true
+
+  one_to_many :user_values, class: :SettingUserValue, key: :name
+end

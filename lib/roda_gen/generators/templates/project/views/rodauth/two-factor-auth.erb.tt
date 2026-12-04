@@ -1,0 +1,8 @@
+<%%# Styled stand-in for rodauth's Bootstrap default, labels come from rodauth-i18n -%>
+<div class="max-w-md mx-auto space-y-4">
+  <ul class="menu bg-base-200 rounded-box w-full">
+    <%% rodauth.two_factor_auth_links.each do |_, link, text| %>
+      <li><%%== link_to(text, link) %></li>
+    <%% end %>
+  </ul>
+</div>

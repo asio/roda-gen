@@ -1,0 +1,11 @@
+# frozen_string_literal: true
+
+# models.rb loads models/*.rb alphabetically and the uploader has to
+# exist before the Attachment include, so require it outright
+require_relative '<%= @resource_name %>_uploader'
+
+class <%= @resource.camel %> < Sequel::Model
+  include <%= @resource.camel %>Uploader::Attachment(:file)
+
+  many_to_one :account
+end

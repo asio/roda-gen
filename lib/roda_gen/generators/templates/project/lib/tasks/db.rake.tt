@@ -1,0 +1,104 @@
+# frozen_string_literal: true
+
+namespace :db do
+  desc 'Migrate the database to latest (env defaults to RACK_ENV)'
+  task :up, [:env] do |_t, args|
+    migrate(args[:env], nil)
+  end
+
+  desc 'Migrate the database down to a target version (0 = all the way down)'
+  task :down, [:version, :env] do |_t, args|
+    target = args[:version] ? args[:version].to_i : 0
+    migrate(args[:env], target)
+  end
+
+  desc 'Migrate down then up (bounce)'
+  task :bounce, [:env] do |_t, args|
+    migrate(args[:env], 0)
+    migrate(args[:env], nil)
+  end
+
+  desc 'Load reference data from db/seeds/ into the current DB'
+  task :seed, [:env] do |_t, args|
+    ENV['RACK_ENV']      = args[:env] || ENV['RACK_ENV'] || 'development'
+    ENV['DATABASE_ROLE'] = 'app'
+    load File.expand_path('../../db/seeds.rb', __dir__)
+  end
+
+  desc 'Create the database for the current RACK_ENV (idempotent, skip if exists)'
+  task :create, [:env] do |_t, args|
+    ENV['RACK_ENV']      = args[:env] || ENV['RACK_ENV'] || 'development'
+    ENV['DATABASE_ROLE'] = 'app'
+    require_relative '../../config/boot'
+    # Not config/database, db:create runs before the DB exists and it would connect
+    require_relative '../../config/initializers/02_app_config'
+    require 'uri'
+    require 'open3'
+
+    url = <%= @app.camel %>Config.database.app_url.to_s
+    url = <%= @app.camel %>Config.database.url.to_s if url.empty?
+    uri = URI.parse(url)
+    db_name = uri.path.delete_prefix('/')
+
+    _out, err, status = Open3.capture3(
+      'createdb', '-E', 'UTF8', '-T', 'template0', '--locale=sv_SE.UTF-8',
+      '-O', uri.user, db_name
+    )
+    if status.success?
+      puts "→ created #{db_name}"
+    elsif err.include?('already exists')
+      puts "→ #{db_name} already exists (skipping createdb)"
+    else
+      abort "createdb failed (exit #{status.exitstatus}): #{err.strip}"
+    end
+  end
+end
+
+def migrate(env, version)
+  ENV['RACK_ENV'] = env || ENV['RACK_ENV'] || 'development'
+  # DDL needs the app role
+  ENV['DATABASE_ROLE'] = 'app'
+  require_relative '../../config/boot'
+  # Not models.rb, :require_valid_schema raises before db:up has created the tables
+  require_relative '../../config/database'
+
+  # Sequel's migrator raises on an empty db/migrate/
+  migrations_dir = File.expand_path('../../db/migrate', __dir__)
+  if Dir["#{migrations_dir}/*.rb"].empty?
+    puts 'No migrations found in db/migrate/ — nothing to do.'
+    return
+  end
+
+  Sequel.extension :migration
+  Sequel::Migrator.run(DB, 'db/migrate', target: version)
+  puts "Migrated #{DB.opts[:database]} to version #{DB[:schema_info].get(:version)}."
+
+  grant_web_privileges!
+end
+
+def grant_web_privileges!
+  require 'uri'
+  web_url = <%= @app.camel %>Config.database.url
+  return if web_url.blank?
+
+  web_user = begin
+    URI.parse(web_url).user
+  rescue URI::InvalidURIError
+    nil
+  end
+  return if web_user.blank?
+
+  # Quote as a PG identifier, stops a hostile database.url from injecting SQL
+  quoted = "\"#{web_user.gsub('"', '""')}\""
+
+  DB.run "GRANT USAGE ON SCHEMA public TO #{quoted}"
+  DB.run "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES    IN SCHEMA public TO #{quoted}"
+  DB.run "GRANT USAGE, SELECT, UPDATE             ON ALL SEQUENCES IN SCHEMA public TO #{quoted}"
+  # No FOR ROLE, applies to the connected role (app)
+  DB.run "ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES    TO #{quoted}"
+  DB.run "ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT, UPDATE         ON SEQUENCES TO #{quoted}"
+
+  puts "Granted web-role privileges to #{web_user}."
+rescue Sequel::DatabaseError => e
+  warn "[db:up] could not grant privileges to #{web_user.inspect}: #{e.message}"
+end

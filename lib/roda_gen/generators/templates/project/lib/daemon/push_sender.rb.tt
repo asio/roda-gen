@@ -1,0 +1,47 @@
+# frozen_string_literal: true
+
+require_relative 'base'
+
+# Payload is an account id, for instance NOTIFY send_push, '42'
+module Daemons
+  class PushSender < Daemons::Base
+    CHANNELS = %w[send_push].freeze
+
+    def initialize(db: DB, **)
+      super(**)
+      @db = db
+    end
+
+    def run = run_listening(@db, CHANNELS)
+
+    def handle_send_push(payload)
+      account = Account[payload.to_s.strip.to_i]
+      return unless account
+
+      message = push_message(account)
+      PushSubscription.where(account_id: account.id).each { |sub| deliver(sub, message) }
+    end
+
+    private
+
+    def push_message(account)
+      profile = account.profile
+      locale  = profile ? profile.language.to_sym : I18n.default_locale
+      I18n.with_locale(locale) do
+        { title: I18n.t('push.notification.title', app: <%= @app.camel %>Config.site.company.name),
+          body:  I18n.t('push.notification.body'),
+          url:   '/' }.to_json
+      end
+    end
+
+    def deliver(sub, message)
+      WebPush.payload_send(message:, endpoint: sub.endpoint, p256dh: sub.p256dh,
+                           auth: sub.auth_key, vapid: <%= @app.camel %>::VAPID_OPTIONS)
+      @logger.info("[#{tag}] pushed to subscription #{sub.id}")
+    rescue WebPush::ExpiredSubscription, WebPush::InvalidSubscription
+      # 404/410/400, the browser dropped it, prune instead of retrying
+      sub.destroy
+      @logger.info("[#{tag}] pruned dead subscription #{sub.id}")
+    end
+  end
+end

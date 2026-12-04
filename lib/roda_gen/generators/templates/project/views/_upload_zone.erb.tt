@@ -1,0 +1,35 @@
+<%%# Render INSIDE the upload form: render('./_upload_zone', locals: { url: '/upload/cache' }).
+     Driven by assets/javascripts/upload.js, keep max_files under the README's rack-attack ceiling -%>
+<%% max_size = Settings.for_system('file_upload_max_size').to_i %>
+<%% limit    = defined?(max_files) ? max_files : 100 %>
+<div data-upload-zone hidden
+     class="rounded-box border-2 border-dashed border-base-300 p-6 text-center space-y-3"
+     data-url="<%%= url %>"
+     data-csrf="<%%= csrf_token(url) %>"
+     data-max-size="<%%= max_size %>"
+     data-max-files="<%%= limit %>"
+     data-too-large="<%%= t('upload.too_large', max: max_size / 1_048_576) %>"
+     data-too-many="<%%= t('upload.too_many', max: limit) %>"
+     data-failed="<%%= t('upload.failed') %>"
+     data-done="<%%= t('upload.done') %>">
+  <p class="font-medium"><%%= t('upload.drop_here') %></p>
+  <p class="text-sm"><%%= t('upload.hint', max: max_size / 1_048_576) %></p>
+  <div class="flex flex-wrap justify-center gap-2">
+    <label class="btn btn-sm">
+      <%%= t('upload.choose_files') %>
+      <input type="file" multiple class="sr-only">
+    </label>
+    <label class="btn btn-sm btn-ghost">
+      <%%= t('upload.choose_folder') %>
+      <input type="file" multiple webkitdirectory class="sr-only">
+    </label>
+  </div>
+  <p class="text-error text-sm" data-upload-message role="alert" hidden></p>
+  <ul class="not-prose space-y-2 text-left" data-upload-list aria-live="polite"></ul>
+</div>
+<noscript>
+  <label class="block">
+    <span class="block mb-1 text-sm font-medium"><%%= t('upload.choose_files') %></span>
+    <input type="file" name="files[]" multiple class="file-input w-full">
+  </label>
+</noscript>

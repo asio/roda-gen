@@ -1,0 +1,87 @@
+<%%# Separate <form> per action so the one-click hidden categories[] wins regardless of toggle state.
+     NOT daisyUI's modal-box, it stays at opacity 0 outside an open .modal and would render invisible -%>
+<div class="card relative w-[min(42rem,calc(100vw-2rem))] bg-base-100 p-6 shadow-xl">
+  <button type="button"
+          popovertarget="consent-preferences" popovertargetaction="hide"
+          class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
+          aria-label="<%%= ::I18n.t('consent_kit.preferences.close') %>">&times;</button>
+
+  <h2 id="consent-preferences-title" class="text-lg font-bold mb-2"><%%= ::I18n.t('consent_kit.preferences.title') %></h2>
+  <p class="text-sm text-base-content/80 mb-4"><%%= ::I18n.t('consent_kit.preferences.intro') %></p>
+
+  <form id="consent-save-form" action="/consent" method="post" class="space-y-4">
+    <%%== csrf_tag('/consent') %>
+    <input type="hidden" name="return_to" value="<%%= @return_to || request.fullpath %>">
+
+    <%% ConsentKit.categories.each do |cat| %>
+      <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4 space-y-2">
+        <legend class="fieldset-legend px-2 text-base font-semibold flex items-center gap-1">
+          <%%= ::I18n.t("consent_kit.categories.#{cat}") %>
+          <%% desc = ::I18n.t("consent_kit.category_descriptions.#{cat}", default: '') %>
+          <%% unless desc.empty? %>
+            <span class="tooltip tooltip-right" data-tip="<%%= desc %>">
+              <span class="badge badge-ghost badge-sm cursor-help" tabindex="0" aria-label="<%%= ::I18n.t('consent_kit.preferences.help') %>">?</span>
+            </span>
+          <%% end %>
+        </legend>
+
+        <%% if cat == :necessary %>
+          <input type="hidden" name="categories[]" value="necessary">
+          <label class="label cursor-not-allowed gap-2 justify-start">
+            <input type="checkbox" class="toggle toggle-primary" checked disabled>
+            <span class="label-text"><%%= ::I18n.t('consent_kit.preferences.always_on') %></span>
+          </label>
+        <%% else %>
+          <label class="label cursor-pointer gap-2 justify-start">
+            <input type="checkbox" class="toggle toggle-primary" name="categories[]" value="<%%= cat %>" <%%= 'checked' if consented?(cat) %>>
+            <span class="label-text"><%%= ::I18n.t('consent_kit.preferences.allow') %></span>
+          </label>
+        <%% end %>
+
+        <%% services = ConsentKit.registry.by_category(cat) %>
+        <%% if services.any? %>
+          <ul class="text-sm space-y-2 mt-2">
+            <%% services.each do |service| %>
+              <li>
+                <strong><%%= service.name %></strong><%%= service.purpose ? " — #{service.purpose}." : '' %>
+                <%% if service.contacts.any? %>
+                  <span class="text-base-content/70"><%%= ::I18n.t('consent_kit.preferences.contacts') %> <%%= service.contacts.join(', ') %>.</span>
+                <%% end %>
+                <%% if service.privacy_policy %>
+                  <a href="<%%= service.privacy_policy %>" target="_blank" rel="noopener" class="link link-primary">
+                    <%%= ::I18n.t('consent_kit.preferences.policy') %>
+                  </a>
+                <%% end %>
+              </li>
+            <%% end %>
+          </ul>
+        <%% end %>
+      </fieldset>
+    <%% end %>
+  </form>
+
+  <form id="consent-only-necessary-form" action="/consent" method="post" class="hidden">
+    <%%== csrf_tag('/consent') %>
+    <input type="hidden" name="return_to" value="<%%= @return_to || request.fullpath %>">
+    <input type="hidden" name="categories[]" value="necessary">
+  </form>
+
+  <div class="flex items-center gap-2 mt-6 meta">
+    <span class="tooltip tooltip-right"
+          data-tip="<%%= ::I18n.t('consent_kit.preferences.storage_help',
+                                  cookie: ::ConsentKit.configuration.consent_cookie_name,
+                                  days: (::ConsentKit.configuration.consent_cookie_max_age / 86_400)) %>">
+      <span class="badge badge-ghost badge-sm cursor-help" tabindex="0" aria-label="<%%= ::I18n.t('consent_kit.preferences.help') %>">?</span>
+    </span>
+    <%% if (ts = consent_recorded_at) %>
+      <span class="consent-kit-timestamp">
+        <%%= ::I18n.t('consent_kit.preferences.your_choice', date: ts.to_date.iso8601) %>
+      </span>
+    <%% end %>
+  </div>
+
+  <div class="mt-6 flex flex-wrap justify-end gap-2">
+    <button type="submit" form="consent-only-necessary-form" class="btn btn-ghost"><%%= ::I18n.t('consent_kit.banner.only_necessary') %></button>
+    <button type="submit" form="consent-save-form" class="btn btn-primary"><%%= ::I18n.t('consent_kit.preferences.save') %></button>
+  </div>
+</div>

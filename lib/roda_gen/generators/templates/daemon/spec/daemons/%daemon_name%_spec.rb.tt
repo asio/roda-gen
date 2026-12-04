@@ -1,0 +1,18 @@
+# frozen_string_literal: true
+
+require 'spec_helper'
+require_relative '../../lib/daemon/<%= @daemon.snake %>'
+
+# Handlers only, run loops forever on listen_job
+RSpec.describe Daemons::<%= @daemon.camel %> do
+  let(:logger) { instance_double(Logger, info: nil) }
+  let(:db)     { instance_double(Sequel::Database) }
+  let(:daemon) { described_class.new(db: db, logger: logger) }
+
+  describe '#handle_<%= @channel %>' do
+    it 'logs the payload' do
+      daemon.handle_<%= @channel %>('hello')
+      expect(logger).to have_received(:info).with(/hello/)
+    end
+  end
+end

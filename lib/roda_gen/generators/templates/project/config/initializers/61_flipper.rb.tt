@@ -1,0 +1,15 @@
+# frozen_string_literal: true
+
+require 'flipper'
+require 'flipper/adapters/redis'
+require_relative '../../helpers/feature_flag_helper'
+
+# Flipper's Redis adapter holds a single client, the ConnectionPool::Wrapper checks a
+# connection out of REDIS per call so reads on request threads stay thread-safe
+Flipper.configure do |config|
+  config.adapter { Flipper::Adapters::Redis.new(ConnectionPool::Wrapper.new(pool: REDIS)) }
+end
+
+class <%= @app.camel %>
+  plugin FeatureFlagHelper
+end

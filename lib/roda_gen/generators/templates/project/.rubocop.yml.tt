@@ -1,0 +1,119 @@
+plugins:
+  - rubocop-rspec
+  - rubocop-performance
+  - rubocop-capybara
+  - rubocop-rake
+  - rubocop-sequel
+  - rubocop-thread_safety
+
+AllCops:
+  TargetRubyVersion: <%= @ruby_target %>
+  SuggestExtensions: false
+  NewCops: enable
+  Exclude:
+    - 'vendor/**/*'
+    - 'tmp/**/*'
+    - 'log/**/*'
+    - 'public/**/*'
+    - 'db/migrate/*'
+
+Style/Documentation:
+  Enabled: false
+
+Style/FrozenStringLiteralComment:
+  EnforcedStyle: always
+
+Layout/EmptyLineAfterMagicComment:
+  Enabled: true
+
+Metrics/BlockLength:
+  Exclude:
+    - 'config/**/*'
+    - 'spec/**/*'
+    - 'routes/**/*'
+    - 'Rakefile'
+    - 'lib/tasks/**/*.rake'
+    - 'db/seeds.rb'
+
+Metrics/MethodLength:
+  Max: 20
+
+# Keyword args are self-documenting, AuditLog.record and friends take many by design
+Metrics/ParameterLists:
+  CountKeywordArgs: false
+
+# log_audit fans out over many optional kwargs, to_seconds dispatches over unit cases,
+# UAT lifecycle helpers touch many DB/UI steps
+Metrics/AbcSize:
+  Exclude:
+    - 'helpers/audit_helper.rb'
+    - 'models/setting_system_default.rb'
+    - 'models/signup_form_data.rb'
+    - 'spec/browser/uat/**/*'
+
+Metrics/CyclomaticComplexity:
+  Exclude:
+    - 'helpers/audit_helper.rb'
+
+Metrics/PerceivedComplexity:
+  Exclude:
+    - 'helpers/audit_helper.rb'
+
+# The Roda app class reopens across initializers, class size means nothing there
+Metrics/ClassLength:
+  Exclude:
+    - 'config/initializers/**/*'
+
+Layout/LineLength:
+  Max: 120
+
+Layout/HashAlignment:
+  EnforcedHashRocketStyle: table
+  EnforcedColonStyle: table
+
+# set_error_flash overrides a Rodauth method, the name can't change
+Naming/AccessorMethodName:
+  Exclude:
+    - 'config/initializers/57_rodauth.rb'
+
+# Constants scoped inside the tailwind rake namespace block on purpose
+Lint/ConstantDefinitionInBlock:
+  Exclude:
+    - 'lib/tasks/tailwind.rake'
+
+# ENV reads are nil-safe on purpose, ENV.fetch(k, nil) only adds noise
+Style/FetchEnvVar:
+  Enabled: false
+
+# Reopening the Roda app class across files is idiomatic Roda
+Style/OneClassPerFile:
+  Exclude:
+    - '<%= @app.snake %>.rb'
+    - 'config/initializers/**/*'
+    - 'routes/**/*'
+
+RSpec/MultipleExpectations:
+  Max: 5
+  Exclude:
+    - 'spec/browser/uat/**/*'
+
+RSpec/ExampleLength:
+  Max: 12
+  Exclude:
+    - 'spec/browser/**/*'
+
+# Browser specs describe a feature, not a class. authorization_spec.rb covers
+# the RBAC schema across roles/privileges/role_privileges
+RSpec/DescribeClass:
+  Exclude:
+    - 'spec/web/**/*'
+    - 'spec/browser/**/*'
+    - 'spec/models/authorization_spec.rb'
+
+# These hold state built once at boot or a memo of frozen reference data,
+# read-only at request time so benign under threaded Puma
+ThreadSafety/ClassInstanceVariable:
+  Exclude:
+    - 'config/initializers/44_sessions.rb'
+    - 'models/signup_form_data.rb'
+    - 'lib/rbac_audit.rb'

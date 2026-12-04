@@ -1,0 +1,110 @@
+# frozen_string_literal: true
+
+require 'spec_helper'
+
+RSpec.describe 'AuthorizationHelper#require_privilege!' do
+  let(:app) do
+    Class.new(<%= @app.camel %>) do
+      route do |r|
+        # account_id param stands in for Rodauth's session, no round-trip through create-account + login
+        r.is('admin-only') do
+          session['account_id'] = Integer(r.params['account_id']) if r.params['account_id']
+          require_privilege!('accounts.read')
+          'admin OK'
+        end
+
+        r.is('multi-priv') do
+          session['account_id'] = Integer(r.params['account_id']) if r.params['account_id']
+          require_privilege!('accounts.read', 'accounts.update')
+          'multi OK'
+        end
+
+        # Translates the no-arg ArgumentError into a 422 so a GET can assert it
+        r.is('empty-priv-probe') do
+          response.status = 200
+          require_privilege!
+          'unreachable'
+        rescue ArgumentError => e
+          response.status = 422
+          e.message
+        end
+      end
+    end.freeze.app
+  end
+
+  let(:account) do
+    Account.create(
+      email:     Faker::Internet.email(name: "rbac-#{SecureRandom.hex(4)}"),
+      status_id: 2 # verified
+    )
+  end
+
+  it 'returns 403 and halts the route body for a missing privilege' do
+    # Fresh account has no role, so accounts.read is absent
+    get "/en/admin-only?account_id=#{account.id}"
+    expect(last_response.status).to eq(403)
+    expect(last_response.body).not_to include('admin OK')
+  end
+
+  it 'renders the 403 view (status_handler hook + views/403.erb + locale key)' do
+    get "/en/admin-only?account_id=#{account.id}"
+    expect(last_response.status).to eq(403)
+    expect(last_response.body).to include(I18n.t('errors.forbidden.title', locale: :en))
+  end
+
+  it 'emits an authorization.denied audit row — payload carries privileges + granted, metadata carries method + path' do
+    get "/en/admin-only?account_id=#{account.id}"
+
+    row = last_audit('authorization.denied', actor_id: account.id)
+    expect(row).not_to be_nil
+    expect(row[:status_id]).to eq(AuditStatus.id_for!(:denied))
+    expect(row[:payload].slice('privileges', 'granted'))
+      .to eq('privileges' => ['accounts.read'], 'granted' => [])
+    expect(row[:metadata].slice('method', 'path'))
+      .to include('method' => 'GET')
+    expect(row[:metadata]['path']).to include('/admin-only')
+  end
+
+  it 'lets the route body run when the account has the privilege' do
+    AccountRole.create(account_id: account.id, role_id: 'admin')
+    get "/en/admin-only?account_id=#{account.id}"
+    expect(last_response.status).to eq(200)
+    expect(last_response.body).to include('admin OK')
+  end
+
+  it 'returns 403 with actor_id=nil when no one is logged in (covers current_account&.id nil branch)' do
+    get '/en/admin-only'
+    expect(last_response.status).to eq(403)
+    row = last_audit('authorization.denied', request_id: last_request_id)
+    expect(row[:actor_id]).to be_nil
+  end
+
+  context 'with multiple privileges required (all-of semantics)' do
+    it 'lets the route body run when the account holds every listed privilege' do
+      AccountRole.create(account_id: account.id, role_id: 'admin')
+      get "/en/multi-priv?account_id=#{account.id}"
+      expect(last_response.status).to eq(200)
+      expect(last_response.body).to include('multi OK')
+    end
+
+    it 'returns 403 + audit row showing required privileges AND what the account held' do
+      # Only one of the two, the second is the gap
+      AccountPrivilege.create(account_id: account.id, privilege_id: 'accounts.read')
+
+      get "/en/multi-priv?account_id=#{account.id}"
+      expect(last_response.status).to eq(403)
+
+      row = last_audit('authorization.denied', actor_id: account.id)
+      # The gap tells an incident responder what was missing without joining tables, even after grants shift
+      expect(row[:payload]['privileges']).to eq(['accounts.read', 'accounts.update'])
+      expect(row[:payload]['granted']).to eq(['accounts.read'])
+    end
+  end
+
+  # Fails closed, the splat method would otherwise silently authorise everyone
+  it 'require_privilege!() with no args raises ArgumentError' do
+    get '/en/empty-priv-probe'
+    expect(last_response.status).to eq(422)
+    expect(last_response.body).to include('at least one')
+  end
+end

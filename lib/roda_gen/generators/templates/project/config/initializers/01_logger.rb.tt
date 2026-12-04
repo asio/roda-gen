@@ -1,0 +1,46 @@
+# frozen_string_literal: true
+
+require 'logger'
+require 'time'
+require_relative '../../helpers/logger_helper'
+require_relative '../../lib/filtered_logger'
+
+# No per-request log line, Caddy covers production
+class <%= @app.camel %>
+  # Append when enabling a Rodauth feature with a sensitive param,
+  # spec/web/logger_spec.rb guards the list
+  SENSITIVE_PARAMS = %w[
+    password password_confirmation
+    password-confirm new-password login-confirm
+    otp otp_secret otp_raw_secret
+    recovery-code
+    key
+    _csrf
+  ].freeze
+
+  log_sink = if test? && !ENV['LOG']
+               File.open(File::NULL, 'w')
+             else
+               $stdout
+             end
+
+  base_logger = Logger.new(log_sink)
+  base_logger.level = production? ? Logger::INFO : Logger::DEBUG
+  base_logger.formatter = proc do |severity, time, _progname, message|
+    body = message.is_a?(String) ? message : message.inspect
+    "#{time.utc.iso8601} #{severity} #{body}\n"
+  end
+
+  opts[:logger] = FilteredLogger.new(base_logger, SENSITIVE_PARAMS)
+
+  # Caddy owns the access log in production; development has no Caddy,
+  # so log requests here, through the filter so tokens in query strings
+  # (the Rodauth verify and reset key) never reach the terminal
+  plugin :common_logger, opts[:logger], method: :debug if development?
+
+  def self.logger = opts[:logger]
+
+  # 30_i18n.rb's before hook needs :hooks loaded first
+  plugin :hooks
+  plugin LoggerHelper
+end

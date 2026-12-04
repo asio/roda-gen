@@ -1,0 +1,27 @@
+# frozen_string_literal: true
+
+require 'spec_helper'
+
+# Production-only in the stack (configure :production), tested here as a
+# plain Rack middleware so the 400 path is not an untested security control
+RSpec.describe 'HostAllowlist middleware' do
+  let(:inner) { ->(_env) { [200, {}, ['ok']] } }
+  let(:middleware) { <%= @app.camel %>::HostAllowlist.new(inner, allowed_hosts: ['members.example.se']) }
+
+  def status_for(host)
+    middleware.call(Rack::MockRequest.env_for('/', 'HTTP_HOST' => host)).first
+  end
+
+  it 'passes the allowed host, with or without a port' do
+    expect(status_for('members.example.se')).to eq(200)
+    expect(status_for('members.example.se:443')).to eq(200)
+  end
+
+  it 'rejects a foreign host with 400 before the app runs' do
+    expect(status_for('evil.example')).to eq(400)
+  end
+
+  it 'rejects a request without a Host header' do
+    expect(middleware.call(Rack::MockRequest.env_for('/')).first).to eq(400)
+  end
+end

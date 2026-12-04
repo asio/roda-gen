@@ -1,0 +1,36 @@
+# frozen_string_literal: true
+
+require_relative 'config/boot'
+require_relative 'config/database'
+
+if ENV.fetch('RACK_ENV', 'development') == 'development'
+  # After config/database so it patches Sequel
+  require 'rack-mini-profiler'
+  Rack::MiniProfiler.config.storage = Rack::MiniProfiler::MemoryStore
+  use Rack::MiniProfiler
+
+  require 'rack/unreloader'
+  Unreloader = Rack::Unreloader.new(subclasses: %w[Sequel::Model Roda]) { <%= @app.camel %> }
+  Sequel::Model.cache_associations = false
+
+  # App MUST load before models, Account mixes in Rodauth::Model(<%= @app.camel %>.rodauth)
+  # and needs the rodauth plugin configured first
+  Unreloader.require './<%= @app.snake %>.rb'
+  Unreloader.require './models/*.rb'
+  Unreloader.require './helpers/*.rb'
+  Unreloader.require './routes/*.rb'
+  # SQL with timings to the dev console: the application-level signal a
+  # dev loop reads. Attached here and in config/console.rb, not in the
+  # database initializer, so rake tasks (setup, migrations, seeds) keep
+  # their own clean narration.
+  <%= @app.camel %>.logger.then do |logger|
+    DB.sql_log_level = :debug
+    DB.loggers << logger
+  end
+  <%= @app.camel %>.logger.info("<%= @app.camel %> web booted env=development ruby=#{RUBY_VERSION} pid=#{Process.pid}")
+  run Unreloader
+else
+  require_relative '<%= @app.snake %>'
+  <%= @app.camel %>.logger.info("<%= @app.camel %> web booted env=#{ENV.fetch('RACK_ENV', nil)} ruby=#{RUBY_VERSION} pid=#{Process.pid}")
+  run <%= @app.camel %>.freeze.app
+end

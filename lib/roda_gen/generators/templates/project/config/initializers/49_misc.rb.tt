@@ -1,0 +1,26 @@
+# frozen_string_literal: true
+
+require 'securerandom'
+require_relative '../../helpers/http_cache_helper'
+
+class <%= @app.camel %>
+  plugin :caching
+  plugin :cookies
+  plugin HttpCacheHelper
+
+  # Set RELEASE (git SHA) in the env, the boot-time fallback differs per Puma worker
+  RELEASE = ENV.fetch('RELEASE', nil) || Time.now.utc.strftime('%Y%m%d%H%M%S')
+
+  # Client-supplied, so strip non-printable bytes before it lands in audit_log.request_id
+  REQUEST_ID_MAX_BYTES = 64
+
+  def self.sanitize_request_id(raw)
+    cleaned = raw.to_s.gsub(/[^\x20-\x7e]/, '').slice(0, REQUEST_ID_MAX_BYTES)
+    cleaned.empty? ? SecureRandom.uuid : cleaned
+  end
+
+  before do
+    request.env['HTTP_X_REQUEST_ID'] = <%= @app.camel %>.sanitize_request_id(request.env['HTTP_X_REQUEST_ID'])
+    response.headers['X-Request-Id'] = request.env['HTTP_X_REQUEST_ID']
+  end
+end

@@ -1,0 +1,47 @@
+# frozen_string_literal: true
+
+def boot_app_for_flags(env)
+  ENV['RACK_ENV']      = env || ENV['RACK_ENV'] || 'development'
+  ENV['DATABASE_ROLE'] = 'app'
+  require_relative '../../config/boot'
+  require_relative '../../config/database'
+  require_relative '../../<%= @app.snake %>'
+end
+
+namespace :flags do
+  desc 'List every known feature flag and its state'
+  task :list, [:env] do |_t, args|
+    boot_app_for_flags(args[:env])
+    features = Flipper.features.sort_by(&:key)
+    if features.empty?
+      puts 'No flags yet. Create one by enabling it: rake flags:enable[my_flag]'
+    else
+      features.each { |f| puts format('%-30<key>s %<state>s', key: f.key, state: f.state) }
+    end
+  end
+
+  desc 'Enable a feature flag fully (boolean gate)'
+  task :enable, %i[key env] do |_t, args|
+    abort 'Usage: rake flags:enable[key]' if args[:key].to_s.empty?
+    boot_app_for_flags(args[:env])
+    Flipper.enable(args[:key])
+    puts "Enabled #{args[:key]}."
+  end
+
+  desc 'Disable a feature flag'
+  task :disable, %i[key env] do |_t, args|
+    abort 'Usage: rake flags:disable[key]' if args[:key].to_s.empty?
+    boot_app_for_flags(args[:env])
+    Flipper.disable(args[:key])
+    puts "Disabled #{args[:key]}."
+  end
+
+  desc 'Roll a flag out to N% of actors (deterministic per account via flipper_id)'
+  task :percentage, %i[key n env] do |_t, args|
+    abort 'Usage: rake flags:percentage[key,N]' if args[:key].to_s.empty? || args[:n].to_s.empty?
+    boot_app_for_flags(args[:env])
+    pct = args[:n].to_i.clamp(0, 100)
+    Flipper.enable_percentage_of_actors(args[:key], pct)
+    puts "#{args[:key]} → #{pct}% of actors."
+  end
+end

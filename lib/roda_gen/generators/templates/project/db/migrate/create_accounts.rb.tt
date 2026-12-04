@@ -1,0 +1,70 @@
+# frozen_string_literal: true
+
+require 'uri'
+
+# Password hashes live in rodauth_secrets. The web role gets EXECUTE on the two
+# SECURITY DEFINER functions but no SELECT on the hash table, so a SQL injection can't dump hashes
+Sequel.migration do
+  up do
+    create_table(:account_statuses) do
+      Integer :id, primary_key: true
+      String :name, null: false, unique: true
+    end
+
+    self[:account_statuses].multi_insert([
+      { id: 1, name: 'Unverified' },
+      { id: 2, name: 'Verified'   },
+      { id: 3, name: 'Closed'     }
+    ])
+
+    run 'CREATE EXTENSION IF NOT EXISTS citext'
+
+    create_table(:accounts) do
+      primary_key :id, type: :Bignum
+      foreign_key :status_id, :account_statuses, null: false, default: 1
+      column :email, :citext, null: false
+      index Sequel.function(:lower, :email), unique: true, name: :accounts_email_lower_idx
+      constraint(:accounts_email_valid_chk,
+                 Sequel.lit("email ~ '^[^,;@ \\r\\n]+@[^,@; \\r\\n]+\\.[^,@; \\r\\n]+$'"))
+      column :created_at, :timestamptz, null: false, default: Sequel::CURRENT_TIMESTAMP
+      column :deleted_at, :timestamptz
+    end
+
+    create_schema :rodauth_secrets
+
+    create_table(Sequel[:rodauth_secrets][:account_password_hashes]) do
+      foreign_key :id, :accounts, primary_key: true, type: :Bignum
+      String :password_hash, null: false
+    end
+
+    # Pass a Sequel qualified identifier, NOT the dotted string, Rodauth's helper
+    # won't split on the dot and raises PG::UndefinedTable
+    require 'rodauth/migrations'
+    Rodauth.create_database_authentication_functions(self,
+                                                     argon2:     true,
+                                                     table_name: Sequel[:rodauth_secrets][:account_password_hashes])
+
+    # grant_web_privileges! in db.rake only touches public, so the rodauth_secrets grants live here
+    web_user = URI.parse(<%= @app.camel %>Config.database.url.to_s).user rescue nil
+    if web_user && !web_user.empty?
+      quoted = '"' + web_user.gsub('"', '""') + '"'
+      run "GRANT USAGE ON SCHEMA rodauth_secrets TO #{quoted}"
+      run "GRANT INSERT, UPDATE, DELETE ON rodauth_secrets.account_password_hashes TO #{quoted}"
+      # SELECT (id) looks redundant but isn't, PG wants SELECT on every column in an UPDATE WHERE
+      # and set_password does UPDATE ... WHERE id = ?. password_hash stays unreadable
+      run "GRANT SELECT (id) ON rodauth_secrets.account_password_hashes TO #{quoted}"
+      run "GRANT EXECUTE ON FUNCTION rodauth_get_salt(int8) TO #{quoted}"
+      run "GRANT EXECUTE ON FUNCTION rodauth_valid_password_hash(int8, text) TO #{quoted}"
+      # Usually a no-op on PG 15+, kept as documentation-by-code
+      run "REVOKE SELECT ON rodauth_secrets.account_password_hashes FROM PUBLIC"
+    end
+  end
+
+  down do
+    run 'DROP FUNCTION IF EXISTS rodauth_valid_password_hash(int8, text)'
+    run 'DROP FUNCTION IF EXISTS rodauth_get_salt(int8)'
+    drop_schema :rodauth_secrets, cascade: true
+    drop_table :accounts
+    drop_table :account_statuses
+  end
+end

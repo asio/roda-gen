@@ -1,0 +1,16 @@
+[Unit]
+Description=<%= @app.human %> — schedule audit_log partition rollover
+
+[Timer]
+Unit=<%= @app.snake %>-audit-partition.service
+
+# Daily fire regardless of PARTITION_CADENCE, the task is idempotent and cheap
+OnCalendar=*-*-* 03:15:00
+
+# Catch up after downtime
+Persistent=true
+
+RandomizedDelaySec=15min
+
+[Install]
+WantedBy=timers.target

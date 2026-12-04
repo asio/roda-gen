@@ -1,0 +1,44 @@
+<section class="prose prose-sm max-w-3xl mx-auto">
+  <h1><%%= t('legal.contact.title') %></h1>
+  <p><%%= t('legal.contact.intro') %></p>
+
+  <h2><%%= t('legal.contact.company_heading') %></h2>
+  <dl class="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 not-prose text-sm">
+    <dt class="font-medium"><%%= t('legal.contact.company_name') %></dt>
+    <dd><%%= <%= @app.camel %>Config.site.company.name %></dd>
+
+    <dt class="font-medium"><%%= t('legal.contact.org_nr') %></dt>
+    <dd><%%= <%= @app.camel %>Config.site.company.org_nr %></dd>
+
+    <%% if <%= @app.camel %>Config.site.company.vat_id %>
+      <dt class="font-medium"><%%= t('legal.contact.vat_id') %></dt>
+      <dd><%%= <%= @app.camel %>Config.site.company.vat_id %></dd>
+    <%% end %>
+
+    <%% if <%= @app.camel %>Config.site.company.representative %>
+      <dt class="font-medium"><%%= t('legal.contact.representative') %></dt>
+      <dd><%%= <%= @app.camel %>Config.site.company.representative %></dd>
+    <%% end %>
+  </dl>
+
+  <h2><%%= t('legal.contact.address_heading') %></h2>
+  <p>
+    <%%= <%= @app.camel %>Config.site.address.street %><br>
+    <%%= <%= @app.camel %>Config.site.address.postal_code %> <%%= <%= @app.camel %>Config.site.address.city %><br>
+    <%%= <%= @app.camel %>Config.site.address.country %>
+  </p>
+
+  <h2><%%= t('legal.contact.contact_heading') %></h2>
+  <dl class="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 not-prose text-sm">
+    <dt class="font-medium"><%%= t('legal.contact.email') %></dt>
+    <dd><a href="mailto:<%%= <%= @app.camel %>Config.site.contact.email %>"><%%= <%= @app.camel %>Config.site.contact.email %></a></dd>
+
+    <%% if <%= @app.camel %>Config.site.contact.phone %>
+      <dt class="font-medium"><%%= t('legal.contact.phone') %></dt>
+      <dd><%%= <%= @app.camel %>Config.site.contact.phone %></dd>
+    <%% end %>
+  </dl>
+
+  <h2><%%= t('legal.contact.supervisory_heading') %></h2>
+  <p><%%= <%= @app.camel %>Config.site.regulator.supervisory_body %></p>
+</section>

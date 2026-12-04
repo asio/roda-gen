@@ -1,0 +1,26 @@
+<section class="prose prose-sm max-w-3xl mx-auto">
+  <h1><%%= t('legal.privacy.title') %></h1>
+  <p><%%= t('legal.privacy.intro') %></p>
+
+  <h2><%%= t('legal.privacy.controller_heading') %></h2>
+  <p><%%= t('legal.privacy.controller_body') %></p>
+
+  <h2><%%= t('legal.privacy.collect_heading') %></h2>
+  <p><%%= t('legal.privacy.collect_body') %></p>
+
+  <h2><%%= t('legal.privacy.legal_basis_heading') %></h2>
+  <p><%%= t('legal.privacy.legal_basis_body') %></p>
+
+  <h2><%%= t('legal.privacy.retention_heading') %></h2>
+  <p><%%= t('legal.privacy.retention_body') %></p>
+
+  <h2><%%= t('legal.privacy.rights_heading') %></h2>
+  <p><%%= t('legal.privacy.rights_body') %></p>
+
+  <h2><%%= t('legal.privacy.contact_heading') %></h2>
+  <p><%%= t('legal.privacy.contact_body') %></p>
+
+  <p>
+    <a href="mailto:<%%= <%= @app.camel %>Config.site.contact.data_protection %>"><%%= <%= @app.camel %>Config.site.contact.data_protection %></a>
+  </p>
+</section>

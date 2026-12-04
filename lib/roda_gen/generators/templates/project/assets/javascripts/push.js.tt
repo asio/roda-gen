@@ -1,0 +1,53 @@
+(function () {
+  var toggle = document.getElementById('push-enable');
+  if (!toggle) return;
+
+  function urlBase64ToUint8Array(value) {
+    var padding = '='.repeat((4 - (value.length % 4)) % 4);
+    var base64 = (value + padding).replace(/-/g, '+').replace(/_/g, '/');
+    var raw = atob(base64);
+    var output = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) output[i] = raw.charCodeAt(i);
+    return output;
+  }
+
+  // Form-encoded so route_csrf reads _csrf
+  function postForm(url, params) {
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      credentials: 'same-origin',
+      body: new URLSearchParams(params).toString()
+    });
+  }
+
+  function enable() {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+      toggle.textContent = toggle.getAttribute('data-unsupported');
+      toggle.disabled = true;
+      return;
+    }
+    Notification.requestPermission().then(function (permission) {
+      if (permission !== 'granted') return;
+      navigator.serviceWorker.register('/service-worker.js').then(function (registration) {
+        return registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(toggle.getAttribute('data-vapid-key'))
+        });
+      }).then(function (subscription) {
+        var json = subscription.toJSON();
+        return postForm('/push/subscribe', {
+          _csrf: toggle.getAttribute('data-csrf'),
+          endpoint: json.endpoint,
+          p256dh: json.keys.p256dh,
+          auth: json.keys.auth
+        });
+      }).then(function () {
+        toggle.textContent = toggle.getAttribute('data-enabled-label');
+        toggle.disabled = true;
+      }).catch(function (error) { console.error('[push]', error); });
+    });
+  }
+
+  toggle.addEventListener('click', enable);
+})();

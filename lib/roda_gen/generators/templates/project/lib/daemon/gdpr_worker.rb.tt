@@ -1,0 +1,53 @@
+# frozen_string_literal: true
+
+require_relative 'base'
+require_relative '../gdpr'
+
+# Runs as the app role, which unlike web may read audit_log for an export and
+# redact it for an erasure
+module Daemons
+  class GdprWorker < Daemons::Base
+    CHANNELS = %w[gdpr_request].freeze
+
+    def initialize(db: DB, **)
+      super(**)
+      @db = db
+    end
+
+    def run = run_listening(@db, CHANNELS)
+
+    # Drain every pending row, not just the notified one, so stragglers clear too
+    def handle_gdpr_request(_payload)
+      GdprRequest.pending.each { |request| fulfill(request) }
+    end
+
+    private
+
+    def fulfill(request)
+      account = request.account or raise('account missing')
+      send("deliver_#{request.type}", account)
+      request.done!
+    rescue StandardError => e
+      @logger.error("[#{tag}] request #{request.pk} (#{request.type}) failed: #{e.message}")
+      request.failed!(e.message)
+    end
+
+    def deliver_export(account)
+      export = Gdpr.export(account).to_json
+      <%= @app.camel %>Mailer.sendmail('/data-export', account.email, locale_for(account), export)
+      AuditLog.record(action: 'system.data.export', actor_type: :system,
+                      payload: { account_id: account.id }, status: :success)
+      @logger.info("[#{tag}] emailed data export for account #{account.id}")
+    end
+
+    def deliver_erase(account)
+      locale = locale_for(account) # erase! drops the profile, read first
+      <%= @app.camel %>Mailer.sendmail('/data-erased', Gdpr.erase!(account), locale)
+      @logger.info("[#{tag}] erased account #{account.id}")
+    end
+
+    def locale_for(account)
+      (account.profile&.language || I18n.default_locale).to_s
+    end
+  end
+end

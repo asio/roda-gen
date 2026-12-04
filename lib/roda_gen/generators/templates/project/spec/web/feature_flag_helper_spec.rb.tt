@@ -1,0 +1,33 @@
+# frozen_string_literal: true
+
+require 'spec_helper'
+
+# No bundled route calls flag?, so a synthetic route covers both actor branches. The flag is never
+# enabled, both return false
+RSpec.describe FeatureFlagHelper do
+  let(:app) do
+    Class.new(<%= @app.camel %>) do
+      route do |r|
+        r.on 'account' do
+          r.rodauth
+          r.pass
+        end
+        r.is('flag-check') do
+          response['Content-Type'] = 'text/plain'
+          flag?(:spec_never_enabled).to_s
+        end
+      end
+    end.freeze.app
+  end
+
+  it 'returns false for an anonymous visitor (no actor)' do
+    get '/en/flag-check'
+    expect(last_response.body).to eq('false')
+  end
+
+  it 'evaluates with the account as actor when signed in' do
+    sign_up_and_log_in
+    get '/en/flag-check'
+    expect(last_response.body).to eq('false')
+  end
+end

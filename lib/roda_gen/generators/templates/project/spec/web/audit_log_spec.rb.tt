@@ -1,0 +1,159 @@
+# frozen_string_literal: true
+
+require 'spec_helper'
+
+RSpec.describe 'AuditHelper#log_audit' do
+  let(:app) do
+    Class.new(<%= @app.camel %>) do
+      route do |r|
+        r.is('audit-context') do
+          # audit_context's anonymous fallback arms, log_audit has its own defaults
+          audit_context.to_json
+        end
+
+        r.is('audit-defaults') do
+          # No actor kwargs on purpose: the helper's anonymous defaults
+          log_audit(action: 'user.login')
+          'ok'
+        end
+
+        r.is('audit-test') do
+          if (admin = r.params['impersonator_id'])
+            session['account_id']       = Integer(admin)
+            session['impersonating_as'] = 7
+          end
+          log_audit(action: 'user.login', actor_type: :user, actor_id: 7)
+          'ok'
+        end
+
+        r.is('audit-test-with-meta') do
+          if (admin = r.params['impersonator_id'])
+            session['account_id']       = Integer(admin)
+            session['impersonating_as'] = 7
+          end
+          log_audit(action: 'user.login', actor_type: :user, actor_id: 7,
+                    metadata: { reason: 'manual review' })
+          'ok'
+        end
+
+        r.is('audit-test-error') do
+          error = case r.params['kind']
+                  when 'exception_plain'
+                    # Never raised → no backtrace, no cause.
+                    StandardError.new('boom')
+                  when 'exception_with_backtrace'
+                    begin
+                      raise StandardError, 'boom'
+                    rescue StandardError => e
+                      e
+                    end
+                  when 'exception_with_cause'
+                    begin
+                      begin
+                        raise ArgumentError, 'inner'
+                      rescue ArgumentError
+                        raise 'outer'
+                      end
+                    rescue RuntimeError => e
+                      e
+                    end
+                  when 'hash'
+                    { code: 'E_OOPS', detail: 'see logs' }
+                  else
+                    'plain string fallback'
+                  end
+          log_audit(action: 'user.login', actor_type: :user, actor_id: 7, error: error)
+          'ok'
+        end
+      end
+    end.freeze.app
+  end
+
+  # actor_id 7 is shared across examples, so scope by the request_id X-Request-Id echoes back
+  def row_for_last_request
+    last_audit('user.login', request_id: last_request_id)
+  end
+
+  it 'auto-fills ip_address and request_id from the request' do
+    rid = SecureRandom.uuid
+    header 'X-Request-Id', rid
+    # Synthetic route is not in LocaleKit's excluded_paths, so go straight to /en/
+    get '/en/audit-test', {}, 'REMOTE_ADDR' => '203.0.113.7'
+    expect(last_response.status).to eq(200)
+
+    row = last_audit('user.login', request_id: rid)
+    expect(row[:actor_id]).to eq(7)
+    expect(row[:ip_address].to_s).to eq('203.0.113.7')
+    expect(row[:request_id]).to eq(rid)
+    expect(row[:metadata]).not_to have_key('impersonator_id')
+  end
+
+  it 'merges metadata.impersonator_id when session["impersonating_as"] is set' do
+    get '/en/audit-test', impersonator_id: '99'
+    row = row_for_last_request
+    expect(row[:actor_id]).to eq(7)
+    expect(row[:metadata]['impersonator_id']).to eq(99)
+  end
+
+  it 'preserves caller-supplied metadata alongside the merged impersonator_id' do
+    get '/en/audit-test-with-meta', impersonator_id: '99'
+    row = row_for_last_request
+    expect(row[:metadata]['reason']).to eq('manual review')
+    expect(row[:metadata]['impersonator_id']).to eq(99)
+  end
+
+  describe 'serialize_audit_error' do
+    def latest_error
+      row_for_last_request[:payload]['error']
+    end
+
+    it 'serialises an Exception with class + message (no backtrace when never raised)' do
+      get '/en/audit-test-error', kind: 'exception_plain'
+      expect(latest_error).to include('class' => 'StandardError', 'message' => 'boom')
+      expect(latest_error).not_to have_key('backtrace')
+      expect(latest_error).not_to have_key('cause')
+    end
+
+    it 'includes backtrace when the Exception was raised' do
+      get '/en/audit-test-error', kind: 'exception_with_backtrace'
+      expect(latest_error['backtrace']).to be_an(Array).and(be_any)
+    end
+
+    it 'recurses into Exception#cause until depth runs out' do
+      get '/en/audit-test-error', kind: 'exception_with_cause'
+      expect(latest_error['class']).to eq('RuntimeError')
+      expect(latest_error['cause']).to include('class' => 'ArgumentError', 'message' => 'inner')
+    end
+
+    it 'passes a Hash through unchanged (lets callers shape their own payload)' do
+      get '/en/audit-test-error', kind: 'hash'
+      expect(latest_error).to eq('code' => 'E_OOPS', 'detail' => 'see logs')
+    end
+
+    it 'wraps any other value as { message: <to_s> }' do
+      get '/en/audit-test-error', kind: 'string'
+      expect(latest_error).to eq('message' => 'plain string fallback')
+    end
+  end
+
+  it 'builds an anonymous audit_context with a system actor' do
+    get '/en/audit-context'
+    ctx = JSON.parse(last_response.body)
+    expect(ctx).to include('actor_type' => 'system', 'actor_id' => nil, 'actor_label' => nil)
+  end
+
+  it 'defaults to a system actor with nil id and label for an anonymous caller' do
+    get '/en/audit-defaults'
+    # The web role has no SELECT on audit_log by design, read via ADMIN_DB.
+    # Scoped to the anonymous user.login row, neighbours log with actors
+    login_action = ADMIN_DB[Sequel[:audit_log][:actions]].where(code: 'user.login').select(:action_id)
+    row = ADMIN_DB[Sequel[:audit_log][:audit_log]]
+          .where(action_id: login_action, actor_id: nil)
+          .order(:occurred_at).last
+    expect(row).not_to be_nil
+    actor_code = ADMIN_DB[Sequel[:audit_log][:actor_types]].first(actor_type_id: row[:actor_type_id])[:code]
+    expect(actor_code).to eq('system')
+    expect(row[:actor_id]).to be_nil
+    expect(row[:actor_label]).to be_nil
+  end
+end

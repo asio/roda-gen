@@ -1,0 +1,10 @@
+# frozen_string_literal: true
+
+class PushSubscription < Sequel::Model
+  many_to_one :account
+
+  # Re-subscribing refreshes the keys and re-points the row at the current account
+  def self.upsert(**attrs)
+    dataset.insert_conflict(target: :endpoint, update: attrs.except(:endpoint)).insert(attrs)
+  end
+end

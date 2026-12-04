@@ -1,0 +1,102 @@
+# frozen_string_literal: true
+
+require_relative '../spec_helper'
+require 'tmpdir'
+
+# Folder dropping (the webkitGetAsEntry walk) can't be synthesised, a scripted DataTransfer yields no
+# entries, so that path stays a manual check. The folder picker carries webkitRelativePath and is covered
+RSpec.describe 'UAT: drop zone uploads with a progress bar per file' do
+  let(:app) do
+    Class.new(<%= @app.camel %>) do
+      hash_branch('upload') do |r|
+        rodauth.require_authentication
+        r.on('cache') { r.run Shrine.upload_endpoint(:cache, **direct_upload_options) }
+        r.get('small') { view(inline: form_with_zone(max_files: 2)) }
+        r.get { view(inline: form_with_zone(max_files: 100)) }
+      end
+
+      # The recipe's options verbatim, keep in step with spec/web/upload_zone_spec.rb
+      def direct_upload_options
+        {
+          max_size:       Settings.for_system('file_upload_max_size').to_i,
+          upload_context: lambda do |request|
+            path = request.params['relative_path'].to_s
+            keep = path.length.between?(1, 512) && !path.start_with?('/') && !path.split('/').include?('..')
+            keep ? { metadata: { 'relative_path' => path } } : {}
+          end
+        }
+      end
+
+      def form_with_zone(max_files:)
+        <<~ERB
+          <form method="post" action="/upload" enctype="multipart/form-data">
+            <%%== render('./_upload_zone', locals: { url: '/upload/cache', max_files: #{max_files} }) %>
+            <button type="submit" class="btn btn-primary">Save</button>
+          </form>
+        ERB
+      end
+    end.freeze.app
+  end
+
+  # Capybara boots one server per app object, so swap in the subclass per example with its own session
+  around do |example|
+    previous = Capybara.app
+    Capybara.app = app
+    Capybara.using_session(:upload_zone) { example.run }
+  ensure
+    Capybara.app = previous
+  end
+
+  def with_files(names = %w[one.txt two.txt three.txt])
+    Dir.mktmpdir do |dir|
+      paths = names.map { |name| File.join(dir, name).tap { File.write(it, name * 200) } }
+      yield dir, paths
+    end
+  end
+
+  # An inline style on the progress bar would fire securitypolicyviolation under the self-only CSP
+  def record_csp_violations
+    page.execute_script(<<~JS)
+      window.__csp = [];
+      document.addEventListener('securitypolicyviolation', function (e) { window.__csp.push(e.violatedDirective); });
+    JS
+  end
+
+  before do
+    sign_up_and_log_in
+    visit '/en/upload'
+    record_csp_violations
+  end
+
+  it 'uploads picked files with a progress bar each and hands the form the cached JSON' do
+    with_files do |_dir, paths|
+      attach_file('Choose files', paths)
+      expect(page).to have_css('progress[value="100"]', count: 3)
+      expect(page).to have_field('files[]', type: 'hidden', count: 3, visible: :all)
+      expect(page).to have_button('Save', disabled: false)
+    end
+    expect(page.evaluate_script('window.__csp')).to eq([])
+  end
+
+  it 'keeps the structure of a picked folder as relative_path' do
+    with_files(%w[a.txt]) do |dir, _paths|
+      attach_file('Choose a folder', dir)
+      expect(page).to have_css('progress[value="100"]', count: 1)
+      json = JSON.parse(find_field('files[]', type: 'hidden', visible: :all).value)
+      expect(json.dig('metadata', 'relative_path')).to eq("#{File.basename(dir)}/a.txt")
+    end
+  end
+
+  it 'refuses a drop over the client-side file cap without sending anything' do
+    visit '/en/upload/small'
+    with_files do |_dir, paths|
+      attach_file('Choose files', paths)
+      expect(page).to have_css('[data-upload-message]', text: 'Too many files at once')
+      expect(page).to have_no_css('progress')
+    end
+  end
+
+  it 'renders the zone without accessibility violations' do
+    expect(AxeAudit.violations(page)).to be_empty
+  end
+end

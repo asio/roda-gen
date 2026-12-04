@@ -1,0 +1,18 @@
+# frozen_string_literal: true
+
+require 'spec_helper'
+
+RSpec.describe <%= @resource.camel %> do
+  describe 'creation' do
+    it 'persists a record with a name' do
+      record = described_class.create(name: 'demo')
+      expect(record.id).to be_a(Integer)
+      expect(record.name).to eq('demo')
+    end
+
+    it 'enforces NOT NULL on name (auto_validations)' do
+      expect { described_class.create(name: nil) }
+        .to raise_error(Sequel::ValidationFailed)
+    end
+  end
+end

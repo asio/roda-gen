@@ -1,0 +1,274 @@
+# rodauth-i18n ships no sv. Key set mirrors its locales/en.yml, drift renders
+# "Translation missing: sv.rodauth.<key>" in the UI
+sv:
+  rodauth:
+    account_expiration_error_flash: Du kan inte logga in på det här kontot eftersom det har gått ut
+    active_sessions_error_flash: Den här sessionen har loggats ut
+    add_recovery_codes_button: Lägg till återställningskoder
+    add_recovery_codes_error_flash: Kunde inte lägga till återställningskoder
+    add_recovery_codes_heading: "<h2>Lägg till fler återställningskoder</h2>"
+    add_recovery_codes_page_title: Återställningskoder
+    already_an_account_with_this_login_message: ett konto med den här inloggningen finns redan
+    attempt_to_create_unverified_account_error_flash: Kontot du försökte skapa väntar för närvarande på verifiering
+    attempt_to_login_to_unverified_account_error_flash: Kontot du försökte logga in på väntar för närvarande på verifiering
+    change_login_button: Byt e-postadress
+    change_login_error_flash: Ett fel uppstod när din e-postadress skulle bytas
+    change_login_needs_verification_notice_flash: Ett e-postmeddelande har skickats med en länk för att verifiera ändringen av e-postadress
+    change_login_notice_flash: Din e-postadress har bytts
+    change_login_page_title: Byt e-postadress
+    change_password_button: Byt lösenord
+    change_password_error_flash: Ett fel uppstod när lösenordet skulle bytas
+    change_password_notice_flash: Ditt lösenord har bytts
+    change_password_page_title: Byt lösenord
+    close_account_button: Avsluta konto
+    close_account_error_flash: Ett fel uppstod när kontot skulle avslutas
+    close_account_notice_flash: Ditt konto har avslutats
+    close_account_page_title: Avsluta konto
+    confirm_password_button: Bekräfta lösenord
+    confirm_password_error_flash: Ett fel uppstod när lösenordet skulle bekräftas
+    confirm_password_link_text: Ange lösenord
+    confirm_password_notice_flash: Ditt lösenord har bekräftats
+    confirm_password_page_title: Bekräfta lösenord
+    contains_null_byte_message: innehåller nullbyte
+    create_account_button: Skapa konto
+    create_account_error_flash: Ett fel uppstod när kontot skulle skapas
+    create_account_link_text: Skapa nytt konto
+    create_account_notice_flash: Ditt konto har skapats
+    create_account_page_title: Skapa konto
+    email_auth_email_recently_sent_error_flash: Ett e-postmeddelande har nyligen skickats med en länk för att logga in
+    email_auth_email_sent_notice_flash: Ett e-postmeddelande har skickats med en länk för att logga in på ditt konto
+    email_auth_email_subject: Inloggningslänk
+    email_auth_error_flash: Ett fel uppstod vid inloggning
+    email_auth_page_title: Logga in
+    email_auth_request_button: Skicka inloggningslänk via e-post
+    email_auth_request_error_flash: Ett fel uppstod vid begäran av e-postlänk för autentisering
+    email_subject_prefix: ''
+    expired_jwt_access_token_message: utgånget JWT-åtkomsttoken
+    global_logout_label: Logga ut från alla aktiva sessioner?
+    input_field_label_suffix: ''
+    invalid_jwt_format_error_message: ogiltigt JWT-format eller anspråk i Authorization-headern
+    invalid_password_message: ogiltigt lösenord
+    invalid_recovery_code_error_flash: Fel vid autentisering med återställningskod
+    invalid_recovery_code_message: Ogiltig återställningskod
+    json_non_post_error_message: icke-POST-metod använd i JSON-API
+    json_not_accepted_error_message: Accept-headern stöds inte. Måste acceptera "application/json" eller kompatibel innehållstyp
+    jwt_refresh_invalid_token_message: ogiltigt JWT-uppdateringstoken
+    jwt_refresh_without_access_token_message: inget JWT-åtkomsttoken angavs vid uppdatering
+    login_button: Logga in
+    login_confirm_label: Bekräfta %{login_label}
+    login_does_not_meet_requirements_message: ogiltig inloggning, uppfyller inte kraven
+    login_error_flash: Ett fel uppstod vid inloggning
+    login_form_footer_links_heading: <h2 class="rodauth-login-form-footer-links-heading">Andra alternativ</h2>
+    login_label: E-post
+    login_lockout_error_flash: Det här kontot är för närvarande spärrat och går inte att logga in på
+    login_not_valid_email_message: är inte en giltig e-postadress
+    login_notice_flash: Du har loggats in
+    login_page_title: Logga in
+    login_too_long_message: högst %{login_maximum_length} tecken
+    login_too_many_bytes_message: högst %{login_maximum_bytes} byte
+    login_too_short_message: minst %{login_minimum_length} tecken
+    logins_do_not_match_message: e-postadresserna matchar inte
+    logout_button: Logga ut
+    logout_notice_flash: Du har loggats ut
+    logout_page_title: Logga ut
+    multi_phase_login_page_title: Logga in
+    need_password_notice_flash: Inloggning igenkänd, ange ditt lösenord
+    new_password_label: Nytt lösenord
+    no_current_sms_code_error_flash: Ingen aktuell SMS-kod finns för det här kontot
+    no_matching_email_auth_key_error_flash: 'Ett fel uppstod vid inloggning: ogiltig autentiseringsnyckel för e-post'
+    no_matching_login_message: ingen matchande inloggning
+    no_matching_reset_password_key_error_flash: 'Ett fel uppstod vid återställning av lösenord: ogiltig eller utgången återställningsnyckel'
+    no_matching_unlock_account_key_error_flash: 'Ett fel uppstod vid upplåsning av kontot: ogiltig eller utgången upplåsningsnyckel'
+    no_matching_verify_account_key_error_flash: 'Ett fel uppstod vid verifiering av kontot: ogiltig verifieringsnyckel'
+    no_matching_verify_login_change_key_error_flash: 'Ett fel uppstod vid verifiering av ändrad e-postadress: ogiltig verifieringsnyckel'
+    non_json_request_error_message: Endast förfrågningar i JSON-format tillåts
+    otp_already_setup_error_flash: Du har redan konfigurerat TOTP-autentisering
+    otp_auth_button: Autentisera med TOTP
+    otp_auth_error_flash: Fel vid inloggning via TOTP-autentisering
+    otp_auth_form_footer: ''
+    otp_auth_label: Autentiseringskod
+    otp_auth_link_text: Autentisera med TOTP
+    otp_auth_page_title: Ange autentiseringskod
+    otp_disable_button: Inaktivera TOTP-autentisering
+    otp_disable_error_flash: Fel vid inaktivering av TOTP-autentisering
+    otp_disable_link_text: Inaktivera TOTP-autentisering
+    otp_disable_notice_flash: TOTP-autentisering har inaktiverats
+    otp_disable_page_title: Inaktivera TOTP-autentisering
+    otp_disabled_email_subject: TOTP-autentisering inaktiverad
+    otp_invalid_auth_code_message: Ogiltig autentiseringskod
+    otp_invalid_secret_message: ogiltig hemlighet
+    otp_locked_out_email_subject: TOTP-autentisering spärrad
+    otp_lockout_error_flash: TOTP-autentiseringskoden är spärrad efter upprepade misslyckanden
+    otp_provisioning_uri_label: Provisioneringsadress
+    otp_secret_label: Hemlighet
+    otp_setup_button: Konfigurera TOTP-autentisering
+    otp_setup_email_subject: TOTP-autentisering konfigurerad
+    otp_setup_error_flash: Fel vid konfiguration av TOTP-autentisering
+    otp_setup_link_text: Konfigurera TOTP-autentisering
+    otp_setup_notice_flash: TOTP-autentisering är nu konfigurerad
+    otp_setup_page_title: Konfigurera TOTP-autentisering
+    otp_unlock_auth_deadline_passed_error_flash: Tidsfristen för att låsa upp TOTP-autentisering har passerat
+    otp_unlock_auth_failure_error_flash: TOTP, ogiltig autentisering
+    otp_unlock_auth_not_yet_available_error_flash: TOTP-upplåsningsförsök är inte tillgängligt ännu
+    otp_unlock_auth_success_notice_flash: TOTP lyckad autentisering, fler lyckade autentiseringar krävs för upplåsning
+    otp_unlock_button: Autentisera med TOTP för att låsa upp
+    otp_unlock_consecutive_successes_label: Lyckade autentiseringar i följd
+    otp_unlock_failed_email_subject: Upplåsning av TOTP-autentisering misslyckades
+    otp_unlock_form_footer: ''
+    otp_unlock_next_auth_attempt_label: Nästa autentiseringsförsök efter
+    otp_unlock_next_auth_attempt_refresh_label: Sidan uppdateras automatiskt när autentisering är möjlig.
+    otp_unlock_next_auth_deadline_label: Tidsfrist för nästa autentisering
+    otp_unlock_not_available_page_title: Måste vänta innan TOTP-autentisering kan låsas upp
+    otp_unlock_not_locked_out_error_flash: TOTP-autentisering är för närvarande inte spärrad
+    otp_unlock_page_title: Lås upp TOTP-autentisering
+    otp_unlock_required_consecutive_successes_label: Antal lyckade autentiseringar i följd som krävs för upplåsning
+    otp_unlocked_email_subject: TOTP-autentisering upplåst
+    otp_unlocked_notice_flash: TOTP-autentisering upplåst
+    password_authentication_required_error_flash: Du måste bekräfta ditt lösenord innan du fortsätter
+    password_changed_email_subject: Lösenord ändrat
+    password_confirm_label: Bekräfta %{password_label}
+    password_does_not_meet_requirements_message: ogiltigt lösenord, uppfyller inte kraven
+    password_expiration_error_flash: Ditt lösenord har gått ut och behöver bytas
+    password_in_dictionary_message: är ett ord som finns i en ordbok
+    password_invalid_pattern_message: innehåller en vanlig teckensekvens
+    password_is_one_of_the_most_common_message: är ett av de vanligaste lösenorden
+    password_label: Lösenord
+    password_not_changeable_yet_error_flash: Ditt lösenord kan inte bytas ännu
+    password_not_enough_character_groups_message: saknar versaler, gemener eller siffror
+    password_same_as_previous_password_message: samma som föregående lösenord
+    password_too_many_repeating_characters_message: innehåller för många likadana tecken i följd
+    password_too_long_message: högst %{password_maximum_length} tecken
+    password_too_many_bytes_message: högst %{password_maximum_bytes} byte
+    password_too_short_message: minst %{password_minimum_length} tecken
+    passwords_do_not_match_message: lösenorden matchar inte
+    recovery_auth_button: Autentisera med återställningskod
+    recovery_auth_link_text: Autentisera med återställningskod
+    recovery_auth_page_title: Ange återställningskod
+    recovery_codes_added_notice_flash: Ytterligare återställningskoder har lagts till
+    recovery_codes_label: Återställningskod
+    recovery_codes_link_text: Visa återställningskoder
+    recovery_codes_page_title: Visa återställningskoder
+    remember_button: Ändra inställning för "Kom ihåg mig"
+    remember_disable_label: Inaktivera "Kom ihåg mig"
+    remember_error_flash: Ett fel uppstod vid uppdatering av "Kom ihåg mig"-inställningen
+    remember_forget_label: Glöm mig
+    remember_notice_flash: Din "Kom ihåg mig"-inställning har uppdaterats
+    remember_page_title: Ändra inställning för "Kom ihåg mig"
+    remember_remember_label: Kom ihåg mig
+    require_login_error_flash: Logga in för att fortsätta
+    resend_verify_account_page_title: Skicka verifieringsmejl igen
+    reset_password_button: Återställ lösenord
+    reset_password_email_recently_sent_error_flash: Ett e-postmeddelande har nyligen skickats med en länk för att återställa ditt lösenord
+    reset_password_email_sent_notice_flash: Ett e-postmeddelande har skickats med en länk för att återställa lösenordet för ditt konto
+    reset_password_email_subject: Återställ ditt lösenord
+    reset_password_error_flash: Ett fel uppstod vid återställning av lösenord
+    reset_password_explanatory_text: "<p>Om du har glömt ditt lösenord kan du begära en återställning:</p>"
+    reset_password_notice_flash: Ditt lösenord har återställts
+    reset_password_notify_email_subject: Lösenordsåterställning slutförd
+    reset_password_page_title: Återställ lösenord
+    reset_password_request_button: Begär lösenordsåterställning
+    reset_password_request_error_flash: Ett fel uppstod vid begäran av lösenordsåterställning
+    reset_password_request_link_text: Glömt lösenord?
+    reset_password_request_page_title: Begär lösenordsåterställning
+    same_as_current_login_message: samma som nuvarande inloggning
+    same_as_existing_password_message: ogiltigt lösenord, samma som nuvarande lösenord
+    session_expiration_error_flash: Den här sessionen har gått ut, logga in igen
+    single_session_error_flash: Den här sessionen har loggats ut eftersom en annan session blev aktiv
+    sms_already_setup_error_flash: SMS-autentisering har redan konfigurerats
+    sms_auth_button: Autentisera via SMS-kod
+    sms_auth_link_text: Autentisera med SMS-kod
+    sms_auth_page_title: Autentisera via SMS-kod
+    sms_code_label: SMS-kod
+    sms_confirm_button: Bekräfta SMS-reservnummer
+    sms_confirm_notice_flash: SMS-autentisering har konfigurerats
+    sms_confirm_page_title: Bekräfta SMS-reservnummer
+    sms_disable_button: Inaktivera SMS-reservautentisering
+    sms_disable_error_flash: Fel vid inaktivering av SMS-autentisering
+    sms_disable_link_text: Inaktivera SMS-autentisering
+    sms_disable_notice_flash: SMS-autentisering har inaktiverats
+    sms_disable_page_title: Inaktivera SMS-reservautentisering
+    sms_invalid_code_error_flash: Fel vid autentisering med SMS-kod
+    sms_invalid_code_message: ogiltig SMS-kod
+    sms_invalid_confirmation_code_error_flash: Ogiltig eller utgången SMS-bekräftelsekod, SMS-autentisering måste konfigureras igen
+    sms_invalid_phone_message: ogiltigt SMS-telefonnummer
+    sms_lockout_error_flash: SMS-autentisering har spärrats
+    sms_needs_confirmation_error_flash: SMS-autentisering behöver bekräftas
+    sms_not_setup_error_flash: SMS-autentisering har inte konfigurerats ännu
+    sms_phone_label: Telefonnummer
+    sms_request_button: Skicka SMS-kod
+    sms_request_notice_flash: SMS-autentiseringskod har skickats
+    sms_request_page_title: Skicka SMS-kod
+    sms_setup_button: Konfigurera SMS-reservnummer
+    sms_setup_error_flash: Fel vid konfiguration av SMS-autentisering
+    sms_setup_link_text: Konfigurera SMS-reservautentisering
+    sms_setup_page_title: Konfigurera SMS-reservnummer
+    strftime_format: "%F %T"
+    two_factor_already_authenticated_error_flash: Du har redan flerfaktorsautentiserats
+    two_factor_auth_notice_flash: Du har flerfaktorsautentiserats
+    two_factor_auth_page_title: Autentisera med ytterligare faktor
+    two_factor_disable_button: Ta bort alla flerfaktorsautentiseringsmetoder
+    two_factor_disable_error_flash: Kunde inte ta bort alla flerfaktorsautentiseringsmetoder
+    two_factor_disable_link_text: Ta bort alla flerfaktorsautentiseringsmetoder
+    two_factor_disable_notice_flash: Alla flerfaktorsautentiseringsmetoder har inaktiverats
+    two_factor_disable_page_title: Ta bort alla flerfaktorsautentiseringsmetoder
+    two_factor_manage_page_title: Hantera flerfaktorsautentisering
+    two_factor_need_authentication_error_flash: Du måste autentisera med en ytterligare faktor innan du fortsätter
+    two_factor_not_setup_error_flash: Det här kontot har inte konfigurerats för flerfaktorsautentisering
+    two_factor_remove_heading: "<h2>Ta bort flerfaktorsautentisering</h2>"
+    two_factor_setup_heading: "<h2>Konfigurera flerfaktorsautentisering</h2>"
+    unlock_account_button: Lås upp konto
+    unlock_account_email_recently_sent_error_flash: Ett e-postmeddelande har nyligen skickats med en länk för att låsa upp kontot
+    unlock_account_email_subject: Lås upp konto
+    unlock_account_error_flash: Ett fel uppstod vid upplåsning av kontot
+    unlock_account_explanatory_text: "<p>Det här kontot är för närvarande spärrat. Du kan låsa upp kontot:</p>"
+    unlock_account_notice_flash: Ditt konto har låsts upp
+    unlock_account_page_title: Lås upp konto
+    unlock_account_request_button: Begär kontoupplåsning
+    unlock_account_request_explanatory_text: "<p>Det här kontot är för närvarande spärrat. Du kan begära att kontot låses upp:</p>"
+    unlock_account_request_notice_flash: Ett e-postmeddelande har skickats med en länk för att låsa upp ditt konto
+    unlock_account_request_page_title: Begär kontoupplåsning
+    unverified_account_message: overifierat konto, verifiera kontot innan du loggar in
+    unverified_change_login_error_flash: Verifiera det här kontot innan du byter e-postadress
+    verify_account_button: Verifiera konto
+    verify_account_email_recently_sent_error_flash: Ett e-postmeddelande har nyligen skickats med en länk för att verifiera ditt konto
+    verify_account_email_sent_notice_flash: Ett e-postmeddelande har skickats med en länk för att verifiera ditt konto
+    verify_account_email_subject: Välkommen — verifiera ditt konto
+    verify_account_error_flash: Kunde inte verifiera kontot
+    verify_account_notice_flash: Ditt konto har verifierats
+    verify_account_page_title: Verifiera konto
+    verify_account_resend_button: Skicka verifieringsmejl igen
+    verify_account_resend_error_flash: Kunde inte skicka verifieringsmejl igen
+    verify_account_resend_explanatory_text: "<p>Om du inte längre har verifieringsmejlet kan du begära att det skickas igen:</p>"
+    verify_account_resend_link_text: Skicka verifieringsinformation igen
+    verify_login_change_button: Verifiera ändring av e-postadress
+    verify_login_change_duplicate_account_error_flash: Kunde inte byta e-postadress — det finns redan ett konto med den nya adressen
+    verify_login_change_email_subject: Verifiera ändring av e-postadress
+    verify_login_change_error_flash: Kunde inte verifiera ändring av e-postadress
+    verify_login_change_notice_flash: Din ändring av e-postadress har verifierats
+    verify_login_change_page_title: Verifiera ändring av e-postadress
+    view_recovery_codes_button: Visa återställningskoder
+    view_recovery_codes_error_flash: Kunde inte visa återställningskoder
+    webauthn_auth_button: Autentisera med WebAuthn
+    webauthn_auth_error_flash: Fel vid autentisering med WebAuthn
+    webauthn_auth_link_text: Autentisera med WebAuthn
+    webauthn_auth_page_title: Autentisera med WebAuthn
+    webauthn_authenticator_added_email_subject: WebAuthn-autentiserare tillagd
+    webauthn_authenticator_removed_email_subject: WebAuthn-autentiserare borttagen
+    webauthn_duplicate_webauthn_id_message: försök att infoga duplicerat WebAuthn-id
+    webauthn_invalid_auth_param_message: ogiltig WebAuthn-autentiseringsparameter
+    webauthn_invalid_remove_param_message: en giltig WebAuthn-autentiserare måste väljas för borttagning
+    webauthn_invalid_setup_param_message: ogiltig WebAuthn-konfigurationsparameter
+    webauthn_invalid_sign_count_message: WebAuthn-uppgift har ogiltigt signaturantal
+    webauthn_invalid_webauthn_id_message: ingen WebAuthn-nyckel med angivet id hittades
+    webauthn_login_error_flash: Ett fel uppstod vid autentisering med WebAuthn
+    webauthn_not_setup_error_flash: Det här kontot har inte konfigurerats för WebAuthn-autentisering
+    webauthn_remove_button: Ta bort WebAuthn-autentiserare
+    webauthn_remove_error_flash: Fel vid borttagning av WebAuthn-autentiserare
+    webauthn_remove_link_text: Ta bort WebAuthn-autentiserare
+    webauthn_remove_notice_flash: WebAuthn-autentiserare har tagits bort
+    webauthn_remove_page_title: Ta bort WebAuthn-autentiserare
+    webauthn_setup_button: Konfigurera WebAuthn-autentisering
+    webauthn_setup_error_flash: Fel vid konfiguration av WebAuthn-autentisering
+    webauthn_setup_link_text: Konfigurera WebAuthn-autentisering
+    webauthn_setup_notice_flash: WebAuthn-autentisering är nu konfigurerad
+    webauthn_setup_page_title: Konfigurera WebAuthn-autentisering

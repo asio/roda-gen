@@ -1,0 +1,13 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Least-privileged web role, the cleaner only needs SELECT on setting_system_defaults
+ENV['DATABASE_ROLE'] = 'web'
+
+require_relative '../<%= @app.snake %>'
+# In development the web process gets models through rack-unreloader;
+# a daemon boots outside it and has to load them itself.
+require_relative '../models'
+require_relative '../lib/daemon/shrine_cache_cleaner'
+
+Daemons::ShrineCacheCleaner.cleanup!

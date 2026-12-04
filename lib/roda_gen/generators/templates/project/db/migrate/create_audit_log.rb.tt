@@ -1,0 +1,185 @@
+# frozen_string_literal: true
+
+require 'uri'
+
+# Append-only, range-partitioned by occurred_at, partitions via rake audit:add_next[N].
+# Requires PostgreSQL 18+ (uuidv7, VIRTUAL generated columns)
+Sequel.migration do
+  up do
+    log_t         = Sequel[:audit_log][:audit_log]
+    actor_types_t = Sequel[:audit_log][:actor_types]
+    actions_t     = Sequel[:audit_log][:actions]
+    statuses_t    = Sequel[:audit_log][:statuses]
+
+    create_schema :audit_log
+
+    create_table(actor_types_t) do
+      primary_key :actor_type_id, type: :smallint
+      String :code, null: false, unique: true
+      String :description
+    end
+
+    create_table(actions_t) do
+      primary_key :action_id
+      String :code, null: false, unique: true
+      String :category
+      String :description
+    end
+
+    create_table(statuses_t) do
+      primary_key :status_id, type: :smallint
+      String :code, null: false, unique: true
+    end
+
+    self[actor_types_t].multi_insert([
+      { code: 'user',    description: 'End user via web or mobile session' },
+      { code: 'admin',   description: 'Admin user via admin panel' },
+      { code: 'api_key', description: 'External API client' },
+      { code: 'system',  description: 'Background job or scheduled task' }
+    ])
+
+    self[statuses_t].multi_insert([
+      { code: 'success' },
+      { code: 'failure' },
+      { code: 'denied' }
+    ])
+
+    # AuditLog.record raises on unregistered codes, an unseeded entry 500s its route
+    self[actions_t].multi_insert([
+      { code: 'user.account.create',         category: 'auth',  description: 'Account created' },
+      { code: 'user.account.verify',         category: 'auth',  description: 'Account verified' },
+      { code: 'user.account.close',          category: 'auth',  description: 'Account closed' },
+      { code: 'user.login',                  category: 'auth',  description: 'Fully authenticated session established (post-2FA when required) — status :failure also covers wrong-password attempts' },
+      { code: 'user.password.auth',          category: 'auth',  description: 'Password verified (first factor)' },
+      { code: 'user.logout',                 category: 'auth',  description: 'Logged out' },
+      { code: 'user.password.change',        category: 'auth',  description: 'Password changed' },
+      { code: 'user.password.reset',         category: 'auth',  description: 'Password reset' },
+      { code: 'user.password.reset_request', category: 'auth',  description: 'Password reset requested' },
+      { code: 'user.email.change',           category: 'auth',  description: 'Login/email changed' },
+      { code: 'user.email.verify',           category: 'auth',  description: 'Login/email change verified' },
+      { code: 'user.otp.setup',              category: 'auth',  description: 'TOTP set up' },
+      { code: 'user.otp.disable',            category: 'auth',  description: 'TOTP disabled' },
+      { code: 'user.otp.auth',               category: 'auth',  description: 'Two-factor authenticated' },
+      { code: 'user.otp.unlock',             category: 'auth',  description: 'TOTP unlocked' },
+      { code: 'user.recovery_codes.add',     category: 'auth',  description: 'Recovery codes generated' },
+      { code: 'user.recovery_codes.auth',    category: 'auth',  description: 'Authenticated via recovery code' },
+      { code: 'user.lockout',                category: 'auth',  description: 'Account locked out' },
+      { code: 'user.lockout.clear',          category: 'auth',  description: 'Account unlocked' },
+      { code: 'user.remember.set',           category: 'auth',  description: 'Remember-me cookie set' },
+      { code: 'user.profile.update',         category: 'auth',  description: 'Profile attributes changed' },
+      { code: 'user.data.export',            category: 'gdpr',  description: 'Data export requested' },
+      { code: 'user.data.erase',             category: 'gdpr',  description: 'Account erasure requested' },
+      { code: 'system.data.export',          category: 'gdpr',  description: 'Data export delivered' },
+      { code: 'system.data.erase',           category: 'gdpr',  description: 'Account data erased' },
+      { code: 'authorization.denied',        category: 'auth',  description: '403 — privilege check failed' },
+      { code: 'admin.impersonate.start',     category: 'admin', description: 'Admin started impersonating an account' },
+      { code: 'admin.impersonate.stop',      category: 'admin', description: 'Admin stopped impersonating' },
+      { code: 'admin.account.unlock',        category: 'admin', description: 'Admin unlocked a locked account' },
+      { code: 'admin.flag.update',           category: 'admin', description: 'Admin added or changed a feature flag' },
+      # Written by the model hooks in lib/rbac_audit.rb
+      { code: 'rbac.role.create',              category: 'rbac', description: 'Role defined' },
+      { code: 'rbac.role.update',              category: 'rbac', description: 'Role description changed' },
+      { code: 'rbac.role.delete',              category: 'rbac', description: 'Role removed' },
+      { code: 'rbac.privilege.create',         category: 'rbac', description: 'Privilege defined' },
+      { code: 'rbac.privilege.update',         category: 'rbac', description: 'Privilege description changed' },
+      { code: 'rbac.privilege.delete',         category: 'rbac', description: 'Privilege removed' },
+      { code: 'rbac.role_privilege.grant',     category: 'rbac', description: 'Privilege added to a role' },
+      { code: 'rbac.role_privilege.revoke',    category: 'rbac', description: 'Privilege removed from a role' },
+      { code: 'rbac.account_role.grant',       category: 'rbac', description: 'Role granted to an account' },
+      { code: 'rbac.account_role.revoke',      category: 'rbac', description: 'Role revoked from an account' },
+      { code: 'rbac.account_privilege.grant',  category: 'rbac', description: 'Privilege granted directly to an account' },
+      { code: 'rbac.account_privilege.revoke', category: 'rbac', description: 'Privilege revoked directly from an account' }
+    ])
+
+    create_table(log_t, partition_by: :occurred_at, partition_type: :range) do
+      column :audit_log_id, :uuid, null: false, default: Sequel.function(:uuidv7)
+      column :occurred_at, :timestamptz, null: false, default: Sequel.function(:clock_timestamp)
+
+      foreign_key :actor_type_id, actor_types_t, type: :smallint, null: false
+      Bignum :actor_id
+      String :actor_label
+
+      foreign_key :action_id, actions_t, type: :integer, null: false
+
+      column :payload,  :jsonb
+      column :metadata, :jsonb, null: false, default: Sequel.lit("'{}'::jsonb")
+
+      # Text, NOT :uuid, upstream request-id formats vary (Caddy, CDN, ALB).
+      # 49_misc.rb caps at 64 bytes before insert
+      String :request_id, size: 64
+      String :session_id
+      column :ip_address, :inet
+
+      foreign_key :status_id, statuses_t, type: :smallint, null: false, default: 1
+
+      primary_key [:audit_log_id, :occurred_at]
+    end
+
+    # Sequel's DSL emits STORED, VIRTUAL needs raw SQL
+    run <<~SQL
+      ALTER TABLE audit_log.audit_log
+        ADD COLUMN impersonator_id bigint GENERATED ALWAYS AS ((metadata->>'impersonator_id')::bigint) VIRTUAL;
+    SQL
+
+    add_index log_t, [:actor_type_id, :actor_id, Sequel.desc(:occurred_at)],
+              name: :idx_audit_log_actor
+    add_index log_t, [:action_id, Sequel.desc(:occurred_at)],
+              name: :idx_audit_log_action_time
+    add_index log_t, :request_id,
+              where: Sequel.~(request_id: nil),
+              name: :idx_audit_log_request
+
+    add_index log_t, :occurred_at, type: :brin, name: :idx_audit_log_occurred_brin
+
+    add_index log_t, Sequel.lit('metadata jsonb_path_ops'),
+              type: :gin, name: :idx_audit_log_metadata
+    add_index log_t, Sequel.lit('payload jsonb_path_ops'),
+              type: :gin, name: :idx_audit_log_payload
+
+    add_index log_t,
+              [Sequel.lit("((metadata->>'impersonator_id')::bigint)"), Sequel.desc(:occurred_at)],
+              where: Sequel.lit("metadata ? 'impersonator_id'"),
+              name: :idx_audit_log_impersonator
+
+    create_table(Sequel[:audit_log][:audit_log_default], partition_of: log_t) { default }
+
+    run <<~SQL
+      CREATE OR REPLACE FUNCTION audit_log.create_partition(
+        partition_name text,
+        range_start    date,
+        range_end      date
+      )
+      RETURNS void
+      LANGUAGE plpgsql
+      AS $func$
+      BEGIN
+        EXECUTE format(
+          'CREATE TABLE IF NOT EXISTS audit_log.%I PARTITION OF audit_log.audit_log FOR VALUES FROM (%L) TO (%L)',
+          partition_name, range_start, range_end
+        );
+      END;
+      $func$;
+    SQL
+
+    # Usually a no-op on PG 15+, kept as documentation-by-code
+    run 'REVOKE UPDATE, DELETE, TRUNCATE ON audit_log.audit_log FROM PUBLIC'
+
+    web_user = URI.parse(<%= @app.camel %>Config.database.url.to_s).user rescue nil
+    if web_user && !web_user.empty?
+      quoted = '"' + web_user.gsub('"', '""') + '"'
+      run "GRANT USAGE ON SCHEMA audit_log TO #{quoted}"
+      run "GRANT INSERT ON audit_log.audit_log TO #{quoted}"
+      # Parent grant doesn't reach existing children, and ALTER DEFAULT PRIVILEGES
+      # only covers partitions created after this point
+      run "GRANT INSERT ON audit_log.audit_log_default TO #{quoted}"
+      run "GRANT SELECT ON audit_log.actor_types, audit_log.actions, audit_log.statuses TO #{quoted}"
+      run "GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA audit_log TO #{quoted}"
+      run "ALTER DEFAULT PRIVILEGES IN SCHEMA audit_log GRANT INSERT ON TABLES TO #{quoted}"
+      run "ALTER DEFAULT PRIVILEGES IN SCHEMA audit_log GRANT USAGE, SELECT ON SEQUENCES TO #{quoted}"
+    end
+  end
+
+  down do
+    drop_schema :audit_log, cascade: true
+  end
+end

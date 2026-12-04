@@ -1,0 +1,10 @@
+<%% @page_title = t('errors.not_found.title', default: 'Page not found') %>
+<section class="hero min-h-[40vh]">
+  <div class="hero-content text-center">
+    <div class="max-w-md">
+      <h1 class="text-5xl font-bold"><%%= t('errors.not_found.title', default: 'Page not found') %></h1>
+      <p class="py-6"><%%= t('errors.not_found.body', default: 'The page you’re looking for doesn’t exist or has moved.') %></p>
+      <%%== link_to(t('errors.back_home', default: 'Back to homepage'), '/', class: 'btn btn-primary') %>
+    </div>
+  </div>
+</section>

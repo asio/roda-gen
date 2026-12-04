@@ -1,0 +1,59 @@
+<%%# Non-modal <dialog open>, so Esc and backdrop clicks do nothing and the only way past is a POST.
+     id="consent-banner-dialog" and both form ids are used by spec/browser/spec_helper.rb (AcceptConsentOnVisit) -%>
+<%% unless consent_recorded? %>
+  <dialog open id="consent-banner-dialog" class="modal" aria-labelledby="consent-banner-title">
+    <div class="modal-box max-w-xl border-t-4 border-success">
+      <h2 id="consent-banner-title" class="text-2xl font-bold mb-3">
+        <%%= ::I18n.t('consent_kit.banner.title') %>
+      </h2>
+      <div class="prose prose-sm max-w-none mb-6">
+        <%%= ::I18n.t('consent_kit.banner.message') %>
+      </div>
+
+      <%%# Equal weight on both buttons, EDPB wants reject as easy as accept -%>
+      <div class="flex flex-wrap gap-3 justify-center">
+        <%%# autofocus puts keyboard users in the banner on load, it sits last in body -%>
+        <button type="submit" form="consent-kit-only-necessary-form" class="btn btn-outline btn-error min-w-40" autofocus>
+          <%%= ::I18n.t('consent_kit.banner.only_necessary') %>
+        </button>
+        <button type="submit" form="consent-kit-accept-all-form" class="btn btn-outline btn-success min-w-40">
+          <%%= ::I18n.t('consent_kit.banner.accept_all') %>
+        </button>
+      </div>
+
+      <%%# link-primary, not link-hover, so the text meets WCAG 2.1 AA contrast on modal-box -%>
+      <div class="flex gap-4 justify-center mt-4 text-sm">
+        <button type="button" popovertarget="consent-preferences" class="link link-primary">
+          <%%= ::I18n.t('consent_kit.banner.customize') %>
+        </button>
+        <%% privacy_path = ::ConsentKit.configuration.privacy_policy_path %>
+        <%% if privacy_path %>
+          <span aria-hidden="true" class="opacity-60">|</span>
+          <%%== link_to(::I18n.t('consent_kit.banner.privacy_policy'), privacy_path, class: 'link link-primary') %>
+        <%% end %>
+      </div>
+    </div>
+  </dialog>
+
+  <%%# Forms sit outside the dialog so the buttons' form= attribute works in every browser -%>
+  <form id="consent-kit-only-necessary-form" action="/consent" method="post" class="hidden">
+    <%%== csrf_tag('/consent') %>
+    <input type="hidden" name="return_to" value="<%%= request.fullpath %>">
+    <input type="hidden" name="categories[]" value="necessary">
+  </form>
+  <form id="consent-kit-accept-all-form" action="/consent" method="post" class="hidden">
+    <%%== csrf_tag('/consent') %>
+    <input type="hidden" name="return_to" value="<%%= request.fullpath %>">
+    <%% ConsentKit.categories.each do |cat| %>
+      <input type="hidden" name="categories[]" value="<%%= cat %>">
+    <%% end %>
+  </form>
+<%% end %>
+
+<%%# Always rendered so any popovertarget="consent-preferences" button can reopen it after a choice.
+     backdrop: is Tailwind's ::backdrop variant. hidden + [&:popover-open]:block keeps the card
+     invisible on browsers without the Popover API, which would otherwise render it inline -%>
+<div id="consent-preferences" popover role="dialog" aria-labelledby="consent-preferences-title"
+     class="hidden [&:popover-open]:block m-auto max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)] overflow-auto border-0 bg-transparent p-0 backdrop:bg-black/50">
+  <%%== render('consent_kit/_preferences') %>
+</div>

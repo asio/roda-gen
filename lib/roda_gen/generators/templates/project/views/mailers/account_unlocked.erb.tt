@@ -1,0 +1,5 @@
+<%%= t('mailers.account_unlocked.greeting', recipient: @to) %>
+
+<%%= t('mailers.account_unlocked.body', app: <%= @app.camel %>Config.site.company.name) %>
+
+<%%= t('mailers.account_unlocked.sign_off', app: <%= @app.camel %>Config.site.company.name) %>

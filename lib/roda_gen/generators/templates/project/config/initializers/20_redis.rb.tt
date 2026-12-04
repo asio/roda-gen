@@ -1,0 +1,13 @@
+# frozen_string_literal: true
+
+require 'redis'
+require 'connection_pool'
+
+redis_url = <%= @app.camel %>Config.redis.url
+
+# Unix socket only, keeps port and auth out of the threat model
+raise "redis.url must be a unix:// socket URL, got #{redis_url.inspect}" unless redis_url.start_with?('unix://')
+
+REDIS_OPTIONS = { url: redis_url }.freeze
+
+REDIS = ConnectionPool.new(size: 5, timeout: 5) { Redis.new(REDIS_OPTIONS) }

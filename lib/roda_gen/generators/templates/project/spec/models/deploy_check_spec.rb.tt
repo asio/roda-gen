@@ -1,0 +1,143 @@
+# frozen_string_literal: true
+
+require 'spec_helper'
+require_relative '../../lib/deploy_check'
+
+# rubocop:disable RSpec/SpecFilePathFormat -- Deploy::Check lives in lib/, spec/ has no lib/ subdir and every non-route/non-daemon spec goes here
+RSpec.describe Deploy::Check do
+  # rubocop:enable RSpec/SpecFilePathFormat
+  describe '.settings_placeholders!' do
+    it 'passes when site.* has no [PLACEHOLDER] markers' do
+      filled = stub_site(company: { name: 'Acme', org_nr: '556677-1234' }, address: { street: 'Storgatan 1' })
+      stub_const('<%= @app.camel %>Config', filled)
+      expect { described_class.settings_placeholders! }.not_to raise_error
+    end
+
+    it 'raises listing every offending key when placeholders remain' do
+      with_placeholders = stub_site(
+        company:   { name: 'Acme', org_nr: '[ORG NR]' },
+        address:   { street: '[STREET]', postal_code: '12345' },
+        contact:   { email: '[EMAIL]' },
+        regulator: { supervisory_body: 'IMY' }
+      )
+      stub_const('<%= @app.camel %>Config', with_placeholders)
+      expect { described_class.settings_placeholders! }.to raise_error(
+        /site\.company\.org_nr.*site\.address\.street.*site\.contact\.email/m
+      )
+    end
+
+    it 'recurses into nested hashes and reports the full dotted path' do
+      stub_const('<%= @app.camel %>Config', stub_site(company: { signatory: { name: '[FULL NAME]' } }))
+      expect { described_class.settings_placeholders! }
+        .to raise_error(/site\.company\.signatory\.name=\[FULL NAME\]/)
+    end
+
+    it 'skips a missing section without raising' do
+      site_with_holes = Struct.new(:company, :address, :contact, :regulator)
+                              .new({ name: 'Acme' }, nil, nil, nil)
+      stub_const('<%= @app.camel %>Config', Struct.new(:site).new(site_with_holes))
+      expect { described_class.settings_placeholders! }.not_to raise_error
+    end
+
+    # Production code only calls section.to_h, and Hash#to_h returns self, so raw hashes suffice
+    def stub_site(company: {}, address: {}, contact: {}, regulator: {})
+      site = Struct.new(:company, :address, :contact, :regulator).new(company, address, contact, regulator)
+      Struct.new(:site).new(site)
+    end
+  end
+
+  describe '.database_url!' do
+    it 'passes for a connectable URL' do
+      expect { described_class.database_url!(<%= @app.camel %>Config.database.url) }.not_to raise_error
+    end
+
+    it 'raises when the URL is blank' do
+      expect { described_class.database_url!(nil) }.to raise_error(/blank/)
+      expect { described_class.database_url!('') }.to raise_error(/blank/)
+    end
+
+    it 'raises when the URL cannot connect' do
+      expect { described_class.database_url!('postgres://nouser:nopass@127.0.0.1:1/nonesuch') }
+        .to raise_error(Sequel::DatabaseConnectionError)
+    end
+  end
+
+  describe '.redis!' do
+    it 'passes when REDIS responds to PING' do
+      expect { described_class.redis! }.not_to raise_error
+    end
+
+    it 'raises when PING does not return PONG' do
+      fake_redis = instance_double(Redis, ping: 'NOTPONG')
+      fake_pool  = instance_double(ConnectionPool)
+      allow(fake_pool).to receive(:with).and_yield(fake_redis)
+      stub_const('REDIS', fake_pool)
+      expect { described_class.redis! }.to raise_error(/expected PONG/)
+    end
+  end
+
+  describe '.mail_smtp!' do
+    it 'passes when every account has non-empty address + user_name + password' do
+      stub_mail(
+        default: { address: 'smtp.example.com', user_name: 'u', password: 'p' }
+      )
+      expect { described_class.mail_smtp! }.not_to raise_error
+    end
+
+    it 'raises listing every blank credential field across all accounts' do
+      stub_mail(
+        default: { address: 'smtp.example.com', user_name: '', password: 'p' },
+        billing: { address: '', user_name: 'u', password: '' }
+      )
+      expected = Regexp.new(
+        'mail\.accounts\.default\.smtp\.user_name' \
+        '.*mail\.accounts\.billing\.smtp\.address' \
+        '.*mail\.accounts\.billing\.smtp\.password',
+        Regexp::MULTILINE
+      )
+      expect { described_class.mail_smtp! }.to raise_error(expected)
+    end
+
+    # Production code only calls <%= @app.camel %>Config.mail.accounts.to_h, so a nested Hash suffices
+    def stub_mail(**accounts)
+      stubbed = accounts.transform_values { |smtp| { smtp: smtp } }
+      mail = Struct.new(:accounts).new(stubbed)
+      stub_const('<%= @app.camel %>Config', Struct.new(:mail).new(mail))
+    end
+  end
+
+  describe '.audit_partitions!' do
+    # test:db bootstraps audit:add_next[5], so current and next partitions exist
+    it 'passes when the current + next period partitions exist' do
+      expect { described_class.audit_partitions! }.not_to raise_error
+    end
+
+    it 'raises naming the missing partitions' do
+      allow(AuditLog).to receive(:partition_for).and_return(
+        ['audit_log_1999_q1', Date.new(1999, 1, 1), Date.new(1999, 4, 1)],
+        ['audit_log_1999_q2', Date.new(1999, 4, 1), Date.new(1999, 7, 1)]
+      )
+      expect { described_class.audit_partitions! }
+        .to raise_error(/missing partitions: audit_log_1999_q1, audit_log_1999_q2/)
+    end
+  end
+
+  describe '.assets_tailwind!' do
+    it 'raises when no compiled CSS is on disk' do
+      allow(Dir).to receive(:[]).and_return([])
+      expect { described_class.assets_tailwind! }.to raise_error(/run `rake tailwind:build`/)
+    end
+
+    it 'raises when the compiled CSS is empty' do
+      allow(Dir).to receive(:[]).and_return(['/tmp/empty.css'])
+      allow(File).to receive(:size).with('/tmp/empty.css').and_return(0)
+      expect { described_class.assets_tailwind! }.to raise_error(/run `rake tailwind:build`/)
+    end
+
+    it 'passes when a non-empty compiled CSS is present' do
+      allow(Dir).to receive(:[]).and_return(['/tmp/app.css'])
+      allow(File).to receive(:size).with('/tmp/app.css').and_return(2048)
+      expect { described_class.assets_tailwind! }.not_to raise_error
+    end
+  end
+end

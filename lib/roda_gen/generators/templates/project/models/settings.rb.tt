@@ -1,0 +1,22 @@
+# frozen_string_literal: true
+
+# A JSONB string shaped like "14 days" comes back as ActiveSupport::Duration
+module Settings
+  def self.for_system(name)
+    row = DB.fetch(<<~SQL, name.to_s).first
+      SELECT v, CASE WHEN jsonb_typeof(v) = 'string'
+                     THEN try_interval(v #>> '{}') END AS coerced
+      FROM (SELECT get_system_setting(?) AS v) _
+    SQL
+    row[:coerced] || row[:v]
+  end
+
+  def self.for_user(name, account_id)
+    row = DB.fetch(<<~SQL, name.to_s, account_id).first
+      SELECT v, CASE WHEN jsonb_typeof(v) = 'string'
+                     THEN try_interval(v #>> '{}') END AS coerced
+      FROM (SELECT get_user_setting(?, ?) AS v) _
+    SQL
+    row[:coerced] || row[:v]
+  end
+end

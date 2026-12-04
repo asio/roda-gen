@@ -1,0 +1,45 @@
+detectors:
+  IrresponsibleModule:
+    enabled: false
+  # Framework, middleware and daemon classes set ivars in a lifecycle reek can't see
+  InstanceVariableAssumption:
+    enabled: false
+  # Pure view/model helpers, relocating them only adds indirection
+  UtilityFunction:
+    enabled: false
+  # Small transformers operating on their argument are the norm here
+  FeatureEnvy:
+    enabled: false
+  # Delegator respond_to_missing?, dynamic channel dispatch, JSONBHash duck-typing
+  ManualDispatch:
+    enabled: false
+  # Bang marks side effects (trap_signals!, attachment_headers!), not a dangerous variant
+  MissingSafeMethod:
+    enabled: false
+  # Roda route handlers set per-request ivars on the app instance
+  TooManyInstanceVariables:
+    enabled: false
+  # Twice is fine, three times extract it
+  DuplicateMethodCall:
+    max_calls: 2
+  # r is Roda's route block, e a rescued exception, k/v a hash pair, i/j/n indices, m match data, id a key
+  UncommunicativeVariableName:
+    accept:
+      - e
+      - r
+      - k
+      - v
+      - i
+      - j
+      - n
+      - m
+      - id
+  # Mirrors RuboCop's Metrics/MethodLength: 20
+  TooManyStatements:
+    max_statements: 8
+directories:
+  routes:
+    NestedIterators:
+      enabled: false
+    TooManyStatements:
+      max_statements: 15

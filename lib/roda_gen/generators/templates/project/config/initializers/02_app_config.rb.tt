@@ -1,0 +1,19 @@
+# frozen_string_literal: true
+
+# config-5.6.x's Options#add_source! references Pathname without requiring it,
+# RuboCop on Ruby 4 thinks Pathname is autoloaded
+require 'pathname' # rubocop:disable Lint/RedundantRequireStatement -- config-5.6.x needs it
+require 'config'
+
+Config.setup do |c|
+  c.const_name      = '<%= @app.camel %>Config'
+  c.use_env         = true
+  c.env_prefix      = 'SETTINGS'
+  c.env_separator   = '__'
+  c.fail_on_missing = false
+end
+
+Config.load_and_set_settings(
+  Config.setting_files(File.expand_path('..', __dir__), ENV.fetch('RACK_ENV', 'development'))
+)
+<%= @app.camel %>Config.freeze!

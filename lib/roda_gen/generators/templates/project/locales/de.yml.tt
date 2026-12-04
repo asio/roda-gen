@@ -1,0 +1,325 @@
+de:
+  html:
+    dir: ltr
+
+  forms:
+    required_legend: Mit * markierte Felder sind Pflichtfelder.
+    errors:
+      summary_heading: Bitte beheben Sie die folgenden Punkte, bevor Sie fortfahren
+    profile:
+      heading: Ihr Profil
+      save: Profil speichern
+      updated_flash: Ihr Profil wurde aktualisiert.
+      fieldset:
+        identity: Identität
+        name: Name
+        address: Adresse
+        preferences: Einstellungen
+        contact: Kontakt
+    recovery_codes:
+      intro: Wiederherstellungscodes sind Einmal-Codes, mit denen Sie sich anmelden können, falls Sie keinen Zugriff mehr auf Ihre Authenticator-App haben. Erzeugen Sie sie jetzt und bewahren Sie sie sicher auf — sie werden nur einmal angezeigt.
+      heading: Ihre Wiederherstellungscodes
+      save_warning: Speichern Sie diese Codes jetzt. Jeder Code lässt sich nur einmal verwenden; Sie brauchen einen davon, falls Sie den Zugriff auf Ihren Authenticator verlieren. Sie werden nur auf dieser Seite angezeigt und können später nicht erneut abgerufen werden.
+      print_hint: Verwenden Sie das Druckmenü Ihres Browsers (Strg+P / Cmd+P), um als PDF zu speichern oder auf Papier zu drucken.
+    login:
+      remember_me: Auf diesem Gerät angemeldet bleiben
+    logout:
+      intro: Auf diesem Gerät abmelden. Sie werden zur Anmeldeseite zurückgeleitet.
+    two_factor_manage:
+      intro: Verwalten Sie den zweiten Faktor, mit dem Ihre Identität bei der Anmeldung bestätigt wird.
+      empty: Derzeit gibt es keinen zweiten Faktor zum Einrichten oder Entfernen.
+    confirm_password:
+      intro: Geben Sie zur Bestätigung Ihr aktuelles Passwort ein. Einige Aktionen erfordern eine kürzlich erfolgte Passwortprüfung zum Schutz Ihres Kontos.
+    recovery_auth:
+      intro: Sie können Ihren Authenticator nicht erreichen? Geben Sie einen der Einmal-Wiederherstellungscodes ein, die Sie beim Einrichten gespeichert haben.
+    close_account:
+      intro: Wenn Sie Ihr Konto schließen, können Sie sich nicht mehr anmelden. Ihr Kontodatensatz bleibt im System bestehen, damit die Audit-Historie erhalten bleibt — niemand, auch Sie selbst nicht, kann ihn erneut verwenden.
+    otp_disable:
+      intro: Das Entfernen der Zwei-Faktor-Authentifizierung schützt Ihr Konto nur noch durch das Passwort. Aktivieren Sie sie so bald wie möglich wieder.
+    create_account:
+      fieldset:
+        account: Konto
+        profile: Profil
+      label:
+        email: E-Mail
+        password: Passwort
+        password_confirm: Passwort bestätigen
+        first_name: Vorname
+        last_name: Nachname
+        address: Adresse
+        postal_code: Postleitzahl
+        city: Stadt
+        country: Land
+        language: Sprache
+        time_zone: Zeitzone
+        mobile_number: Mobil
+        personal_identity_number: "Persönliche Identifikationsnummer (schwedische personnummer, 12 Ziffern)"
+        gender: Geschlecht
+      gender:
+        prefer_not_to_say: Keine Angabe
+        male: Männlich
+        female: Weiblich
+        non_binary: Nicht-binär
+
+  legal:
+    footer:
+      aria_label: Fußzeile
+      contact: Kontakt
+      privacy: Datenschutz
+      cookies: Cookies
+      disclaimer: Haftungsausschluss
+    contact:
+      title: Kontakt und Unternehmensangaben
+      intro: |
+        Angaben gemäß dem schwedischen E-Handelsgesetz (E-handelslag, 2 § 7)
+        und der EU-E-Commerce-Richtlinie (2000/31/EG, Art. 5).
+      company_heading: Unternehmen
+      company_name: Firmenname
+      org_nr: Organisationsnummer
+      vat_id: USt-IdNr.
+      representative: Vertretungsberechtigte Person
+      address_heading: Postanschrift
+      contact_heading: Kontakt
+      email: E-Mail
+      phone: Telefon
+      supervisory_heading: Aufsichtsbehörde
+    privacy:
+      title: Datenschutzerklärung
+      intro: |
+        Wie wir personenbezogene Daten erfassen, verwenden, speichern und
+        schützen, welche Rechte Sie nach der EU-Datenschutz-Grundverordnung
+        (DSGVO Art. 13–22) haben und wie Sie uns dazu erreichen.
+      controller_heading: Verantwortlicher
+      controller_body: |
+        Verantwortlich ist die auf unserer Kontaktseite aufgeführte
+        juristische Person. Für Fragen zur Verarbeitung Ihrer Daten
+        erreichen Sie unsere Datenschutz-Kontaktstelle unter der unten
+        genannten Adresse.
+      collect_heading: Was wir erfassen
+      collect_body: |
+        Wenn Sie ein Konto anlegen, speichern wir Ihre E-Mail-Adresse, das
+        gehashte Passwort und die übermittelten Profilfelder (Name,
+        Postanschrift, Telefon, persönliche Identifikationsnummer,
+        Sprache und Zeitzone). Jede sicherheitsrelevante Aktion — Anmeldung,
+        Abmeldung, Passwortänderung, Änderung der Einwilligungen usw. —
+        wird zusammen mit Zeitstempel, IP-Adresse und einer
+        Sitzungskennung im Audit-Log protokolliert.
+      legal_basis_heading: Rechtsgrundlage
+      legal_basis_body: |
+        Wir verarbeiten die erhobenen Daten auf Grundlage von
+        (a) der Vertragserfüllung beim Anlegen eines Kontos, (b) unserem
+        berechtigten Interesse am sicheren Betrieb des Dienstes und
+        (c) Ihrer Einwilligung für jede optionale Cookie-Kategorie, die
+        Sie aktivieren.
+      retention_heading: Aufbewahrung
+      retention_body: |
+        Kontodaten werden für die Dauer der aktiven Nutzung und
+        zwölf Monate nach Schließung des Kontos zu Zwecken der
+        Betrugsprävention und der Revisionssicherheit aufbewahrt.
+        Audit-Log-Einträge werden für den in der Cookie-Richtlinie
+        angegebenen Zeitraum aufbewahrt und können bei gesetzlicher
+        Verpflichtung länger gespeichert werden.
+      rights_heading: Ihre Rechte
+      rights_body: |
+        Nach Art. 15–22 DSGVO haben Sie das Recht auf Auskunft,
+        Berichtigung, Löschung, Einschränkung oder Widerspruch gegen die
+        Verarbeitung sowie auf Datenübertragbarkeit. Sie können sich
+        zudem an die Integritetsskyddsmyndigheten (IMY) wenden, falls
+        Sie der Ansicht sind, dass Ihre Rechte verletzt wurden.
+      contact_heading: Wie Sie uns erreichen
+      contact_body: |
+        Datenschutzanfragen richten Sie bitte an die unten unter
+        „Kontakt" aufgeführte Adresse. Wir antworten innerhalb eines
+        Kalendermonats.
+    cookies:
+      title: Cookie-Richtlinie
+      intro: |
+        Wir verwenden Cookies und vergleichbare Speichertechniken, um die
+        Website zu betreiben, Ihre Einstellungen zu speichern und — sofern
+        Sie es erlauben — die Nutzung der Website zu messen. Unbedingt
+        notwendige Cookies werden automatisch gesetzt; alle anderen
+        Kategorien erst nach Ihrer Einwilligung.
+      categories_heading: Cookie-Kategorien
+      services_heading: Drittanbieterdienste
+      services_empty: In dieser Kategorie sind keine Drittanbieterdienste registriert.
+      manage_heading: Einstellungen verwalten
+      manage_body: |
+        Sie können Ihre Cookie-Auswahl jederzeit auf der Seite mit den
+        Cookie-Einstellungen ändern. Ein Widerruf der Einwilligung
+        verhindert das Setzen der entsprechenden Cookies bei künftigen
+        Besuchen.
+      manage_link: Cookie-Einstellungen öffnen
+    disclaimer:
+      title: Haftungsausschluss
+      intro: |
+        Die Website wird nach bestem Wissen betrieben, und das Team
+        bemüht sich um aktuelle und korrekte Inhalte. Es wird jedoch
+        keine Gewähr dafür übernommen, dass die Informationen
+        vollständig oder aktuell sind.
+      accuracy_heading: Richtigkeit der Informationen
+      accuracy_body: |
+        Seiten können sachliche Fehler oder veraltete Informationen
+        enthalten. Wir übernehmen keine ausdrückliche oder stillschweigende
+        Zusicherung oder Gewährleistung für die Vollständigkeit,
+        Richtigkeit, Zuverlässigkeit oder Verfügbarkeit der Inhalte.
+      liability_heading: Haftungsbeschränkung
+      liability_body: |
+        Die Nutzung der Website erfolgt auf eigene Gefahr. Soweit gesetzlich
+        zulässig, haftet der Betreiber nicht für Verluste oder Schäden, die
+        sich aus der Nutzung der Website oder dem Vertrauen auf deren
+        Inhalte ergeben.
+      external_heading: Externe Links
+      external_body: |
+        Links zu Websites Dritter werden lediglich zur bequemen Nutzung
+        bereitgestellt. Wir haben keinen Einfluss auf deren Inhalte oder
+        Verfügbarkeit und übernehmen dafür keine Verantwortung.
+      ip_heading: Geistiges Eigentum
+      ip_body: |
+        Sofern nicht anders angegeben, stehen die Inhalte dieser Website
+        im Eigentum des Betreibers und dürfen ohne Genehmigung nicht
+        vervielfältigt werden.
+      governing_law_heading: Geltendes Recht
+      governing_law_body: |
+        Dieser Haftungsausschluss unterliegt schwedischem Recht.
+        Streitigkeiten sind vor schwedischen Gerichten beizulegen.
+
+  nav:
+    primary: Hauptnavigation
+    language: Sprache
+    user:
+      sign_in: Anmelden
+      sign_out: Abmelden
+      profile: Profil
+      change_password: Passwort ändern
+      change_email: E-Mail ändern
+      two_factor: Zwei-Faktor-Authentifizierung
+      recovery_codes: Wiederherstellungscodes
+      close_account: Konto schließen
+      section:
+        profile: Profil
+        security: Sicherheit
+        account: Konto
+
+  admin:
+    close: Schließen
+    impersonating: "Sie agieren als %{email}."
+    stop_impersonating: Identitätswechsel beenden
+    impersonate:
+      open: Als Benutzer agieren
+      title: Als Benutzer agieren
+      search_placeholder: Nach E-Mail oder Name suchen…
+      no_results: Keine passenden Benutzer.
+    locked_accounts:
+      open: Gesperrte Konten
+      title: Gesperrte Konten
+      none: Keine gesperrten Konten.
+      unlocked: "%{email} entsperrt."
+    flags:
+      nav: Flags
+      title: Feature-Flags
+      none: Noch keine Feature-Flags.
+      col:
+        flag: Flag
+        state: Status
+        actions: Aktionen
+      enable: Aktivieren
+      disable: Deaktivieren
+      set_percentage: "% festlegen"
+      new_key: Neuer Flag-Schlüssel
+      create: Flag erstellen
+      created: "Flag %{key} erstellt."
+      updated: "Flag %{key} aktualisiert."
+      state:
+        enabled: Ein
+        disabled: Aus
+        partial: "%{percentage}% der Akteure"
+
+  push:
+    fieldset: Benachrichtigungen
+    description: Erhalten Sie Push-Benachrichtigungen in diesem Browser, auch wenn die Website geschlossen ist.
+    enable: Benachrichtigungen aktivieren
+    enabled: Benachrichtigungen aktiviert
+    unsupported: In diesem Browser nicht unterstützt
+    notification:
+      title: "%{app}"
+      body: Sie haben eine neue Benachrichtigung.
+
+  upload:
+    drop_here: Dateien oder Ordner hier ablegen
+    hint: Bis zu %{max} MB pro Datei. Ordner behalten ihre Struktur.
+    choose_files: Dateien auswählen
+    choose_folder: Ordner auswählen
+    too_large: Zu groß (max. %{max} MB)
+    too_many: Zu viele Dateien auf einmal (max. %{max})
+    failed: Upload fehlgeschlagen
+    done: Hochgeladen
+
+  consent_kit:
+    preferences:
+      close: Schließen
+
+  gdpr:
+    nav: Ihre Daten
+    title: Ihre Daten
+    export:
+      heading: Ihre Daten exportieren
+      description: Wir senden Ihnen per E-Mail eine maschinenlesbare Kopie der personenbezogenen Daten, die wir über Sie gespeichert haben.
+      button: Export anfordern
+      queued: Wir senden Ihnen Ihren Datenexport in Kürze per E-Mail.
+    erase:
+      heading: Ihr Konto löschen
+      description: Schließen Sie Ihr Konto dauerhaft und löschen Sie Ihre personenbezogenen Daten.
+      warning: Dies kann nicht rückgängig gemacht werden. Ihr Konto wird sofort geschlossen; einige Daten werden in pseudonymisierter Form nur so lange aufbewahrt, wie es das Gesetz verlangt.
+      confirm_label: Ich verstehe, dass dies endgültig ist.
+      button: Mein Konto löschen
+    erased_page:
+      heading: Ihr Konto wurde gelöscht
+      body: Ihr Konto ist geschlossen und Ihre personenbezogenen Daten werden gelöscht. Wir haben Ihnen eine Bestätigung per E-Mail gesendet.
+      retention_note: Ein minimaler pseudonymisierter Datensatz wird nur so lange aufbewahrt, wie es das Gesetz verlangt, und danach automatisch gelöscht.
+      home_link: Zurück zur Startseite
+
+  locales:
+    de: Deutsch
+    en: English
+    es: Español
+    fr: Français
+    it: Italiano
+    sv: Svenska
+    tru: ܣܘܪܝܘܝܐ
+
+  errors:
+    not_found:
+      title: Seite nicht gefunden
+      body: Die gesuchte Seite existiert nicht oder wurde verschoben.
+    forbidden:
+      title: Zugriff verweigert
+      body: Sie haben keine Berechtigung, diese Seite anzuzeigen.
+    server_error:
+      title: Etwas ist schiefgelaufen
+      body: Ein unerwarteter Fehler ist aufgetreten. Das Team wurde informiert.
+    back_home: Zurück zur Startseite
+
+  validation:
+    must_not_be_blank: darf nicht leer sein
+
+  cart:
+    items:
+      one: "1 Artikel"
+      other: "%{count} Artikel"
+
+  mailers:
+    account_unlocked:
+      subject: "Ihr %{app}-Konto wurde entsperrt"
+      greeting: "Hallo %{recipient},"
+      body: "Ein Administrator hat Ihr %{app}-Konto entsperrt. Sie können sich wieder anmelden."
+      sign_off: "— Das %{app}-Team"
+    data_export:
+      subject: "Ihr Datenexport von %{app}"
+      greeting: "Hallo %{recipient},"
+      body: "Ihr Export der personenbezogenen Daten ist als JSON-Datei beigefügt."
+      sign_off: "— Das %{app}-Team"
+    data_erased:
+      subject: "Ihr %{app}-Konto wurde gelöscht"
+      greeting: "Hallo %{recipient},"
+      body: "Ihr Konto wurde geschlossen und Ihre personenbezogenen Daten wurden gelöscht. Ein minimaler pseudonymisierter Datensatz wird nur so lange aufbewahrt, wie es das Gesetz verlangt."
+      sign_off: "— Das %{app}-Team"

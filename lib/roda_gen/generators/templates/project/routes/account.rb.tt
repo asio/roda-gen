@@ -1,0 +1,10 @@
+# frozen_string_literal: true
+
+# Rodauth's own /account/* routes (login, change-*) never reach this branch, <%= @app.snake %>.rb runs
+# r.rodauth before r.hash_branches so only the app's own /account/* pages fall through
+class <%= @app.camel %>
+  hash_branch('account') do |r|
+    rodauth.require_authentication
+    r.hash_branches('account')
+  end
+end

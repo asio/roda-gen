@@ -1,0 +1,11 @@
+# Install to /etc/logrotate.d/<%= @app.snake %>-caddy. Caddy holds the log
+# file open with no reopen signal, so copytruncate rather than create.
+/var/log/caddy/<%= @app.snake %>-access.log {
+	daily
+	rotate 14
+	missingok
+	notifempty
+	compress
+	delaycompress
+	copytruncate
+}

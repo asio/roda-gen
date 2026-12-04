@@ -1,0 +1,29 @@
+---
+# ErbSafety stays off, it needs the better_html gem
+#
+# Roda/Tilt views are plain *.erb, with the default glob --lint-all matches nothing
+glob: "**/*.erb"
+# --lint-all walks the whole tree, twitter_cldr ships .erb files that fail the run
+exclude:
+  - "vendor/**/*"
+  - "node_modules/**/*"
+  - "tmp/**/*"
+EnableDefaultLinters: true
+linters:
+  RequireInputAutocomplete:
+    enabled: false # wants autocomplete= on every <input>, opt in when ready
+  SpaceInHtmlTag:
+    enabled: false # clashes with the layout's column-aligned attributes
+  Rubocop:
+    enabled: true
+    rubocop_config:
+      inherit_from:
+        - .rubocop.yml
+      # RuboCop sees each tag as an isolated fragment, HTML drives the layout
+      Layout:
+        Enabled: false
+      Naming/FileName: { Enabled: false }
+      Style/FrozenStringLiteralComment: { Enabled: false }
+      Lint/UselessAssignment: { Enabled: false } # a <%% x = y %> is read in a later tag
+      Style/RedundantConstantBase: { Enabled: false } # views use ::I18n / ::ConsentKit on purpose
+      Style/RescueModifier: { Enabled: false } # one-line guards in Rodauth view overrides

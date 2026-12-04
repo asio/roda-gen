@@ -1,0 +1,56 @@
+# frozen_string_literal: true
+
+require 'spec_helper'
+
+# LocaleKit 302s bare GETs to /<locale>/…, so the specs target /en/ directly
+RSpec.describe '/<%= @plural %> routes' do
+  def index_csrf_tokens
+    get '/en/<%= @plural %>'
+    form_token = last_response.body[/name="_csrf"\s+value="([^"]+)"/, 1]
+    zone_token = last_response.body[/data-csrf="([^"]+)"/, 1]
+    [form_token, zone_token]
+  end
+
+  def direct_upload(zone_token, body: 'hello world', name: 'hello.txt')
+    file = Rack::Test::UploadedFile.new(StringIO.new(body), 'text/plain', original_filename: name)
+    post '/en/<%= @plural %>/cache', 'file' => file, '_csrf' => zone_token
+    last_response
+  end
+
+  it 'requires authentication' do
+    get '/en/<%= @plural %>'
+    expect(last_response.status).to eq(302)
+    expect(last_response.headers['location']).to include('/account/login')
+  end
+
+  it 'direct-uploads to cache, saves the record and serves it back to its owner' do
+    sign_up_and_log_in
+    form_token, zone_token = index_csrf_tokens
+
+    cached = direct_upload(zone_token)
+    expect(cached.status).to eq(200)
+
+    post '/en/<%= @plural %>', 'files' => [cached.body], '_csrf' => form_token
+    expect(last_response.status).to eq(302)
+
+    record = <%= @resource.camel %>.last
+    expect(record.file.original_filename).to eq('hello.txt')
+
+    get "/en/<%= @plural %>/#{record.id}"
+    expect(last_response.status).to eq(200)
+    expect(last_response.body).to eq('hello world')
+  end
+
+  it 'hides files from other accounts' do
+    sign_up_and_log_in
+    _form_token, zone_token = index_csrf_tokens
+    cached = direct_upload(zone_token)
+    form_token, = index_csrf_tokens
+    post '/en/<%= @plural %>', 'files' => [cached.body], '_csrf' => form_token
+    record = <%= @resource.camel %>.last
+
+    sign_up_and_log_in
+    get "/en/<%= @plural %>/#{record.id}"
+    expect(last_response.status).to eq(404)
+  end
+end

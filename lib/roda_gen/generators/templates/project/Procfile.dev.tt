@@ -1,0 +1,7 @@
+web:         bundle exec puma config.ru
+css_app:     ./node_modules/.bin/tailwindcss -i assets/stylesheets/app.css -o assets/stylesheets/.compiled/app.css --watch
+push_sender: bundle exec bin/push_sender
+gdpr_worker: bundle exec bin/gdpr_worker
+# css_admin:      ./node_modules/.bin/tailwindcss -i assets/stylesheets/admin.css      -o assets/stylesheets/.compiled/admin.css      --watch
+# css_checkout:   ./node_modules/.bin/tailwindcss -i assets/stylesheets/checkout.css   -o assets/stylesheets/.compiled/checkout.css   --watch
+# css_ga_widgets: ./node_modules/.bin/tailwindcss -i assets/stylesheets/ga_widgets.css -o assets/stylesheets/.compiled/ga_widgets.css --watch

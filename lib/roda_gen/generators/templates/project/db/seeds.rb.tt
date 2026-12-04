@@ -1,0 +1,69 @@
+# frozen_string_literal: true
+
+# db/seeds/<NN>_<table>.{csv,yml}, NN orders FK parents first
+require 'csv'
+require 'json'
+require 'yaml'
+require_relative '../<%= @app.snake %>'
+
+SEEDS_DIR = File.expand_path('seeds', __dir__)
+
+JSONB_COLUMNS = {
+  setting_system_defaults: %w[value]
+}.freeze
+
+# Reference tables stay out, listing them would clobber hand-edited rows on every db:seed
+UPSERT = {
+  setting_system_defaults: { target: :name, update: %w[value description] }
+}.freeze
+
+def parse_seed(path)
+  case File.extname(path)
+  when '.csv'
+    # Empty CSV cells come back as "", nullable columns want NULL
+    CSV.read(path, headers: true).map do |row|
+      row.to_h.transform_values { |v| v == '' ? nil : v }
+    end
+  when '.yml', '.yaml'
+    YAML.safe_load_file(path) || []
+  end
+end
+
+Dir[File.join(SEEDS_DIR, '*.{csv,yml,yaml}')].each do |path|
+  table = File.basename(path, '.*').sub(/\A\d+_/, '').to_sym
+
+  rows = parse_seed(path)
+  if rows.nil? || rows.empty?
+    puts "skip #{table}: file has no rows"
+    next
+  end
+
+  if (jsonb_cols = JSONB_COLUMNS[table])
+    rows.each do |row|
+      jsonb_cols.each do |col|
+        next if row[col].nil?
+
+        # A YAML "7 days" fails JSON parse and lands as a JSONB string scalar, by design
+        wrapped =
+          if row[col].is_a?(String)
+            begin
+              JSON.parse(row[col])
+            rescue JSON::ParserError
+              row[col]
+            end
+          else
+            row[col]
+          end
+        row[col] = Sequel.pg_jsonb_wrap(wrapped)
+      end
+    end
+  end
+
+  if (cfg = UPSERT[table])
+    update_hash = cfg[:update].to_h { |c| [c.to_sym, Sequel[:excluded][c.to_sym]] }
+    DB[table].insert_conflict(target: cfg[:target], update: update_hash).multi_insert(rows)
+  else
+    DB[table].insert_conflict.multi_insert(rows)
+  end
+  puts "seeded #{table}: #{rows.size} rows"
+end

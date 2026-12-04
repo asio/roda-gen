@@ -1,0 +1,325 @@
+it:
+  html:
+    dir: ltr
+
+  forms:
+    required_legend: I campi contrassegnati con * sono obbligatori.
+    errors:
+      summary_heading: Correggi i seguenti punti prima di continuare
+    profile:
+      heading: Il tuo profilo
+      save: Salva profilo
+      updated_flash: Il tuo profilo è stato aggiornato.
+      fieldset:
+        identity: Identità
+        name: Nome
+        address: Indirizzo
+        preferences: Preferenze
+        contact: Contatto
+    recovery_codes:
+      intro: I codici di recupero sono codici monouso che consentono di accedere se si perde l’accesso all’app di autenticazione. Generali ora e conservali in un luogo sicuro — vengono mostrati una sola volta.
+      heading: I tuoi codici di recupero
+      save_warning: Salva ora questi codici. Ognuno è monouso; te ne servirà uno per accedere se perdi l’accesso all’autenticatore. Sono mostrati solo in questa pagina e non possono essere recuperati in seguito.
+      print_hint: Usa il menu di stampa del browser (Ctrl+P / Cmd+P) per salvare come PDF o stampare su carta.
+    login:
+      remember_me: Ricordami su questo dispositivo
+    logout:
+      intro: Uscire da questo dispositivo. Verrai riportato alla pagina di accesso.
+    two_factor_manage:
+      intro: Gestisci il secondo fattore usato per confermare la tua identità al momento dell’accesso.
+      empty: Al momento non è disponibile alcun secondo fattore da configurare o rimuovere.
+    confirm_password:
+      intro: Conferma la tua password attuale per continuare. Alcune operazioni richiedono una verifica recente della password per proteggere il tuo account.
+    recovery_auth:
+      intro: Non riesci a raggiungere il tuo autenticatore? Inserisci uno dei codici di recupero monouso salvati al momento della configurazione.
+    close_account:
+      intro: La chiusura dell’account ti impedisce di accedere. La registrazione dell’account resta nel sistema per preservare la cronologia di audit, ma nessuno — nemmeno tu — potrà riutilizzarlo.
+    otp_disable:
+      intro: La rimozione dell’autenticazione a due fattori lascia il tuo account protetto dalla sola password. Riattivala il prima possibile.
+    create_account:
+      fieldset:
+        account: Account
+        profile: Profilo
+      label:
+        email: E-mail
+        password: Password
+        password_confirm: Conferma password
+        first_name: Nome
+        last_name: Cognome
+        address: Indirizzo
+        postal_code: CAP
+        city: Città
+        country: Paese
+        language: Lingua
+        time_zone: Fuso orario
+        mobile_number: Cellulare
+        personal_identity_number: "Numero di identità personale (personnummer svedese, 12 cifre)"
+        gender: Sesso
+      gender:
+        prefer_not_to_say: Preferisco non dirlo
+        male: Maschio
+        female: Femmina
+        non_binary: Non binario
+
+  legal:
+    footer:
+      aria_label: Piè di pagina
+      contact: Contatto
+      privacy: Privacy
+      cookies: Cookie
+      disclaimer: Note legali
+    contact:
+      title: Contatti e informazioni aziendali
+      intro: |
+        Informazioni richieste dalla legge svedese sul commercio elettronico
+        (E-handelslag, 2 § 7) e dalla Direttiva UE sul commercio elettronico
+        (2000/31/CE, art. 5).
+      company_heading: Azienda
+      company_name: Ragione sociale
+      org_nr: Numero di organizzazione
+      vat_id: Partita IVA
+      representative: Rappresentante autorizzato
+      address_heading: Indirizzo postale
+      contact_heading: Contatto
+      email: E-mail
+      phone: Telefono
+      supervisory_heading: Autorità di controllo
+    privacy:
+      title: Informativa sulla privacy
+      intro: |
+        Come raccogliamo, utilizziamo, conserviamo e proteggiamo i tuoi
+        dati personali, quali diritti ti riconosce il Regolamento Generale
+        sulla Protezione dei Dati dell’UE (GDPR, artt. 13–22) e come
+        contattarci in merito.
+      controller_heading: Titolare del trattamento
+      controller_body: |
+        Il titolare del trattamento è l’ente giuridico indicato nella
+        nostra pagina dei contatti. Per qualsiasi domanda su come vengono
+        trattati i tuoi dati, contatta il referente per la protezione
+        dei dati all’indirizzo indicato di seguito.
+      collect_heading: Cosa raccogliamo
+      collect_body: |
+        Quando crei un account memorizziamo la tua e-mail, la password
+        cifrata (hash) e i campi del profilo che invii (nome, indirizzo
+        postale, telefono, numero di identità personale, lingua e fuso
+        orario). Ogni operazione rilevante per la sicurezza — accesso,
+        uscita, cambio password, modifica del consenso, ecc. — viene
+        registrata in un log di audit con timestamp, indirizzo IP e
+        identificativo di sessione.
+      legal_basis_heading: Base giuridica
+      legal_basis_body: |
+        Trattiamo i dati raccolti sulla base (a) dell’esecuzione del
+        contratto che concludi creando un account, (b) del nostro
+        legittimo interesse a gestire il servizio in modo sicuro e
+        (c) del tuo consenso per ciascuna categoria opzionale di cookie
+        che attivi.
+      retention_heading: Conservazione
+      retention_body: |
+        I dati dell’account vengono conservati finché l’account è attivo
+        e per dodici mesi dopo la chiusura, per finalità di prevenzione
+        delle frodi e di audit. Le voci del log di audit sono conservate
+        per il periodo indicato nella politica sui cookie e possono
+        essere conservate più a lungo qualora la legge lo richieda.
+      rights_heading: I tuoi diritti
+      rights_body: |
+        Ai sensi degli articoli 15–22 del GDPR hai diritto di accedere
+        ai tuoi dati, rettificarli quando inesatti, richiederne la
+        cancellazione, limitarne od opporti al trattamento e riceverli
+        in un formato portabile. Puoi inoltre presentare reclamo
+        all’autorità di controllo svedese (Integritetsskyddsmyndigheten,
+        IMY) se ritieni che i tuoi diritti siano stati violati.
+      contact_heading: Come contattarci
+      contact_body: |
+        Invia le richieste in materia di protezione dei dati all’indirizzo
+        indicato qui sotto, alla voce «Contatto». Rispondiamo entro un
+        mese di calendario.
+    cookies:
+      title: Politica sui cookie
+      intro: |
+        Utilizziamo cookie e tecnologie di archiviazione simili per far
+        funzionare il sito, ricordare le tue preferenze e — quando lo
+        consenti — misurare l’uso del sito. I cookie strettamente
+        necessari vengono impostati automaticamente; tutte le altre
+        categorie solo dopo il tuo consenso.
+      categories_heading: Categorie di cookie
+      services_heading: Servizi di terze parti
+      services_empty: In questa categoria non sono registrati servizi di terze parti.
+      manage_heading: Gestisci le tue preferenze
+      manage_body: |
+        Puoi modificare in qualsiasi momento le tue scelte sui cookie
+        dalla pagina delle preferenze. La revoca del consenso impedisce
+        l’impostazione dei cookie corrispondenti nelle visite successive.
+      manage_link: Apri le preferenze cookie
+    disclaimer:
+      title: Note legali
+      intro: |
+        Il sito è gestito in buona fede e il team si impegna a mantenere
+        contenuti accurati, ma non viene fornita alcuna garanzia che le
+        informazioni siano complete o aggiornate.
+      accuracy_heading: Accuratezza delle informazioni
+      accuracy_body: |
+        Le pagine possono contenere errori fattuali o informazioni non
+        aggiornate. Non forniamo alcuna dichiarazione o garanzia, espressa
+        o implicita, in merito alla completezza, accuratezza, affidabilità
+        o disponibilità dei contenuti.
+      liability_heading: Limitazione di responsabilità
+      liability_body: |
+        L’uso del sito avviene a tuo rischio. Nei limiti massimi consentiti
+        dalla legge, il gestore non è responsabile per eventuali perdite o
+        danni derivanti dall’uso del sito o dall’affidamento ai suoi
+        contenuti.
+      external_heading: Link esterni
+      external_body: |
+        I link a siti di terze parti sono forniti solo per comodità. Non
+        abbiamo alcun controllo sui contenuti o sulla disponibilità di
+        tali siti e non ce ne assumiamo alcuna responsabilità.
+      ip_heading: Proprietà intellettuale
+      ip_body: |
+        Salvo diversa indicazione, i contenuti di questo sito sono di
+        proprietà del gestore e non possono essere riprodotti senza
+        autorizzazione.
+      governing_law_heading: Legge applicabile
+      governing_law_body: |
+        Le presenti note legali sono regolate dal diritto svedese.
+        Le controversie saranno sottoposte ai tribunali svedesi.
+
+  nav:
+    primary: Principale
+    language: Lingua
+    user:
+      sign_in: Accedi
+      sign_out: Esci
+      profile: Profilo
+      change_password: Cambia password
+      change_email: Cambia e-mail
+      two_factor: Autenticazione a due fattori
+      recovery_codes: Codici di recupero
+      close_account: Chiudi account
+      section:
+        profile: Profilo
+        security: Sicurezza
+        account: Account
+
+  admin:
+    close: Chiudi
+    impersonating: "Stai impersonando %{email}."
+    stop_impersonating: Interrompi impersonificazione
+    impersonate:
+      open: Impersona un utente
+      title: Impersona un utente
+      search_placeholder: Cerca per email o nome…
+      no_results: Nessun utente corrispondente.
+    locked_accounts:
+      open: Account bloccati
+      title: Account bloccati
+      none: Nessun account bloccato.
+      unlocked: "%{email} sbloccato."
+    flags:
+      nav: Flag
+      title: Flag delle funzionalità
+      none: Ancora nessun flag delle funzionalità.
+      col:
+        flag: Flag
+        state: Stato
+        actions: Azioni
+      enable: Attiva
+      disable: Disattiva
+      set_percentage: Imposta %
+      new_key: Nuova chiave flag
+      create: Crea flag
+      created: "Flag %{key} creato."
+      updated: "Flag %{key} aggiornato."
+      state:
+        enabled: Attivo
+        disabled: Disattivo
+        partial: "%{percentage}% degli attori"
+
+  push:
+    fieldset: Notifiche
+    description: Ricevi notifiche push in questo browser, anche quando il sito è chiuso.
+    enable: Attiva le notifiche
+    enabled: Notifiche attivate
+    unsupported: Non supportato in questo browser
+    notification:
+      title: "%{app}"
+      body: Hai una nuova notifica.
+
+  upload:
+    drop_here: Trascina qui file o cartelle
+    hint: Fino a %{max} MB per file. Le cartelle mantengono la loro struttura.
+    choose_files: Scegli file
+    choose_folder: Scegli una cartella
+    too_large: Troppo grande (max %{max} MB)
+    too_many: Troppi file in una volta (max %{max})
+    failed: Caricamento non riuscito
+    done: Caricato
+
+  consent_kit:
+    preferences:
+      close: Chiudi
+
+  gdpr:
+    nav: I tuoi dati
+    title: I tuoi dati
+    export:
+      heading: Esporta i tuoi dati
+      description: Ti invieremo via e-mail una copia leggibile da una macchina dei dati personali che deteniamo su di te.
+      button: Richiedi esportazione
+      queued: Ti invieremo a breve l’esportazione dei tuoi dati.
+    erase:
+      heading: Elimina il tuo account
+      description: Chiudi definitivamente il tuo account ed elimina i tuoi dati personali.
+      warning: Questa operazione non può essere annullata. Il tuo account viene chiuso immediatamente; alcuni dati vengono conservati in forma pseudonimizzata solo per il tempo richiesto dalla legge.
+      confirm_label: Capisco che questa operazione è definitiva.
+      button: Elimina il mio account
+    erased_page:
+      heading: Il tuo account è stato eliminato
+      body: Il tuo account è chiuso e i tuoi dati personali sono in fase di eliminazione. Ti abbiamo inviato una conferma via e-mail.
+      retention_note: Un record pseudonimizzato minimo viene conservato solo per il tempo richiesto dalla legge, poi eliminato automaticamente.
+      home_link: Torna alla home page
+
+  locales:
+    de: Deutsch
+    en: English
+    es: Español
+    fr: Français
+    it: Italiano
+    sv: Svenska
+    tru: ܣܘܪܝܘܝܐ
+
+  errors:
+    not_found:
+      title: Pagina non trovata
+      body: La pagina che stai cercando non esiste o è stata spostata.
+    forbidden:
+      title: Accesso negato
+      body: Non disponi dei permessi per visualizzare questa pagina.
+    server_error:
+      title: Qualcosa è andato storto
+      body: Si è verificato un errore imprevisto. Il team è stato avvisato.
+    back_home: Torna alla home
+
+  validation:
+    must_not_be_blank: non può essere vuoto
+
+  cart:
+    items:
+      one: "1 articolo"
+      other: "%{count} articoli"
+
+  mailers:
+    account_unlocked:
+      subject: "Il tuo account %{app} è stato sbloccato"
+      greeting: "Ciao %{recipient},"
+      body: "Un amministratore ha sbloccato il tuo account %{app}. Puoi accedere di nuovo."
+      sign_off: "— Il team di %{app}"
+    data_export:
+      subject: "La tua esportazione dati di %{app}"
+      greeting: "Ciao %{recipient},"
+      body: "La tua esportazione dei dati personali è allegata come file JSON."
+      sign_off: "— Il team di %{app}"
+    data_erased:
+      subject: "Il tuo account %{app} è stato eliminato"
+      greeting: "Ciao %{recipient},"
+      body: "Il tuo account è stato chiuso e i tuoi dati personali sono stati eliminati. Un record pseudonimizzato minimo viene conservato solo per il tempo richiesto dalla legge."
+      sign_off: "— Il team di %{app}"

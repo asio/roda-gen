@@ -1,0 +1,43 @@
+# frozen_string_literal: true
+
+class <%= @app.camel %>
+  plugin :not_found do
+    # A 404 inside a hash_branch would otherwise look for views/<branch>/404.erb
+    set_view_subdir(nil)
+    response.status = 404
+    view('404')
+  end
+
+  plugin :status_handler
+  plugin :symbol_status
+
+  status_handler 403 do
+    set_view_subdir(nil)
+    view('403')
+  end
+
+  # simplecov:disable — env-gated, no test run boots this block
+  configure :development do
+    plugin :exception_page
+    plugin :error_handler do |e|
+      warn e.full_message(highlight: false)
+      exception_page(e)
+    end
+  end
+  # simplecov:enable
+
+  configure :test, :production do
+    # Test stays quiet since validation specs deliberately trigger 500s
+    log_500_traces = ENV['RACK_ENV'] == 'production'
+    plugin :error_handler do |e|
+      warn e.full_message(highlight: false) if log_500_traces
+      response.status = 500
+      begin
+        set_view_subdir(nil)
+        view('500')
+      rescue StandardError
+        'Internal Server Error'
+      end
+    end
+  end
+end

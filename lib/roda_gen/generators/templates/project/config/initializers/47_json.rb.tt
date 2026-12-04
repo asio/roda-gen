@@ -1,0 +1,8 @@
+# frozen_string_literal: true
+
+class <%= @app.camel %>
+  plugin :json
+  # Only real JSON bodies get parsed; the bare plugin's /json/ fallback
+  # also matches content types that merely mention json
+  plugin :json_parser, content_type_regexp: %r{\Aapplication/json\b}i
+end

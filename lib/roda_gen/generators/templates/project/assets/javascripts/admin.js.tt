@@ -1,0 +1,84 @@
+// Every row is a POST <form> carrying the page's data-csrf token, no inline handlers so CSP stays clean
+(function () {
+  function hidden(name, value) {
+    var input = document.createElement('input');
+    input.type = 'hidden';
+    input.name = name;
+    input.value = String(value);
+    return input;
+  }
+
+  function renderRows(list, action, csrf, rows) {
+    list.textContent = '';
+    if (!rows.length) {
+      var empty = document.createElement('li');
+      empty.className = 'opacity-60 px-2 py-1';
+      empty.textContent = list.getAttribute('data-empty') || '';
+      list.appendChild(empty);
+      return;
+    }
+    rows.forEach(function (row) {
+      var form = document.createElement('form');
+      form.method = 'post';
+      form.action = action;
+      form.appendChild(hidden('_csrf', csrf));
+      form.appendChild(hidden('account_id', row.id));
+      var button = document.createElement('button');
+      button.type = 'submit';
+      button.className = 'btn btn-ghost btn-sm btn-block justify-start font-normal';
+      button.textContent = row.name ? row.email + ' — ' + row.name : row.email;
+      form.appendChild(button);
+      var item = document.createElement('li');
+      item.appendChild(form);
+      list.appendChild(item);
+    });
+  }
+
+  function fetchRows(url, done) {
+    fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+      .then(function (resp) { return resp.ok ? resp.json() : []; })
+      .then(done)
+      .catch(function () { done([]); });
+  }
+
+  function init() {
+    var search = document.getElementById('admin-impersonate-search');
+    var results = document.getElementById('admin-impersonate-results');
+    if (search && results) {
+      var csrf = search.getAttribute('data-csrf');
+      var timer;
+      search.addEventListener('input', function () {
+        clearTimeout(timer);
+        var query = search.value.trim();
+        timer = setTimeout(function () {
+          if (!query) { results.textContent = ''; return; }
+          fetchRows('/admin/accounts/search?q=' + encodeURIComponent(query), function (rows) {
+            renderRows(results, '/admin/impersonate', csrf, rows);
+          });
+        }, 200);
+      });
+    }
+
+    document.addEventListener('click', function (event) {
+      var opener = event.target.closest && event.target.closest('[data-admin-open]');
+      if (!opener) return;
+      var key = opener.getAttribute('data-admin-open');
+      var dialog = document.getElementById('admin-' + key + '-dialog');
+      if (!dialog || typeof dialog.showModal !== 'function') return;
+      event.preventDefault();
+      if (key === 'locked') {
+        var lockedList = document.getElementById('admin-locked-results');
+        fetchRows('/admin/accounts/locked', function (rows) {
+          renderRows(lockedList, '/admin/accounts/unlock', lockedList.getAttribute('data-csrf'), rows);
+        });
+      }
+      dialog.showModal();
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();

@@ -1,0 +1,22 @@
+# frozen_string_literal: true
+
+# Run daily by <%= @app.snake %>-shrine-cleanup.timer, also from bin/shrine_clean_cache
+module Daemons
+  module ShrineCacheCleaner
+    SETTING_NAME = 'file_cache_retention'
+
+    def self.cleanup!(
+      retention_seconds: Settings.for_system(SETTING_NAME).to_i,
+      logger:            <%= @app.camel %>.logger
+    )
+      cutoff  = Time.now - retention_seconds
+      deleted = 0
+      Shrine.storages[:cache].clear! do |path|
+        path.mtime < cutoff && (deleted += 1)
+      end
+      logger.info(
+        "[shrine_cache_cleaner] removed #{deleted} cache file(s) older than #{retention_seconds}s"
+      )
+    end
+  end
+end

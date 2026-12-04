@@ -1,0 +1,96 @@
+# frozen_string_literal: true
+
+# Run by rake deploy:check and the puma unit's ExecStartPre
+module Deploy
+  module Check
+    LEGAL_PLACEHOLDER    = /\A\[.+\]\z/
+    SMTP_REQUIRED_FIELDS = %i[address user_name password].freeze
+
+    module_function
+
+    # Legal pages and footer read site.*, so a leftover "[ORG NR]" ships visibly broken
+    def settings_placeholders!
+      offenders = []
+      %i[company address contact regulator].each do |group|
+        section = <%= @app.camel %>Config.site.public_send(group)
+        next unless section
+
+        walk_placeholders(section.to_h, [group.to_s], offenders)
+      end
+      return if offenders.empty?
+
+      raise "unfilled placeholders in config/settings.yml: #{offenders.join(', ')}"
+    end
+
+    def walk_placeholders(node, path, offenders)
+      node.each do |k, v|
+        if v.is_a?(Hash)
+          walk_placeholders(v, path + [k.to_s], offenders)
+        elsif v.is_a?(String) && v.match?(LEGAL_PLACEHOLDER)
+          offenders << "site.#{(path + [k.to_s]).join('.')}=#{v}"
+        end
+      end
+    end
+
+    def database_url!(url)
+      raise 'url is blank' if url.blank?
+
+      Database.connect(url).tap { |db| db.fetch('SELECT 1').get }.disconnect
+    end
+
+    def redis!
+      pong = REDIS.with(&:ping)
+      raise "expected PONG, got #{pong.inspect}" unless pong == 'PONG'
+    end
+
+    # Dev's empty creds fall through to tmp/mail/*.eml capture, in prod that
+    # silently drops outbound mail
+    def mail_smtp!
+      missing = <%= @app.camel %>Config.mail.accounts.to_h.flat_map { |name, account| missing_smtp_fields(name, account) }
+      raise "blank SMTP credentials: #{missing.join(', ')}" unless missing.empty?
+    end
+
+    def missing_smtp_fields(name, account)
+      smtp = account[:smtp] || account['smtp'] || {}
+      SMTP_REQUIRED_FIELDS.each_with_object([]) do |key, missing|
+        value = smtp[key] || smtp[key.to_s]
+        missing << "mail.accounts.#{name}.smtp.#{key}" if value.to_s.strip.empty?
+      end
+    end
+
+    # Without the current partition writes fall to audit_log_default and bypass its
+    # grants, without the next one a rollover-timer hiccup blocks the period's first INSERT
+    def audit_partitions!
+      today = Date.today
+      current, = AuditLog.partition_for(today, 0, AuditLog::PARTITION_CADENCE)
+      nextp,   = AuditLog.partition_for(today, 1, AuditLog::PARTITION_CADENCE)
+      missing = [current, nextp].reject { |n| audit_partition_exists?(n) }
+      return if missing.empty?
+
+      raise "missing partitions: #{missing.join(', ')} (run `rake audit:add_next[2]`)"
+    end
+
+    def audit_partition_exists?(name)
+      DB.fetch(<<~SQL, name).any?
+        SELECT 1
+        FROM pg_inherits i
+        JOIN pg_class child ON child.oid = i.inhrelid
+        JOIN pg_namespace child_ns ON child_ns.oid = child.relnamespace
+        JOIN pg_class parent ON parent.oid = i.inhparent
+        JOIN pg_namespace parent_ns ON parent_ns.oid = parent.relnamespace
+        WHERE child.relname = ?
+          AND child_ns.nspname = 'audit_log'
+          AND parent.relname = 'audit_log'
+          AND parent_ns.nspname = 'audit_log'
+      SQL
+    end
+
+    # Roda :assets fingerprints on boot but does not compile, a missing file leaves
+    # the layout linking to a 404
+    def assets_tailwind!
+      pattern = File.expand_path('../assets/stylesheets/.compiled/*.css', __dir__)
+      compiled = Dir[pattern].select { File.size(it).positive? }
+      raise 'no compiled Tailwind output (run `rake tailwind:build`)' if compiled.empty?
+    end
+  end
+end

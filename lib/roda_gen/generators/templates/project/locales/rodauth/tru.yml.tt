@@ -1,0 +1,274 @@
+# Turoyo for rodauth-i18n, same best-effort caveat as locales/tru.yml.
+# Latin loanwords for protocol terms (TOTP, JWT, SMS, WebAuthn, JSON, HTTP)
+tru:
+  rodauth:
+    account_expiration_error_flash: ܠܐ ܡܨܝܬ ܠܡܥܠܘ ܒܚܘܫܒܢܐ ܗܢܐ ܡܛܠ ܕܥܒܪ ܙܒܢܗ
+    active_sessions_error_flash: ܡܙܡܢܘܬܐ ܗܕܐ ܐܬܦܩܕܬ
+    add_recovery_codes_button: ܐܘܣܦ ܪ̈ܡܙܐ ܕܚܕܬܘܬܐ
+    add_recovery_codes_error_flash: ܠܐ ܐܬܡܨܝܬ ܠܡܘܣܦܘ ܪ̈ܡܙܐ ܕܚܕܬܘܬܐ
+    add_recovery_codes_heading: "<h2>ܐܘܣܦ ܪ̈ܡܙܐ ܐܚܪ̈ܢܐ ܕܚܕܬܘܬܐ</h2>"
+    add_recovery_codes_page_title: ܪ̈ܡܙܐ ܕܚܕܬܘܬܐ
+    already_an_account_with_this_login_message: ܚܘܫܒܢܐ ܒܫܡܐ ܗܢܐ ܕܥܠܘܠ ܡܢ ܟܒܪ ܐܝܬ
+    attempt_to_create_unverified_account_error_flash: ܚܘܫܒܢܐ ܕܒܥܝܬ ܠܡܒܪܐ ܥܕܟܝܠ ܒܫܘܪܪܐ ܗܘ
+    attempt_to_login_to_unverified_account_error_flash: ܚܘܫܒܢܐ ܕܒܥܝܬ ܠܡܥܠܘ ܒܗ ܥܕܟܝܠ ܒܫܘܪܪܐ ܗܘ
+    change_login_button: ܫܚܠܦ ܐܓܪܬܐ ܐܠܩܛܪܘܢܝܬܐ
+    change_login_error_flash: ܦܠܛܐ ܒܫܘܚܠܦܐ ܕܐܓܪܬܐ ܐܠܩܛܪܘܢܝܬܐ
+    change_login_needs_verification_notice_flash: ܐܓܪܬܐ ܐܠܩܛܪܘܢܝܬܐ ܐܫܬܕܪܬ ܒܚܕ ܪܒܛܐ ܠܫܘܪܪ ܫܘܚܠܦܐ
+    change_login_notice_flash: ܐܓܪܬܟ ܐܠܩܛܪܘܢܝܬܐ ܐܫܬܚܠܦܬ
+    change_login_page_title: ܫܚܠܦ ܐܓܪܬܐ ܐܠܩܛܪܘܢܝܬܐ
+    change_password_button: ܫܚܠܦ ܡܠܬܐ ܕܛܘܫܝܬܐ
+    change_password_error_flash: ܦܠܛܐ ܒܫܘܚܠܦܐ ܕܡܠܬܐ ܕܛܘܫܝܬܐ
+    change_password_notice_flash: ܡܠܬܟ ܕܛܘܫܝܬܐ ܐܫܬܚܠܦܬ
+    change_password_page_title: ܫܚܠܦ ܡܠܬܐ ܕܛܘܫܝܬܐ
+    close_account_button: ܐܚܘܕ ܚܘܫܒܢܐ
+    close_account_error_flash: ܦܠܛܐ ܒܐܚܕ ܚܘܫܒܢܐ
+    close_account_notice_flash: ܚܘܫܒܢܟ ܐܬܐܚܕ
+    close_account_page_title: ܐܚܘܕ ܚܘܫܒܢܐ
+    confirm_password_button: ܫܪܪ ܡܠܬܐ ܕܛܘܫܝܬܐ
+    confirm_password_error_flash: ܦܠܛܐ ܒܫܘܪܪ ܡܠܬܐ ܕܛܘܫܝܬܐ
+    confirm_password_link_text: ܥܘܠ ܡܠܬܐ ܕܛܘܫܝܬܐ
+    confirm_password_notice_flash: ܡܠܬܟ ܕܛܘܫܝܬܐ ܐܫܬܪܪܬ
+    confirm_password_page_title: ܫܪܪ ܡܠܬܐ ܕܛܘܫܝܬܐ
+    contains_null_byte_message: ܡܚܒܫ ܒܝܬ ܣܪܝܩܐ
+    create_account_button: ܒܪܐ ܚܘܫܒܢܐ
+    create_account_error_flash: ܦܠܛܐ ܒܒܪܝܬܐ ܕܚܘܫܒܢܐ
+    create_account_link_text: ܒܪܐ ܚܘܫܒܢܐ ܚܕܬܐ
+    create_account_notice_flash: ܚܘܫܒܢܟ ܐܬܒܪܝ
+    create_account_page_title: ܒܪܐ ܚܘܫܒܢܐ
+    email_auth_email_recently_sent_error_flash: ܐܓܪܬܐ ܐܠܩܛܪܘܢܝܬܐ ܐܫܬܕܪܬ ܡܢ ܩܕܡ ܙܒܢܐ ܙܥܘܪܐ ܒܚܕ ܪܒܛܐ ܠܡܥܠܘ
+    email_auth_email_sent_notice_flash: ܐܓܪܬܐ ܐܠܩܛܪܘܢܝܬܐ ܐܫܬܕܪܬ ܒܚܕ ܪܒܛܐ ܠܡܥܠܘ ܒܚܘܫܒܢܟ
+    email_auth_email_subject: ܪܒܛܐ ܕܥܠܘܠܐ
+    email_auth_error_flash: ܦܠܛܐ ܒܥܠܘܠܐ
+    email_auth_page_title: ܥܠܘܠ
+    email_auth_request_button: ܫܕܪ ܪܒܛܐ ܕܥܠܘܠܐ ܒܐܓܪܬܐ ܐܠܩܛܪܘܢܝܬܐ
+    email_auth_request_error_flash: ܦܠܛܐ ܒܛܠܒܬܐ ܕܪܒܛܐ ܠܫܘܪܪܐ
+    email_subject_prefix: ''
+    expired_jwt_access_token_message: JWT-token ܕܡܥܠܢܘܬܐ ܕܥܒܪ ܙܒܢܗ
+    global_logout_label: ܦܘܩ ܡܢ ܟܠܗܝܢ ܡܙܡܢ̈ܘܬܐ ܚܝܬܐ؟
+    input_field_label_suffix: ''
+    invalid_jwt_format_error_message: ܛܘܦܣܐ ܕ JWT ܠܐ ܫܪܝܪ ܐܘ ܛܘܥܝܐ ܒ Authorization header
+    invalid_password_message: ܡܠܬܐ ܕܛܘܫܝܬܐ ܠܐ ܫܪܝܪܐ
+    invalid_recovery_code_error_flash: ܦܠܛܐ ܒܫܘܪܪܐ ܒܪܡܙܐ ܕܚܕܬܘܬܐ
+    invalid_recovery_code_message: ܪܡܙܐ ܕܚܕܬܘܬܐ ܠܐ ܫܪܝܪ
+    json_non_post_error_message: ܫܘܡܫܐ ܕܡܬܘܕܐ ܠܘ POST ܒ JSON API
+    json_not_accepted_error_message: Accept header ܠܐ ܡܬܩܒܠ. ܠܙܡ ܠܡܩܒܠܘ "application/json" ܐܘ ܚܕ ܕܫܘܝܐ ܠܗ
+    jwt_refresh_invalid_token_message: JWT refresh token ܠܐ ܫܪܝܪ
+    jwt_refresh_without_access_token_message: JWT access token ܠܘ ܡܘܠܘܐ ܒܚܕܬܘܬܐ
+    login_button: ܥܠܘܠ
+    login_confirm_label: ܫܪܪ %{login_label}
+    login_does_not_meet_requirements_message: ܥܠܘܠܐ ܠܐ ܫܪܝܪܐ، ܠܐ ܡܫܡܠܐ ܠܬܒܥ̈ܐ
+    login_error_flash: ܦܠܛܐ ܒܥܠܘܠܐ
+    login_form_footer_links_heading: <h2 class="rodauth-login-form-footer-links-heading">ܚܕ̈ܫܢܐ ܐܚܪ̈ܢܐ</h2>
+    login_label: ܐܓܪܬܐ ܐܠܩܛܪܘܢܝܬܐ
+    login_lockout_error_flash: ܚܘܫܒܢܐ ܗܢܐ ܦܐܫ ܡܚܕܐ ܐܚܝܕ ܘܠܐ ܡܨܝܐ ܠܡܥܠܘ ܒܗ
+    login_not_valid_email_message: ܠܐ ܐܓܪܬܐ ܐܠܩܛܪܘܢܝܬܐ ܫܪܝܪܬܐ
+    login_notice_flash: ܥܠܠܘܬ
+    login_page_title: ܥܠܘܠ
+    login_too_long_message: ܪܒܝܬܐ %{login_maximum_length} ܐܬܘ̈ܬܐ
+    login_too_many_bytes_message: ܪܒܝܬܐ %{login_maximum_bytes} ܒܝܬ̈ܐ
+    login_too_short_message: ܙܥܘܪܬܐ %{login_minimum_length} ܐܬܘ̈ܬܐ
+    logins_do_not_match_message: ܥܠܘܠ̈ܐ ܠܐ ܫܘܝܢ
+    logout_button: ܦܘܩ
+    logout_notice_flash: ܦܩܕܬ
+    logout_page_title: ܦܘܩ
+    multi_phase_login_page_title: ܥܠܘܠ
+    need_password_notice_flash: ܥܠܘܠܐ ܐܬܝܕܥ، ܥܘܠ ܡܠܬܐ ܕܛܘܫܝܬܐ
+    new_password_label: ܡܠܬܐ ܚܕܬܐ ܕܛܘܫܝܬܐ
+    no_current_sms_code_error_flash: ܠܝܬ ܪܡܙܐ ܕ SMS ܡܚܕܐ ܠܚܘܫܒܢܐ ܗܢܐ
+    no_matching_email_auth_key_error_flash: 'ܦܠܛܐ ܒܥܠܘܠܐ: ܩܠܝܕܐ ܕܫܘܪܪܐ ܕܐܓܪܬܐ ܠܐ ܫܪܝܪ'
+    no_matching_login_message: ܠܝܬ ܥܠܘܠܐ ܡܫܘܝܐ
+    no_matching_reset_password_key_error_flash: 'ܦܠܛܐ ܒܚܕܬܘܬܐ ܕܡܠܬܐ ܕܛܘܫܝܬܐ: ܩܠܝܕܐ ܠܐ ܫܪܝܪ ܐܘ ܕܥܒܪ ܙܒܢܗ'
+    no_matching_unlock_account_key_error_flash: 'ܦܠܛܐ ܒܫܪܝܬܐ ܕܚܘܫܒܢܐ: ܩܠܝܕܐ ܠܐ ܫܪܝܪ ܐܘ ܕܥܒܪ ܙܒܢܗ'
+    no_matching_verify_account_key_error_flash: 'ܦܠܛܐ ܒܫܘܪܪܐ ܕܚܘܫܒܢܐ: ܩܠܝܕܐ ܕܫܘܪܪܐ ܠܐ ܫܪܝܪ'
+    no_matching_verify_login_change_key_error_flash: 'ܦܠܛܐ ܒܫܘܪܪܐ ܕܫܘܚܠܦܐ ܕܥܠܘܠܐ: ܩܠܝܕܐ ܠܐ ܫܪܝܪ'
+    non_json_request_error_message: ܛܠܒ̈ܐ ܒܛܘܦܣܐ ܕ JSON ܒܠܚܘܕ ܡܬܩܒܠܝܢ
+    otp_already_setup_error_flash: ܫܘܪܪܐ ܕ TOTP ܡܢ ܟܒܪ ܡܫܝܚܝܐ ܠܟ
+    otp_auth_button: ܫܘܪܪ ܒ TOTP
+    otp_auth_error_flash: ܦܠܛܐ ܒܥܠܘܠܐ ܒܫܘܪܪܐ ܕ TOTP
+    otp_auth_form_footer: ''
+    otp_auth_label: ܪܡܙܐ ܕܫܘܪܪܐ
+    otp_auth_link_text: ܫܘܪܪ ܒ TOTP
+    otp_auth_page_title: ܥܘܠ ܪܡܙܐ ܕܫܘܪܪܐ
+    otp_disable_button: ܒܛܠ ܫܘܪܪܐ ܕ TOTP
+    otp_disable_error_flash: ܦܠܛܐ ܒܒܛܠܢܐ ܕܫܘܪܪܐ ܕ TOTP
+    otp_disable_link_text: ܒܛܠ ܫܘܪܪܐ ܕ TOTP
+    otp_disable_notice_flash: ܫܘܪܪܐ ܕ TOTP ܐܬܒܛܠ
+    otp_disable_page_title: ܒܛܠ ܫܘܪܪܐ ܕ TOTP
+    otp_disabled_email_subject: ܫܘܪܪܐ ܕ TOTP ܐܬܒܛܠ
+    otp_invalid_auth_code_message: ܪܡܙܐ ܕܫܘܪܪܐ ܠܐ ܫܪܝܪ
+    otp_invalid_secret_message: ܛܘܫܝܐ ܠܐ ܫܪܝܪ
+    otp_locked_out_email_subject: ܫܘܪܪܐ ܕ TOTP ܐܬܐܚܕ
+    otp_lockout_error_flash: ܪܡܙܐ ܕ TOTP ܐܬܐܚܕ ܡܛܠ ܦܠܛ̈ܐ ܕܣܓܝܐܘܬܐ
+    otp_provisioning_uri_label: ܫܒܝܠܐ ܕܡܫܝܚܘܬܐ
+    otp_secret_label: ܛܘܫܝܐ
+    otp_setup_button: ܡܫܝܚ ܫܘܪܪܐ ܕ TOTP
+    otp_setup_email_subject: ܫܘܪܪܐ ܕ TOTP ܡܫܝܚܐ
+    otp_setup_error_flash: ܦܠܛܐ ܒܡܫܝܚܘܬܐ ܕ TOTP
+    otp_setup_link_text: ܡܫܝܚ ܫܘܪܪܐ ܕ TOTP
+    otp_setup_notice_flash: ܫܘܪܪܐ ܕ TOTP ܡܫܝܚ ܗܫܐ
+    otp_setup_page_title: ܡܫܝܚ ܫܘܪܪܐ ܕ TOTP
+    otp_unlock_auth_deadline_passed_error_flash: ܥܒܪ ܙܒܢܐ ܠܫܪܝܬܐ ܕܫܘܪܪܐ ܕ TOTP
+    otp_unlock_auth_failure_error_flash: ܫܘܪܪܐ ܕ TOTP ܠܐ ܫܪܝܪ
+    otp_unlock_auth_not_yet_available_error_flash: ܡܣܘܬܐ ܕܫܪܝܬܐ ܠܐ ܡܫܟܚܐ ܥܕܟܝܠ
+    otp_unlock_auth_success_notice_flash: ܫܘܪܪܐ ܕ TOTP ܐܙܠ، ܠܙܡ ܣܓܝܐܘܬܐ ܕܫܘܪܪ̈ܐ ܡܘܦܩ̈ܐ ܠܫܪܝܘܬܐ
+    otp_unlock_button: ܫܘܪܪ ܒ TOTP ܠܫܪܝܬܐ
+    otp_unlock_consecutive_successes_label: ܫܘܪܪ̈ܐ ܡܘܦܩ̈ܐ ܒܚܕ ܣܕܪܐ
+    otp_unlock_failed_email_subject: ܫܪܝܬܐ ܕܫܘܪܪܐ ܕ TOTP ܠܐ ܐܫܬܡܠܝܬ
+    otp_unlock_form_footer: ''
+    otp_unlock_next_auth_attempt_label: ܡܣܘܬܐ ܒܬܪܝܬܐ ܕܫܘܪܪܐ ܒܬܪ
+    otp_unlock_next_auth_attempt_refresh_label: ܦܐܬܐ ܠܐܠܐܝܬ ܚܕܬܐ ܟܕ ܫܘܪܪܐ ܡܨܝܐ.
+    otp_unlock_next_auth_deadline_label: ܙܒܢܐ ܕܒܬܪܝܬܐ ܕܫܘܪܪܐ
+    otp_unlock_not_available_page_title: ܠܙܡ ܠܡܩܘܘܐ ܠܫܪܝܬܐ ܕܫܘܪܪܐ ܕ TOTP
+    otp_unlock_not_locked_out_error_flash: ܫܘܪܪܐ ܕ TOTP ܠܘ ܐܚܝܕ ܡܚܕܐ
+    otp_unlock_page_title: ܫܪܝ ܫܘܪܪܐ ܕ TOTP
+    otp_unlock_required_consecutive_successes_label: ܫܘܪܪ̈ܐ ܡܘܦܩ̈ܐ ܒܣܕܪܐ ܕܠܙܝܡ ܠܫܪܝܘܬܐ
+    otp_unlocked_email_subject: ܫܘܪܪܐ ܕ TOTP ܐܫܬܪܝ
+    otp_unlocked_notice_flash: ܫܘܪܪܐ ܕ TOTP ܐܫܬܪܝ
+    password_authentication_required_error_flash: ܠܙܡ ܠܡܫܪܪܘ ܡܠܬܟ ܕܛܘܫܝܬܐ ܡܢ ܩܕܡ
+    password_changed_email_subject: ܡܠܬܐ ܕܛܘܫܝܬܐ ܐܫܬܚܠܦܬ
+    password_confirm_label: ܫܪܪ %{password_label}
+    password_does_not_meet_requirements_message: ܡܠܬܐ ܕܛܘܫܝܬܐ ܠܐ ܫܪܝܪܐ، ܠܐ ܡܫܡܠܐ ܠܬܒܥ̈ܐ
+    password_expiration_error_flash: ܡܠܬܟ ܕܛܘܫܝܬܐ ܥܒܪ ܙܒܢܗ ܘܠܙܡ ܠܫܘܚܠܦܐ
+    password_in_dictionary_message: ܡܠܬܐ ܒܠܟܣܝܩܘܢ
+    password_invalid_pattern_message: ܡܚܒܫ ܣܕܪܐ ܕܐܬܘ̈ܬܐ ܡܫܡܗ
+    password_is_one_of_the_most_common_message: ܡܢ ܡܠ̈ܐ ܕܛܘܫܝܬܐ ܡܫܡ̈ܗܬܐ
+    password_label: ܡܠܬܐ ܕܛܘܫܝܬܐ
+    password_not_changeable_yet_error_flash: ܡܠܬܟ ܕܛܘܫܝܬܐ ܠܐ ܡܨܝܐ ܠܫܘܚܠܦܐ ܥܕܟܝܠ
+    password_not_enough_character_groups_message: ܠܐ ܡܚܒܫ ܐܬܘ̈ܬܐ ܪ̈ܒܬܐ، ܙܥܘܪ̈ܬܐ ܘܡܢܝܢ̈ܐ
+    password_same_as_previous_password_message: ܫܘܝܐ ܠܡܠܬܐ ܕܛܘܫܝܬܐ ܩܕܡܝܬܐ
+    password_too_many_repeating_characters_message: ܡܚܒܫ ܣܓܝܐܘܬܐ ܕܐܬܘ̈ܬܐ ܫܘܝ̈ܬܐ ܒܣܕܪܐ
+    password_too_long_message: ܪܒܝܬܐ %{password_maximum_length} ܐܬܘ̈ܬܐ
+    password_too_many_bytes_message: ܪܒܝܬܐ %{password_maximum_bytes} ܒܝܬ̈ܐ
+    password_too_short_message: ܙܥܘܪܬܐ %{password_minimum_length} ܐܬܘ̈ܬܐ
+    passwords_do_not_match_message: ܡܠ̈ܐ ܕܛܘܫܝܬܐ ܠܐ ܫܘܝ̈ܢ
+    recovery_auth_button: ܫܘܪܪ ܒܪܡܙܐ ܕܚܕܬܘܬܐ
+    recovery_auth_link_text: ܫܘܪܪ ܒܪܡܙܐ ܕܚܕܬܘܬܐ
+    recovery_auth_page_title: ܥܘܠ ܪܡܙܐ ܕܚܕܬܘܬܐ
+    recovery_codes_added_notice_flash: ܪ̈ܡܙܐ ܐܚܪ̈ܢܐ ܕܚܕܬܘܬܐ ܐܬܘܣܦܘ
+    recovery_codes_label: ܪܡܙܐ ܕܚܕܬܘܬܐ
+    recovery_codes_link_text: ܚܙܝ ܪ̈ܡܙܐ ܕܚܕܬܘܬܐ
+    recovery_codes_page_title: ܚܙܝ ܪ̈ܡܙܐ ܕܚܕܬܘܬܐ
+    remember_button: ܫܚܠܦ ܕܘܟܪܢܐ
+    remember_disable_label: ܒܛܠ ܕܘܟܪܢܐ
+    remember_error_flash: ܦܠܛܐ ܒܚܕܬܘܬܐ ܕܕܘܟܪܢܐ
+    remember_forget_label: ܛܥܝܢܝ
+    remember_notice_flash: ܕܘܟܪܢܟ ܐܬܚܕܬ
+    remember_page_title: ܫܚܠܦ ܕܘܟܪܢܐ
+    remember_remember_label: ܕܘܟܪܢܝ
+    require_login_error_flash: ܥܠܘܠ ܕܠܫܘܡܠܝܐ
+    resend_verify_account_page_title: ܫܕܪ ܐܓܪܬܐ ܕܫܘܪܪܐ ܬܘܒ
+    reset_password_button: ܚܕܬ ܡܠܬܐ ܕܛܘܫܝܬܐ
+    reset_password_email_recently_sent_error_flash: ܐܓܪܬܐ ܐܫܬܕܪܬ ܡܢ ܩܕܡ ܙܒܢܐ ܙܥܘܪܐ ܒܚܕ ܪܒܛܐ ܠܚܕܬܘܬܐ ܕܡܠܬܐ ܕܛܘܫܝܬܐ
+    reset_password_email_sent_notice_flash: ܐܓܪܬܐ ܐܫܬܕܪܬ ܒܚܕ ܪܒܛܐ ܠܚܕܬܘܬܐ ܕܡܠܬܐ ܕܛܘܫܝܬܐ ܕܚܘܫܒܢܟ
+    reset_password_email_subject: ܚܕܬ ܫܘܕܥܟ
+    reset_password_error_flash: ܦܠܛܐ ܒܚܕܬܘܬܐ ܕܡܠܬܐ ܕܛܘܫܝܬܐ
+    reset_password_explanatory_text: "<p>ܐܢ ܛܥܝܬ ܡܠܬܟ ܕܛܘܫܝܬܐ، ܡܨܝܬ ܠܡܛܠܒܘ ܚܕܬܘܬܐ:</p>"
+    reset_password_notice_flash: ܡܠܬܟ ܕܛܘܫܝܬܐ ܐܬܚܕܬܬ
+    reset_password_notify_email_subject: ܚܕܬܘܬܐ ܕܡܠܬܐ ܕܛܘܫܝܬܐ ܐܫܬܡܠܝܬ
+    reset_password_page_title: ܚܕܬ ܡܠܬܐ ܕܛܘܫܝܬܐ
+    reset_password_request_button: ܛܠܘܒ ܚܕܬܘܬܐ ܕܡܠܬܐ ܕܛܘܫܝܬܐ
+    reset_password_request_error_flash: ܦܠܛܐ ܒܛܠܒܬܐ ܕܚܕܬܘܬܐ ܕܡܠܬܐ ܕܛܘܫܝܬܐ
+    reset_password_request_link_text: ܛܥܝܬ ܡܠܬܐ ܕܛܘܫܝܬܐ؟
+    reset_password_request_page_title: ܛܠܘܒ ܚܕܬܘܬܐ ܕܡܠܬܐ ܕܛܘܫܝܬܐ
+    same_as_current_login_message: ܫܘܝܐ ܠܥܠܘܠܐ ܡܚܕܐ
+    same_as_existing_password_message: ܡܠܬܐ ܕܛܘܫܝܬܐ ܠܐ ܫܪܝܪܐ، ܫܘܝܐ ܠܡܚܕܐ
+    session_expiration_error_flash: ܡܙܡܢܘܬܐ ܗܕܐ ܥܒܪ ܙܒܢܗ̇، ܥܠܘܠ ܬܘܒ
+    single_session_error_flash: ܡܙܡܢܘܬܐ ܗܕܐ ܐܬܦܩܕܬ ܡܛܠ ܕܐܚܪܬܐ ܗܘܬ ܚܝܬܐ
+    sms_already_setup_error_flash: ܫܘܪܪܐ ܒ SMS ܡܢ ܟܒܪ ܡܫܝܚܐ
+    sms_auth_button: ܫܘܪܪ ܒܪܡܙܐ ܕ SMS
+    sms_auth_link_text: ܫܘܪܪ ܒܪܡܙܐ ܕ SMS
+    sms_auth_page_title: ܫܘܪܪ ܒܪܡܙܐ ܕ SMS
+    sms_code_label: ܪܡܙܐ ܕ SMS
+    sms_confirm_button: ܫܪܪ ܡܢܝܢܐ ܕ SMS ܕܚܠܘܦܐ
+    sms_confirm_notice_flash: ܫܘܪܪܐ ܒ SMS ܡܫܝܚܐ
+    sms_confirm_page_title: ܫܪܪ ܡܢܝܢܐ ܕ SMS ܕܚܠܘܦܐ
+    sms_disable_button: ܒܛܠ ܫܘܪܪܐ ܕܚܠܘܦܐ ܒ SMS
+    sms_disable_error_flash: ܦܠܛܐ ܒܒܛܠܢܐ ܕܫܘܪܪܐ ܕ SMS
+    sms_disable_link_text: ܒܛܠ ܫܘܪܪܐ ܕ SMS
+    sms_disable_notice_flash: ܫܘܪܪܐ ܕ SMS ܐܬܒܛܠ
+    sms_disable_page_title: ܒܛܠ ܫܘܪܪܐ ܕܚܠܘܦܐ ܒ SMS
+    sms_invalid_code_error_flash: ܦܠܛܐ ܒܫܘܪܪܐ ܒܪܡܙܐ ܕ SMS
+    sms_invalid_code_message: ܪܡܙܐ ܕ SMS ܠܐ ܫܪܝܪ
+    sms_invalid_confirmation_code_error_flash: ܪܡܙܐ ܕܫܘܪܪܐ ܕ SMS ܠܐ ܫܪܝܪ ܐܘ ܕܥܒܪ ܙܒܢܗ، ܠܙܡ ܠܡܫܝܚܘ ܫܘܪܪܐ ܕ SMS ܬܘܒ
+    sms_invalid_phone_message: ܡܢܝܢܐ ܕ ܛܠܦܘܢ ܕ SMS ܠܐ ܫܪܝܪ
+    sms_lockout_error_flash: ܫܘܪܪܐ ܕ SMS ܐܬܐܚܕ
+    sms_needs_confirmation_error_flash: ܫܘܪܪܐ ܕ SMS ܠܙܡ ܫܘܪܪܐ
+    sms_not_setup_error_flash: ܫܘܪܪܐ ܕ SMS ܠܐ ܡܫܝܚܐ ܥܕܟܝܠ
+    sms_phone_label: ܡܢܝܢܐ ܕܛܠܦܘܢ
+    sms_request_button: ܫܕܪ ܪܡܙܐ ܕ SMS
+    sms_request_notice_flash: ܪܡܙܐ ܕܫܘܪܪܐ ܕ SMS ܐܫܬܕܪ
+    sms_request_page_title: ܫܕܪ ܪܡܙܐ ܕ SMS
+    sms_setup_button: ܡܫܝܚ ܡܢܝܢܐ ܕ SMS ܕܚܠܘܦܐ
+    sms_setup_error_flash: ܦܠܛܐ ܒܡܫܝܚܘܬܐ ܕ SMS
+    sms_setup_link_text: ܡܫܝܚ ܫܘܪܪܐ ܕܚܠܘܦܐ ܒ SMS
+    sms_setup_page_title: ܡܫܝܚ ܡܢܝܢܐ ܕ SMS ܕܚܠܘܦܐ
+    strftime_format: "%F %T"
+    two_factor_already_authenticated_error_flash: ܫܘܪܪܬ ܡܢ ܟܒܪ ܒܣܓ̈ܝܐܬ ܥܠܠܬܐ
+    two_factor_auth_notice_flash: ܫܘܪܪܬ ܒܣܓ̈ܝܐܬ ܥܠܠܬܐ
+    two_factor_auth_page_title: ܫܘܪܪ ܒܥܠܬܐ ܐܚܪܬܐ
+    two_factor_disable_button: ܥܕܝ ܟܠܗܘܢ ܛܘܦܣ̈ܐ ܕܣܓ̈ܝܐܬ ܥܠܠܬܐ
+    two_factor_disable_error_flash: ܠܐ ܐܬܡܨܝܬ ܠܡܥܕܝ ܛܘܦܣ̈ܐ
+    two_factor_disable_link_text: ܥܕܝ ܟܠܗܘܢ ܛܘܦܣ̈ܐ ܕܣܓ̈ܝܐܬ ܥܠܠܬܐ
+    two_factor_disable_notice_flash: ܟܠܗܘܢ ܛܘܦܣ̈ܐ ܐܬܒܛܠܘ
+    two_factor_disable_page_title: ܥܕܝ ܟܠܗܘܢ ܛܘܦܣ̈ܐ ܕܣܓ̈ܝܐܬ ܥܠܠܬܐ
+    two_factor_manage_page_title: ܕܒܪ ܣܓ̈ܝܐܬ ܥܠܠܬܐ
+    two_factor_need_authentication_error_flash: ܠܙܡ ܠܫܘܪܪܘ ܒܥܠܬܐ ܐܚܪܬܐ ܡܢ ܩܕܡ
+    two_factor_not_setup_error_flash: ܚܘܫܒܢܐ ܗܢܐ ܠܘ ܡܫܝܚܐ ܠܣܓ̈ܝܐܬ ܥܠܠܬܐ
+    two_factor_remove_heading: "<h2>ܥܕܝ ܣܓ̈ܝܐܬ ܥܠܠܬܐ</h2>"
+    two_factor_setup_heading: "<h2>ܡܫܝܚ ܣܓ̈ܝܐܬ ܥܠܠܬܐ</h2>"
+    unlock_account_button: ܫܪܝ ܚܘܫܒܢܐ
+    unlock_account_email_recently_sent_error_flash: ܐܓܪܬܐ ܐܫܬܕܪܬ ܡܢ ܩܕܡ ܙܒܢܐ ܙܥܘܪܐ ܒܚܕ ܪܒܛܐ ܠܫܪܝܬܐ ܕܚܘܫܒܢܐ
+    unlock_account_email_subject: ܫܪܝ ܚܘܫܒܢܐ
+    unlock_account_error_flash: ܦܠܛܐ ܒܫܪܝܬܐ ܕܚܘܫܒܢܐ
+    unlock_account_explanatory_text: "<p>ܚܘܫܒܢܐ ܗܢܐ ܦܐܫ ܐܚܝܕ ܡܚܕܐ. ܡܨܝܬ ܠܫܪܝܬܗ:</p>"
+    unlock_account_notice_flash: ܚܘܫܒܢܟ ܐܫܬܪܝ
+    unlock_account_page_title: ܫܪܝ ܚܘܫܒܢܐ
+    unlock_account_request_button: ܛܠܘܒ ܫܪܝܬܐ ܕܚܘܫܒܢܐ
+    unlock_account_request_explanatory_text: "<p>ܚܘܫܒܢܐ ܗܢܐ ܦܐܫ ܐܚܝܕ ܡܚܕܐ. ܡܨܝܬ ܠܡܛܠܒܘ ܫܪܝܬܗ:</p>"
+    unlock_account_request_notice_flash: ܐܓܪܬܐ ܐܫܬܕܪܬ ܒܚܕ ܪܒܛܐ ܠܫܪܝܬܐ ܕܚܘܫܒܢܟ
+    unlock_account_request_page_title: ܛܠܘܒ ܫܪܝܬܐ ܕܚܘܫܒܢܐ
+    unverified_account_message: ܚܘܫܒܢܐ ܠܐ ܫܘܪܪܐ، ܫܘܪܪ ܡܢ ܩܕܡ ܕܥܠܘܠܐ
+    unverified_change_login_error_flash: ܫܘܪܪ ܚܘܫܒܢܐ ܗܢܐ ܡܢ ܩܕܡ ܫܘܚܠܦܐ ܕܥܠܘܠܐ
+    verify_account_button: ܫܘܪܪ ܚܘܫܒܢܐ
+    verify_account_email_recently_sent_error_flash: ܐܓܪܬܐ ܐܫܬܕܪܬ ܡܢ ܩܕܡ ܙܒܢܐ ܙܥܘܪܐ ܒܚܕ ܪܒܛܐ ܠܫܘܪܪܐ ܕܚܘܫܒܢܟ
+    verify_account_email_sent_notice_flash: ܐܓܪܬܐ ܐܫܬܕܪܬ ܒܚܕ ܪܒܛܐ ܠܫܘܪܪܐ ܕܚܘܫܒܢܟ
+    verify_account_email_subject: ܫܠܡܐ — ܫܪܪ ܚܫܒܢܟ
+    verify_account_error_flash: ܠܐ ܐܬܡܨܝܬ ܠܫܘܪܪܘ ܚܘܫܒܢܐ
+    verify_account_notice_flash: ܚܘܫܒܢܟ ܐܫܬܪܪ
+    verify_account_page_title: ܫܘܪܪ ܚܘܫܒܢܐ
+    verify_account_resend_button: ܫܕܪ ܐܓܪܬܐ ܕܫܘܪܪܐ ܬܘܒ
+    verify_account_resend_error_flash: ܠܐ ܐܬܡܨܝܬ ܠܡܫܕܪܘ ܐܓܪܬܐ ܕܫܘܪܪܐ ܬܘܒ
+    verify_account_resend_explanatory_text: "<p>ܐܢ ܠܝܬ ܠܟ ܐܓܪܬܐ ܠܫܘܪܪܐ، ܡܨܝܬ ܠܡܛܠܒܘ ܡܫܕܪܢܘܬܐ ܬܘܒ:</p>"
+    verify_account_resend_link_text: ܫܕܪ ܛܒ̈ܐ ܕܫܘܪܪܐ ܬܘܒ
+    verify_login_change_button: ܫܘܪܪ ܫܘܚܠܦܐ ܕܥܠܘܠܐ
+    verify_login_change_duplicate_account_error_flash: ܠܐ ܐܬܡܨܝܬ ܠܫܘܚܠܦܐ ܕܥܠܘܠܐ — ܚܘܫܒܢܐ ܒܥܠܘܠܐ ܚܕܬܐ ܡܢ ܟܒܪ ܐܝܬ
+    verify_login_change_email_subject: ܫܘܪܪ ܫܘܚܠܦܐ ܕܥܠܘܠܐ
+    verify_login_change_error_flash: ܠܐ ܐܬܡܨܝܬ ܠܫܘܪܪܘ ܫܘܚܠܦܐ ܕܥܠܘܠܐ
+    verify_login_change_notice_flash: ܫܘܚܠܦܟ ܕܥܠܘܠܐ ܐܫܬܪܪ
+    verify_login_change_page_title: ܫܘܪܪ ܫܘܚܠܦܐ ܕܥܠܘܠܐ
+    view_recovery_codes_button: ܚܙܝ ܪ̈ܡܙܐ ܕܚܕܬܘܬܐ
+    view_recovery_codes_error_flash: ܠܐ ܐܬܡܨܝܬ ܠܚܙܝܘ ܪ̈ܡܙܐ
+    webauthn_auth_button: ܫܘܪܪ ܒ WebAuthn
+    webauthn_auth_error_flash: ܦܠܛܐ ܒܫܘܪܪܐ ܕ WebAuthn
+    webauthn_auth_link_text: ܫܘܪܪ ܒ WebAuthn
+    webauthn_auth_page_title: ܫܘܪܪ ܒ WebAuthn
+    webauthn_authenticator_added_email_subject: WebAuthn ܡܫܘܪܪܢܐ ܐܘܣܦ
+    webauthn_authenticator_removed_email_subject: WebAuthn ܡܫܘܪܪܢܐ ܐܬܥܕܝ
+    webauthn_duplicate_webauthn_id_message: ܡܣܘܬܐ ܠܡܘܣܦܘ ܫܡܐ ܕ WebAuthn ܕܟܒܪ ܐܝܬܘܗܝ
+    webauthn_invalid_auth_param_message: ܘܣܝܛܐ ܕܫܘܪܪܐ ܕ WebAuthn ܠܐ ܫܪܝܪ
+    webauthn_invalid_remove_param_message: ܠܙܡ ܠܡܫܬܘܕܥܘ ܡܫܘܪܪܢܐ ܕ WebAuthn ܫܪܝܪܐ ܠܥܕܝܐ
+    webauthn_invalid_setup_param_message: ܘܣܝܛܐ ܕܡܫܝܚܘܬܐ ܕ WebAuthn ܠܐ ܫܪܝܪ
+    webauthn_invalid_sign_count_message: ܚܘܫܒܢܐ ܕܚܬܡܐ ܕ WebAuthn ܠܐ ܫܪܝܪ
+    webauthn_invalid_webauthn_id_message: ܠܝܬ ܩܠܝܕܐ ܕ WebAuthn ܒܫܡܐ ܗܢܐ
+    webauthn_login_error_flash: ܦܠܛܐ ܒܫܘܪܪܐ ܕ WebAuthn
+    webauthn_not_setup_error_flash: ܚܘܫܒܢܐ ܗܢܐ ܠܘ ܡܫܝܚܐ ܠܫܘܪܪܐ ܕ WebAuthn
+    webauthn_remove_button: ܥܕܝ ܡܫܘܪܪܢܐ ܕ WebAuthn
+    webauthn_remove_error_flash: ܦܠܛܐ ܒܥܕܝܐ ܕܡܫܘܪܪܢܐ ܕ WebAuthn
+    webauthn_remove_link_text: ܥܕܝ ܡܫܘܪܪܢܐ ܕ WebAuthn
+    webauthn_remove_notice_flash: ܡܫܘܪܪܢܐ ܕ WebAuthn ܐܬܥܕܝ
+    webauthn_remove_page_title: ܥܕܝ ܡܫܘܪܪܢܐ ܕ WebAuthn
+    webauthn_setup_button: ܡܫܝܚ ܫܘܪܪܐ ܕ WebAuthn
+    webauthn_setup_error_flash: ܦܠܛܐ ܒܡܫܝܚܘܬܐ ܕ WebAuthn
+    webauthn_setup_link_text: ܡܫܝܚ ܫܘܪܪܐ ܕ WebAuthn
+    webauthn_setup_notice_flash: ܫܘܪܪܐ ܕ WebAuthn ܡܫܝܚ ܗܫܐ
+    webauthn_setup_page_title: ܡܫܝܚ ܫܘܪܪܐ ܕ WebAuthn

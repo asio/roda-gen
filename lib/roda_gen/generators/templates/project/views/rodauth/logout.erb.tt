@@ -1,0 +1,10 @@
+<div class="max-w-md mx-auto space-y-4">
+  <p class="text-sm text-base-content/80"><%%= t('forms.logout.intro') %></p>
+
+  <form method="post" class="space-y-4">
+    <%%== rodauth.csrf_tag %>
+    <%%== rodauth.logout_additional_form_tags %>
+
+    <button type="submit" class="btn btn-warning w-full"><%%= rodauth.logout_button %></button>
+  </form>
+</div>

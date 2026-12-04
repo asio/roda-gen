@@ -1,0 +1,22 @@
+# frozen_string_literal: true
+
+require_relative 'base'
+
+# Trigger with NOTIFY <%= @channel %>, 'payload' from psql or DB.notify(:<%= @channel %>, payload: 'payload')
+module Daemons
+  class <%= @daemon.camel %> < Daemons::Base
+    CHANNELS = %w[<%= @channel %>].freeze
+
+    def initialize(db: DB, **)
+      super(**)
+      @db = db
+    end
+
+    def run = run_listening(@db, CHANNELS)
+
+    def handle_<%= @channel %>(payload)
+      # Handle the payload here, long work blocks the next notification so enqueue instead
+      @logger.info("[#{tag}] received: #{payload}")
+    end
+  end
+end

@@ -1,0 +1,27 @@
+# frozen_string_literal: true
+
+namespace :split do
+  desc 'Print A/B experiment results (participants + conversions) from Redis, replaces Split::Dashboard'
+  task :results, [:env] do |_t, args|
+    ENV['RACK_ENV']      = args[:env] || ENV['RACK_ENV'] || 'development'
+    ENV['DATABASE_ROLE'] = 'app'
+    require_relative '../../config/boot'
+    require_relative '../../config/database'
+    require_relative '../../<%= @app.snake %>'
+
+    experiments = Split::ExperimentCatalog.all
+    if experiments.empty?
+      puts 'No experiments recorded yet.'
+      next
+    end
+
+    experiments.each do |experiment|
+      puts experiment.name
+      experiment.alternatives.each do |alt|
+        puts format('  %-20<name>s participants=%<participants>-8d completed=%<completed>-8d rate=%<rate>.2f%%',
+                    name: alt.name, participants: alt.participant_count,
+                    completed: alt.completed_count, rate: alt.conversion_rate * 100)
+      end
+    end
+  end
+end

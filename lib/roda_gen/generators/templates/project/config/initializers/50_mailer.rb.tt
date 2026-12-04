@@ -1,0 +1,52 @@
+# frozen_string_literal: true
+
+require 'roda'
+
+class <%= @app.camel %>Mailer < Roda
+  plugin :render, views: File.expand_path('../../views', __dir__)
+  # Mail warns "Non US-ASCII detected" on every send without the charset
+  plugin :mailer, content_type: 'text/plain; charset=UTF-8'
+
+  # 30_i18n.rb's t only lands on the main app
+  define_method(:t) { |*args, **kwargs| ::I18n.t(*args, **kwargs) }
+
+  route do |r|
+    r.mail 'account-unlocked' do |recipient, locale = I18n.default_locale.to_s|
+      @to = recipient
+
+      I18n.with_locale(locale) do
+        from    <%= @app.camel %>Config.mail.accounts.default.from
+        to      @to
+        subject t('mailers.account_unlocked.subject', app: <%= @app.camel %>Config.site.company.name)
+        render('mailers/account_unlocked')
+      end
+    end
+
+    r.mail 'data-export' do |recipient, locale = I18n.default_locale.to_s, json = '{}'|
+      # Set before finish: the mailer plugin pre-encodes the text part
+      # while locating it in a multipart message, and an unset charset
+      # makes Mail warn on every export
+      response.mail.charset = 'UTF-8'
+      @to = recipient
+
+      I18n.with_locale(locale) do
+        from     <%= @app.camel %>Config.mail.accounts.default.from
+        to       @to
+        subject  t('mailers.data_export.subject', app: <%= @app.camel %>Config.site.company.name)
+        add_file filename: '<%= @app.dash %>-data-export.json', content: json
+        render('mailers/data_export')
+      end
+    end
+
+    r.mail 'data-erased' do |recipient, locale = I18n.default_locale.to_s|
+      @to = recipient
+
+      I18n.with_locale(locale) do
+        from    <%= @app.camel %>Config.mail.accounts.default.from
+        to      @to
+        subject t('mailers.data_erased.subject', app: <%= @app.camel %>Config.site.company.name)
+        render('mailers/data_erased')
+      end
+    end
+  end
+end

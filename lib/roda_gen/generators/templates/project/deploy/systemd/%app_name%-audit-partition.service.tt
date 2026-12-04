@@ -1,0 +1,21 @@
+[Unit]
+Description=<%= @app.human %> — ensure next audit_log partition exists
+After=network.target postgresql.service
+
+[Service]
+Type=oneshot
+User=deploy
+WorkingDirectory=/var/www/<%= @app.snake %>
+Environment=RACK_ENV=production
+
+# [2] keeps one period ahead so the midnight boundary tick finds the next partition in place
+ExecStart=/usr/local/bin/bundle exec rake audit:add_next[2]
+
+StandardOutput=journal
+StandardError=journal
+
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true

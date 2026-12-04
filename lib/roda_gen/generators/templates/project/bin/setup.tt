@@ -1,0 +1,224 @@
+#!/usr/bin/env bash
+# Idempotent, re-running on an already-set-up project is fine
+
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+if [ "${RACK_ENV:-}" = "production" ]; then
+  cat <<'EOF'
+bin/setup is a development-onboarding script and refuses to run with RACK_ENV=production.
+
+For production setup, run the following manually. Steps 1-2 are SQL — run
+them as a postgres superuser inside psql (sudo -u postgres psql). Step 3 is
+shell — run from the project directory with RACK_ENV=production set.
+
+  -- 1. Create application roles. Passwords come from your prod
+  --    config/settings/production.local.yml, database.app_url (the app role,
+  --    used for migrations + writes) and database.url (the web role, used by
+  --    the running app).
+EOF
+  cat <<EOF
+  CREATE ROLE "<%= @app.snake %>_app" LOGIN PASSWORD '<from database.app_url>';
+  CREATE ROLE "<%= @app.snake %>_web" LOGIN PASSWORD '<from database.url>';
+
+  -- 2. Create the production database, owned by the app role. PG 15+
+  --    only lets the owner create objects in the public schema.
+  CREATE DATABASE <%= @app.snake %>_production
+    OWNER <%= @app.snake %>_app
+    ENCODING 'UTF8'
+    TEMPLATE template0
+    LOCALE 'sv_SE.UTF-8';
+
+  # 3. Migrate + seed reference data + bootstrap audit partitions.
+  bundle exec rake db:up
+  bundle exec rake db:seed
+  bundle exec rake audit:add_next[5]   # current + 4 future periods
+EOF
+  exit 0
+fi
+
+echo "→ bundle install"
+bundle install
+
+echo "→ generate gitignored settings/{development,test}.local.yml"
+bundle exec rake secrets:install
+
+# The app refuses non-socket Redis URLs (config/initializers/20_redis.rb),
+# so catch a missing socket here, before anything else runs
+echo "→ check Redis socket"
+redis_url() {
+  RACK_ENV="$1" bundle exec ruby -e '
+    require "config"
+    Config.setup do |c|
+      c.const_name      = "S"
+      c.use_env         = true
+      c.env_prefix      = "SETTINGS"
+      c.env_separator   = "__"
+      c.fail_on_missing = false
+    end
+    Config.load_and_set_settings(
+      Config.setting_files("config", ENV.fetch("RACK_ENV", "development"))
+    )
+    print S.redis.url.to_s
+  ' 2>/dev/null
+}
+for env in development test; do
+  url=$(redis_url "$env")
+  case "$url" in
+    unix://*) sock="${url#unix://}"; sock="${sock%%\?*}" ;;
+    *)
+      echo "→ redis.url for $env is not a unix:// socket URL: ${url:-<empty>}" >&2
+      echo "  Set redis.url in config/settings/$env.yml ($env.local.yml and" >&2
+      echo "  SETTINGS__REDIS__URL override it) and re-run bin/setup." >&2
+      exit 1 ;;
+  esac
+  if [ ! -S "$sock" ]; then
+    echo "→ Redis socket $sock not found ($env redis.url)" >&2
+    echo "  Point redis.url in config/settings/$env.yml ($env.local.yml and" >&2
+    echo "  SETTINGS__REDIS__URL override it) at your redis-server's unix socket" >&2
+    echo "  and re-run bin/setup." >&2
+    exit 1
+  fi
+done
+
+if ! command -v npm >/dev/null 2>&1; then
+  cat <<'MSG' >&2
+
+bin/setup needs npm (it installs Tailwind + daisyUI + @tailwindcss/typography
+for the CSS build, and Playwright for browser specs). Install Node.js and
+re-run, or run `bundle install`, set up the DB by hand from the README's
+Database users section, and accept that bin/dev's css watch + browser specs
+won't work.
+MSG
+  exit 1
+fi
+
+echo "→ npm install (Tailwind + daisyUI + typography for CSS build)"
+npm install --no-fund --no-audit
+
+echo "→ build CSS"
+bundle exec rake tailwind:build
+
+# template0 (not template1) when overriding the locale, since template1 inherits the cluster's default
+PG_ENCODING="${PG_ENCODING:-UTF8}"
+PG_LOCALE="${PG_LOCALE:-sv_SE.UTF-8}"
+
+if command -v createdb >/dev/null 2>&1; then
+
+  # createdb's error for a missing OS locale is cryptic, catch it up front.
+  # The Swedish default is deliberate, override per host with PG_LOCALE=…
+  if command -v locale >/dev/null 2>&1 &&
+     ! locale -a 2>/dev/null | tr '[:upper:]' '[:lower:]' | tr -d '-' |
+       grep -qx "$(printf %s "$PG_LOCALE" | tr '[:upper:]' '[:lower:]' | tr -d '-')"; then
+    echo "→ locale $PG_LOCALE is not available on this host" >&2
+    echo "  Generate it (Debian: uncomment it in /etc/locale.gen, run locale-gen)" >&2
+    echo "  or re-run as PG_LOCALE=<an available UTF-8 locale> bin/setup" >&2
+    exit 1
+  fi
+
+  # PG 15+ only lets the DB owner create objects in public, so the app role owns the DB
+
+  read_cred() {
+    bundle exec ruby -ruri -e '
+      require "config"
+      Config.setup do |c|
+        c.const_name      = "S"
+        c.use_env         = true
+        c.env_prefix      = "SETTINGS"
+        c.env_separator   = "__"
+        c.fail_on_missing = false
+      end
+      Config.load_and_set_settings(
+        Config.setting_files("config", ENV.fetch("RACK_ENV", "development"))
+      )
+      url = ARGV[0].split(".").reduce(S) { |s, k| s&.public_send(k) }
+      u = URI.parse(url.to_s)
+      print [u.user, u.password].join("\t") if u.user
+    ' "$1" 2>/dev/null
+  }
+  IFS=$'\t' read -r app_user app_pass <<<"$(read_cred database.app_url)" || true
+  IFS=$'\t' read -r web_user web_pass <<<"$(read_cred database.url)"     || true
+
+  # -X skips ~/.psqlrc so personal settings (\timing) can't pollute the tested output
+  role_exists() { [ "$(psql -X -tAc "SELECT 1 FROM pg_roles WHERE rolname = '$1'" postgres 2>/dev/null)" = 1 ]; }
+
+  pg_create_role() {  # name password
+    local name="$1" pass="${2//\'/\'\'}"   # double any single quotes for the SQL literal
+    [ -n "$name" ] || return 0
+    if role_exists "$name"; then
+      echo "→ role ${name} already exists"
+    elif psql -X -qc "CREATE ROLE \"${name}\" LOGIN PASSWORD '${pass}'" postgres >/dev/null 2>&1; then
+      echo "→ created role ${name}"
+    else
+      echo "→ could not create role ${name} (superuser needed?) — create it yourself, see README"
+    fi
+  }
+  pg_create_role "${app_user:-}" "${app_pass:-}"
+  pg_create_role "${web_user:-}" "${web_pass:-}"
+
+  owner_args=""
+  if [ -n "${app_user:-}" ] && role_exists "$app_user"; then
+    owner_args="-O ${app_user}"
+  fi
+  # Test DB is created by rake test:db
+  db="<%= @app.snake %>_development"
+  if createdb_err=$(createdb -E "$PG_ENCODING" -T template0 --locale="$PG_LOCALE" $owner_args "$db" 2>&1); then
+    echo "→ created $db ($PG_ENCODING / $PG_LOCALE)${owner_args:+, owner ${app_user}}"
+  elif [[ "$createdb_err" == *"already exists"* ]]; then
+    echo "→ $db already exists (skipping createdb)"
+  else
+    echo "→ createdb failed: $createdb_err" >&2
+    exit 1
+  fi
+else
+  echo "→ createdb not on PATH; create the dev DB manually before continuing"
+fi
+
+echo "→ migrate development DB"
+bundle exec rake db:up
+
+echo "→ seed development DB with ISO reference data (countries, languages, currencies, …)"
+bundle exec rake db:seed
+
+echo "→ seed development DB with the current + next 4 audit_log partitions"
+bundle exec rake audit:add_next[5]
+
+# playwright-ruby-client gem and the playwright npm CLI must match
+pw_gem_version="$(bundle exec ruby -e "require 'playwright'; print Playwright::COMPATIBLE_PLAYWRIGHT_VERSION")"
+pw_npm_version="$(node -p "require('./package.json').devDependencies.playwright")"
+if [ "$pw_gem_version" != "$pw_npm_version" ]; then
+  echo "→ playwright-ruby-client expects playwright@${pw_gem_version} but package.json pins ${pw_npm_version}." >&2
+  echo "→ Update package.json's devDependencies.playwright to ${pw_gem_version} and re-run bin/setup." >&2
+  exit 1
+fi
+
+echo "→ install Playwright Firefox binary (one-time, ~85 MB)"
+npx playwright install firefox
+echo "  (chromium + webkit: \`npx playwright install chromium webkit\`)"
+
+if git rev-parse --git-dir >/dev/null 2>&1; then
+  untracked=""
+  for f in Gemfile.lock package-lock.json; do
+    git ls-files --error-unmatch "$f" >/dev/null 2>&1 || [ ! -f "$f" ] || untracked="$untracked $f"
+  done
+  if [ -n "$untracked" ]; then
+    cat <<EOF
+
+→ Commit your reproducible baseline:
+    git add$untracked
+    git commit -m "Lock dependency baseline from initial bin/setup"
+
+  Until these are committed, a fresh \`bundle install\` / \`npm install\`
+  on another machine can resolve to different versions inside the
+  Gemfile / package.json ranges.
+EOF
+  fi
+fi
+
+cat <<EOF
+
+Setup complete.
+  bin/dev                      # start web + tailwind --watch (foreman)
+  bundle exec rake test:all    # run specs
+EOF

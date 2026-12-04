@@ -1,0 +1,36 @@
+[Unit]
+Description=<%= @app.human %> (Puma)
+After=network.target postgresql.service redis-server.service
+
+[Service]
+Type=simple
+User=deploy
+# Socket group, pairs with umask=0117 in config/puma.rb so Caddy can connect.
+# Caddy's package runs as caddy, set to match or Caddy 502s with "permission denied"
+Group=caddy
+WorkingDirectory=/var/www/<%= @app.snake %>
+Environment=RACK_ENV=production
+# Set RELEASE to the deployed git SHA so ETags agree across Puma workers
+# Environment=RELEASE=
+
+# tmp/ holds puma.sock, path relative to WorkingDirectory
+ExecStartPre=/usr/bin/install -d -m 0755 tmp
+
+# A failing check aborts the start, SKIP_DEPLOY_CHECKS=1 in this unit's environment bypasses
+ExecStartPre=/usr/local/bin/bundle exec rake deploy:check
+
+ExecStart=/usr/local/bin/bundle exec puma config.ru
+Restart=on-failure
+RestartSec=5
+
+StandardOutput=journal
+StandardError=journal
+
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

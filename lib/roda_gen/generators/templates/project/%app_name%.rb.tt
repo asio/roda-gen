@@ -1,0 +1,43 @@
+# frozen_string_literal: true
+
+require_relative 'config/boot'
+require 'roda'
+
+class <%= @app.camel %> < Roda
+end
+
+Dir[File.expand_path('config/initializers/*.rb', __dir__)].each { |f| require f }
+
+# Development loads these through rack-unreloader in config.ru
+class <%= @app.camel %>
+  configure :test, :production do
+    require_relative 'models'
+    Dir[File.expand_path('helpers/*.rb', __dir__)].each { require it }
+    Dir[File.expand_path('routes/*.rb',  __dir__)].each { require it }
+  end
+
+  route do |r|
+    r.public
+    r.assets
+    check_csrf!
+
+    # Without these :active_sessions and :session_expiration only TRACK timestamps.
+    # Sessionless paths skip Rack::Session::Redis (44_sessions.rb) and have nothing to inspect
+    unless env.fetch('app.sessionless') { SessionlessPaths.match?(r.path_info) }
+      rodauth.check_active_session
+      rodauth.check_session_expiration
+    end
+
+    # Rodauth's route_hash matches unprefixed paths, so /account/login loops without r.on
+    r.on 'account' do
+      r.rodauth
+      r.pass
+    end
+
+    r.hash_branches
+  end
+
+  # simplecov:disable — production-only
+  freeze if production?
+  # simplecov:enable
+end

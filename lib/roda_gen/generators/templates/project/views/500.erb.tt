@@ -1,0 +1,12 @@
+<%% @page_title = t('errors.server_error.title', default: 'Something went wrong') %>
+<section class="hero min-h-[40vh]">
+  <div class="hero-content text-center">
+    <div class="max-w-md">
+      <div class="alert alert-error" role="alert">
+        <span><%%= t('errors.server_error.title', default: 'Something went wrong') %></span>
+      </div>
+      <p class="py-6"><%%= t('errors.server_error.body', default: 'We hit an unexpected error. The team has been notified.') %></p>
+      <%%== link_to(t('errors.back_home', default: 'Back to homepage'), '/', class: 'btn btn-primary') %>
+    </div>
+  </div>
+</section>

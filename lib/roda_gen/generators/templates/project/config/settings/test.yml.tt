@@ -1,0 +1,9 @@
+# Merged on top of settings.yml, secrets in settings/test.local.yml
+site:
+  domain:
+    scheme: "http"
+    host:   "localhost"
+
+# db 1 keeps test data isolated from dev (db 0) on the same redis-server
+redis:
+  url: "unix:///opt/homebrew/var/run/redis.sock?db=1"

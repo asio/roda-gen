@@ -1,0 +1,15 @@
+paths:
+  - <%= @app.snake %>.rb
+  - models.rb
+  - models
+  - routes
+  - helpers
+  - lib
+  - config
+no_browser: true
+path: tmp/rubycritic
+coverage_path: tmp/coverage/merged
+# json feeds the test:all summary
+formats:
+  - html
+  - json

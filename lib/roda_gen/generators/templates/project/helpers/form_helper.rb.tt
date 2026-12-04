@@ -1,0 +1,50 @@
+# frozen_string_literal: true
+
+# Rodauth-driven forms use rodauth.field_error, not this helper
+module FormHelper
+  module InstanceMethods
+    # Already HTML-escaped inside, output with <%%==…%%>
+    def field_error_for(name)
+      msgs = field_errors_for(name)
+      return nil unless msgs&.any?
+
+      escaped = Rack::Utils.escape_html(msgs.first.to_s)
+      %(<p id="field-error-#{name}" class="text-error text-sm mt-1">#{escaped}</p>)
+    end
+
+    # Pair with field_error_for so the <p> aria-describedby points at exists
+    def field_error_aria(name)
+      return '' unless field_errors_for(name)&.any?
+
+      %(aria-invalid="true" aria-describedby="field-error-#{name}")
+    end
+
+    def field_error_summary(label_prefix:)
+      return nil if @field_errors.blank?
+
+      items = @field_errors.keys.map { |field| summary_item(field, label_prefix) }.join
+      heading = Rack::Utils.escape_html(I18n.t('forms.errors.summary_heading'))
+
+      <<~HTML.strip
+        <div role="alert" class="alert alert-error mb-4">
+          <div>
+            <h2 class="font-semibold">#{heading}</h2>
+            <ul class="list-disc list-inside">#{items}</ul>
+          </div>
+        </div>
+      HTML
+    end
+
+    private
+
+    def field_errors_for(name)
+      @field_errors && @field_errors[name]
+    end
+
+    def summary_item(field, label_prefix)
+      label = I18n.t("#{label_prefix}.#{field}")
+      escaped = Rack::Utils.escape_html(label)
+      %(<li><a class="link" href="#field-#{field}">#{escaped}</a></li>)
+    end
+  end
+end

@@ -1,0 +1,45 @@
+# Committed, non-secret, identical across environments. Per-env values in
+# settings/<env>.yml, secrets in the gitignored settings/<env>.local.yml (rake secrets:install).
+# [...] placeholders are legally required (E-handelslag 2 § 7, EU 2000/31/EC Art. 5,
+# GDPR Art. 13) and break the legal pages until filled
+site:
+  company:
+    name:             "<%= @app.human %>"
+    org_nr:           "[ORG NR]"                  # Swedish organisationsnummer NNNNNN-NNNN
+    vat_id:           "[VAT ID]"                  # SE + org nr + 01, for instance SE5567773456 01
+    representative:   "[FULL NAME]"               # Verkställande direktör / signatory
+
+  address:
+    street:           "[STREET]"
+    postal_code:      "[POSTAL CODE]"
+    city:             "[CITY]"
+    country:          "Sweden"
+    country_code:     "SE"
+
+  contact:
+    email:            "[EMAIL]"
+    phone:            "[PHONE]"
+    data_protection:  "[EMAIL]"                   # GDPR Art. 13 contact for data-subject requests
+
+  regulator:
+    supervisory_body: "Integritetsskyddsmyndigheten (IMY)"
+    governing_law:    "Swedish law"
+
+# Bump on a material policy change, invalidates all recorded consent
+consent:
+  policy_version: 1
+
+# SMTP credentials go in settings/<env>.local.yml
+mail:
+  accounts:
+    default:
+      from: "no-reply@<%= @app.dash %>.example.com"
+
+# subject is the VAPID sub claim, a mailto: or https: URL push services use to
+# reach you. Keypair goes in settings/<env>.local.yml
+web_push:
+  subject: "mailto:no-reply@<%= @app.dash %>.example.com"
+
+# Must match a locales/*.yml file, de without locales/de.yml crashes boot
+i18n:
+  default_locale: en

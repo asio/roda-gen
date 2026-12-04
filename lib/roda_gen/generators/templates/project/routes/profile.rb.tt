@@ -1,0 +1,56 @@
+# frozen_string_literal: true
+
+# Email changes go through Rodauth's /account/change-login, personal_identity_number is immutable after signup
+class <%= @app.camel %>
+  hash_branch('account', 'profile') do |r|
+    r.get do
+      @profile = current_account.profile
+      view('account/profile')
+    end
+
+    r.post do
+      profile = current_account.profile
+      # Blank optional fields submit "", coerce to nil so the gender FK accepts them
+      optional = ->(key) { (v = r.params[key]) && !v.empty? ? v : nil }
+      attrs = {
+        first_name:    r.params['first_name'],
+        last_name:     r.params['last_name'],
+        address:       r.params['address'],
+        postal_code:   r.params['postal_code'],
+        city:          r.params['city'],
+        country:       r.params['country'],
+        language:      r.params['language'],
+        time_zone:     r.params['time_zone'],
+        mobile_number: r.params['mobile_number'],
+        gender:        optional.call('gender')
+      }
+
+      profile.set(attrs)
+      if profile.valid?
+        DB.transaction do
+          profile.save_changes
+          # previous_changes (:dirty plugin) is nil when save_changes was a no-op and empty when nothing
+          # stayed dirty, no audit either way
+          changes = profile.previous_changes
+          if changes&.any?
+            log_audit(
+              action:     'user.profile.update',
+              actor_type: :user,
+              actor_id:   current_account.id,
+              payload:    {
+                before: changes.transform_values(&:first),
+                after:  changes.transform_values(&:last)
+              }
+            )
+          end
+        end
+        flash[:notice] = t('forms.profile.updated_flash')
+        r.redirect '/account/profile'
+      else
+        @profile = profile
+        @field_errors = profile.errors
+        view('account/profile')
+      end
+    end
+  end
+end

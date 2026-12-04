@@ -1,0 +1,36 @@
+<%%# two_factor_*_heading comes from rodauth-i18n as raw <h2> markup, so it is emitted unescaped -%>
+<div class="max-w-md mx-auto space-y-6">
+  <p class="text-sm text-base-content/80"><%%= t('forms.two_factor_manage.intro') %></p>
+
+  <%% setup_links  = rodauth.two_factor_setup_links %>
+  <%% remove_links = rodauth.two_factor_remove_links %>
+
+  <%% if setup_links.empty? && remove_links.empty? %>
+    <p class="text-sm text-base-content/60 italic"><%%= t('forms.two_factor_manage.empty') %></p>
+  <%% end %>
+
+  <%% if setup_links.any? %>
+    <section class="prose prose-sm max-w-none">
+      <%%== rodauth.two_factor_setup_heading %>
+      <ul class="menu bg-base-200 rounded-box mt-2 not-prose">
+        <%% setup_links.each do |_, link, text| %>
+          <li><%%== link_to(text, link) %></li>
+        <%% end %>
+      </ul>
+    </section>
+  <%% end %>
+
+  <%% if remove_links.any? %>
+    <section class="prose prose-sm max-w-none">
+      <%%== rodauth.two_factor_remove_heading %>
+      <ul class="menu bg-base-200 rounded-box mt-2 not-prose">
+        <%% remove_links.each do |_, link, text| %>
+          <li><%%== link_to(text, link) %></li>
+        <%% end %>
+        <%% if remove_links.length > 1 %>
+          <li><%%== link_to(rodauth.two_factor_disable_link_text, rodauth.two_factor_disable_path, class: 'text-error') %></li>
+        <%% end %>
+      </ul>
+    </section>
+  <%% end %>
+</div>

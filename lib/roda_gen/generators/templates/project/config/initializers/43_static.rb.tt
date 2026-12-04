@@ -1,0 +1,30 @@
+# frozen_string_literal: true
+
+class <%= @app.camel %>
+  plugin :public,
+         headers: { 'Cache-Control' => 'public, max-age=3600' }
+
+  # A new css: bundle also needs its css_<bundle>: watcher line in Procfile.dev
+  plugin :assets,
+         css:           {
+           app: %w[.compiled/app.css]
+           # admin:      %w[.compiled/admin.css],
+           # checkout:   %w[.compiled/checkout.css],
+           # ga_widgets: %w[.compiled/ga_widgets.css]   # gated, see 52_consent_kit.rb
+         },
+         css_dir:       'stylesheets',
+         js:            {
+           app:   %w[app.js push.js upload.js],
+           admin: 'admin.js' # only for privileged users (layout.erb)
+           # checkout:   'checkout.js',
+           # ga_widgets: 'ga_widgets.js'      # gated, see 52_consent_kit.rb
+         },
+         js_dir:        'javascripts',
+         group_subdirs: false
+
+  # simplecov:disable — env-gated, no test run boots this block
+  configure :production do
+    compile_assets
+  end
+  # simplecov:enable
+end

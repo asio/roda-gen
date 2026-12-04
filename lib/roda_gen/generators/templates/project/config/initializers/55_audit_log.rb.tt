@@ -1,0 +1,16 @@
+# frozen_string_literal: true
+
+require_relative '../../helpers/audit_helper'
+require_relative '../../lib/audit_context'
+
+class <%= @app.camel %>
+  plugin AuditHelper
+
+  # Lambda, not a resolved Hash, since building it reads current_account and almost
+  # no request touches an RBAC table
+  before { AuditContext.resolver = -> { audit_context } }
+
+  # Roda runs after hooks even when the route halts or raises, so the resolver never leaks
+  # to the next request on this thread. Roda warns on an arity mismatch, hence the unused arg
+  after { |_res| AuditContext.resolver = nil }
+end

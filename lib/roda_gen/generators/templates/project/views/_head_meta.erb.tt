@@ -1,0 +1,29 @@
+<%% page_title      = (defined?(@page_title)       && @page_title)       || '<%= @app.human %>' %>
+<%% page_description = (defined?(@page_description) && @page_description) || '<%= @app.human %>' %>
+<%%# Query string dropped so tracking params don't fragment indexing. LocaleKit's
+    middleware strips the locale prefix from path_info, path_with_locale puts it back -%>
+<%% canonical_url =
+      if defined?(@canonical_url) && @canonical_url
+        @canonical_url
+      elsif LocaleKit.excluded_path?(request.path_info, LocaleKit.configuration)
+        request.url.split('?', 2).first
+      else
+        "#{request.base_url}#{path_with_locale(current_locale)}"
+      end %>
+<%% og_image         = (defined?(@og_image)         && @og_image)         || "#{request.base_url}/apple-touch-icon.png" %>
+<%% og_type          = (defined?(@og_type)          && @og_type)          || 'website' %>
+
+<title><%%= page_title %></title>
+<meta name="description" content="<%%= page_description %>">
+<link rel="canonical" href="<%%= canonical_url %>">
+
+<meta property="og:title"       content="<%%= page_title %>">
+<meta property="og:description" content="<%%= page_description %>">
+<meta property="og:url"         content="<%%= canonical_url %>">
+<meta property="og:type"        content="<%%= og_type %>">
+<meta property="og:image"       content="<%%= og_image %>">
+
+<%%# One hreflang per locale unconditionally, LocaleKit's middleware serves /{locale}{path} for any path -%>
+<%% LocaleKit.configuration.available_locales.each do |loc| -%>
+<link rel="alternate" hreflang="<%%= loc %>" href="<%%= request.base_url %><%%= path_with_locale(loc) %>">
+<%% end -%>

@@ -1,0 +1,35 @@
+# frozen_string_literal: true
+
+namespace :tailwind do
+  desc 'Build all CSS bundles via the @tailwindcss/cli npm binary'
+  task :build do
+    require_relative '../../config/boot'
+    require 'roda'
+
+    # Only 43_static.rb for the bundle list, a full boot opens a DB connection that
+    # doesn't exist yet during bin/setup. Its configure block needs :environments
+    unless defined?(<%= @app.camel %>)
+      klass = Class.new(Roda)
+      klass.plugin :environments
+      Object.const_set(:<%= @app.camel %>, klass)
+      load File.expand_path('../../config/initializers/43_static.rb', __dir__)
+    end
+
+    cli = File.expand_path('../../node_modules/.bin/tailwindcss', __dir__)
+    unless File.executable?(cli)
+      abort "→ #{cli} not found. Run `npm install` (bin/setup does this) before building CSS."
+    end
+
+    minify = ENV['RACK_ENV'] == 'production'
+    <%= @app.camel %>.assets_opts[:css].each_key do |bundle|
+      input  = "assets/stylesheets/#{bundle}.css"
+      output = "assets/stylesheets/.compiled/#{bundle}.css"
+      next unless File.exist?(input)
+
+      mkdir_p File.dirname(output)
+      args = [cli, '-i', input, '-o', output]
+      args << '--minify' if minify
+      sh(*args)
+    end
+  end
+end

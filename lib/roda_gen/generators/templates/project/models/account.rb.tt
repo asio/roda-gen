@@ -1,0 +1,50 @@
+# frozen_string_literal: true
+
+require 'rodauth/model'
+
+# Rodauth::Model adds an association per enabled Rodauth feature
+class Account < Sequel::Model
+  include Rodauth::Model(<%= @app.camel %>.rodauth)
+
+  one_to_one  :profile,
+              class: :AccountProfile,
+              key:   :account_id
+
+  many_to_many :roles,
+               left_key:   :account_id,
+               right_key:  :role_id,
+               join_table: :account_roles
+  many_to_many :direct_privileges,
+               class:      :Privilege,
+               left_key:   :account_id,
+               right_key:  :privilege_id,
+               join_table: :account_privileges
+
+  def all_privileges
+    @all_privileges ||= begin
+      direct = direct_privileges_dataset.select(:privilege)
+      via_roles = RolePrivilege
+                  .where(role_id: AccountRole.where(account_id: id).select(:role_id))
+                  .select(:privilege_id)
+      direct.union(via_roles).select_map(:privilege)
+    end
+  end
+
+  def privilege?(*privileges)
+    # Fail closed on an empty list, [] - all_privileges == [] would answer yes
+    raise ArgumentError, '#privilege? requires at least one privilege code' if privileges.empty?
+
+    (privileges - all_privileges).empty?
+  end
+
+  # Namespaced so Flipper ids never collide with another actor type
+  def flipper_id = "Account;#{id}"
+
+  private
+
+  # Sequel's own refresh hook, so account.reload sees a grant made since load
+  def _refresh_set_values(hash)
+    @all_privileges = nil
+    super
+  end
+end

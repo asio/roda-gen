@@ -1,0 +1,200 @@
+(function () {
+  var zones = document.querySelectorAll('[data-upload-zone]');
+  if (!zones.length) return;
+
+  function send(url, csrf, file, relativePath, onProgress) {
+    return new Promise(function (resolve, reject) {
+      var body = new FormData();
+      body.append('file', file, file.name);
+      if (relativePath) body.append('relative_path', relativePath);
+      body.append('_csrf', csrf);
+
+      var xhr = new XMLHttpRequest();
+      xhr.open('POST', url);
+      xhr.setRequestHeader('Accept', 'application/json');
+      xhr.upload.addEventListener('progress', function (event) {
+        if (event.lengthComputable) onProgress(event.loaded, event.total);
+      });
+      xhr.addEventListener('load', function () {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve(JSON.parse(xhr.responseText));
+        } else {
+          reject(xhr.status);
+        }
+      });
+      xhr.addEventListener('error', function () { reject(0); });
+      xhr.send(body);
+    });
+  }
+
+  // webkitGetAsEntry is the only name every browser ships (the File System Access API
+  // has no Firefox support), do not rename it. An item with no entry is taken as a loose file
+  function collect(transfer) {
+    var items = transfer.items || [];
+    var pending = [];
+    for (var i = 0; i < items.length; i++) {
+      var item = items[i];
+      var entry = typeof item.webkitGetAsEntry === 'function' ? item.webkitGetAsEntry() : null;
+      if (entry) {
+        pending.push(walk(entry));
+      } else if (item.kind === 'file' && item.getAsFile()) {
+        pending.push(Promise.resolve([{ file: item.getAsFile(), path: '' }]));
+      }
+    }
+    if (!pending.length) {
+      return Promise.resolve(Array.prototype.map.call(transfer.files, function (file) {
+        return { file: file, path: '' };
+      }));
+    }
+    return Promise.all(pending).then(flatten);
+  }
+
+  function walk(entry) {
+    if (entry.isFile) {
+      return new Promise(function (resolve, reject) {
+        entry.file(function (file) {
+          // A loose file's fullPath is just "/<name>", so no path is kept for it
+          var path = entry.fullPath.replace(/^\//, '');
+          resolve([{ file: file, path: path === file.name ? '' : path }]);
+        }, reject);
+      });
+    }
+    if (entry.isDirectory) {
+      return readAll(entry.createReader()).then(function (children) {
+        return Promise.all(children.map(walk)).then(flatten);
+      });
+    }
+    return Promise.resolve([]);
+  }
+
+  // readEntries returns at most 100 entries per call and an empty batch once exhausted
+  function readAll(reader) {
+    var all = [];
+    return new Promise(function (resolve, reject) {
+      function next() {
+        reader.readEntries(function (batch) {
+          if (!batch.length) return resolve(all);
+          all = all.concat(Array.prototype.slice.call(batch));
+          next();
+        }, reject);
+      }
+      next();
+    });
+  }
+
+  function flatten(lists) {
+    return lists.reduce(function (acc, list) { return acc.concat(list); }, []);
+  }
+
+  function setup(zone) {
+    var form = zone.closest('form');
+    var url = zone.getAttribute('data-url');
+    var csrf = zone.getAttribute('data-csrf');
+    var maxSize = parseInt(zone.getAttribute('data-max-size'), 10);
+    var maxFiles = parseInt(zone.getAttribute('data-max-files'), 10);
+    var list = zone.querySelector('[data-upload-list]');
+    var message = zone.querySelector('[data-upload-message]');
+    var inFlight = 0;
+
+    // Hidden in markup so a no-JS visitor only sees the <noscript> input
+    zone.removeAttribute('hidden');
+
+    function setBusy(busy) {
+      var buttons = form.querySelectorAll('button[type="submit"], input[type="submit"]');
+      for (var i = 0; i < buttons.length; i++) buttons[i].disabled = busy;
+    }
+
+    function warn(text) {
+      message.textContent = text;
+      message.removeAttribute('hidden');
+    }
+
+    // Progress goes through the value attribute, not the property, so CSS and the browser specs can observe it
+    function row(name) {
+      var item = document.createElement('li');
+      item.className = 'flex items-center gap-3';
+      var label = document.createElement('span');
+      label.className = 'flex-1 truncate text-sm';
+      label.textContent = name;
+      var progress = document.createElement('progress');
+      progress.className = 'progress progress-primary w-40';
+      progress.setAttribute('max', '100');
+      progress.setAttribute('value', '0');
+      var status = document.createElement('span');
+      status.className = 'w-28 text-right text-sm';
+      item.appendChild(label);
+      item.appendChild(progress);
+      item.appendChild(status);
+      list.appendChild(item);
+      return { progress: progress, status: status };
+    }
+
+    function fail(ui, text) {
+      ui.progress.classList.remove('progress-primary');
+      ui.progress.classList.add('progress-error');
+      ui.status.classList.add('text-error');
+      ui.status.textContent = text;
+    }
+
+    function upload(file, path) {
+      var ui = row(path || file.name);
+      if (file.size > maxSize) {
+        fail(ui, zone.getAttribute('data-too-large'));
+        return;
+      }
+      inFlight += 1;
+      setBusy(true);
+      send(url, csrf, file, path, function (loaded, total) {
+        ui.progress.setAttribute('value', String(Math.round((loaded / total) * 100)));
+      }).then(function (json) {
+        ui.progress.setAttribute('value', '100');
+        ui.status.textContent = zone.getAttribute('data-done');
+        var hidden = document.createElement('input');
+        hidden.type = 'hidden';
+        hidden.name = 'files[]';
+        hidden.value = JSON.stringify(json);
+        form.appendChild(hidden);
+      }).catch(function (status) {
+        fail(ui, zone.getAttribute(status === 413 ? 'data-too-large' : 'data-failed'));
+      }).then(function () {
+        inFlight -= 1;
+        if (!inFlight) setBusy(false);
+      });
+    }
+
+    function accept(entries) {
+      message.setAttribute('hidden', '');
+      if (entries.length > maxFiles) {
+        warn(zone.getAttribute('data-too-many'));
+        return;
+      }
+      for (var i = 0; i < entries.length; i++) upload(entries[i].file, entries[i].path);
+    }
+
+    zone.addEventListener('dragover', function (event) {
+      event.preventDefault();
+      zone.classList.add('border-primary');
+    });
+    zone.addEventListener('dragleave', function () {
+      zone.classList.remove('border-primary');
+    });
+    zone.addEventListener('drop', function (event) {
+      event.preventDefault();
+      zone.classList.remove('border-primary');
+      collect(event.dataTransfer).then(accept);
+    });
+
+    var inputs = zone.querySelectorAll('input[type="file"]');
+    for (var i = 0; i < inputs.length; i++) {
+      inputs[i].addEventListener('change', function (event) {
+        var picked = Array.prototype.map.call(event.target.files, function (file) {
+          return { file: file, path: file.webkitRelativePath || '' };
+        });
+        event.target.value = '';
+        accept(picked);
+      });
+    }
+  }
+
+  for (var i = 0; i < zones.length; i++) setup(zones[i]);
+})();

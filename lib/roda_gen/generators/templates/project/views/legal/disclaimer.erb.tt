@@ -1,0 +1,19 @@
+<section class="prose prose-sm max-w-3xl mx-auto">
+  <h1><%%= t('legal.disclaimer.title') %></h1>
+  <p><%%= t('legal.disclaimer.intro') %></p>
+
+  <h2><%%= t('legal.disclaimer.accuracy_heading') %></h2>
+  <p><%%= t('legal.disclaimer.accuracy_body') %></p>
+
+  <h2><%%= t('legal.disclaimer.liability_heading') %></h2>
+  <p><%%= t('legal.disclaimer.liability_body') %></p>
+
+  <h2><%%= t('legal.disclaimer.external_heading') %></h2>
+  <p><%%= t('legal.disclaimer.external_body') %></p>
+
+  <h2><%%= t('legal.disclaimer.ip_heading') %></h2>
+  <p><%%= t('legal.disclaimer.ip_body') %></p>
+
+  <h2><%%= t('legal.disclaimer.governing_law_heading') %></h2>
+  <p><%%= t('legal.disclaimer.governing_law_body') %></p>
+</section>

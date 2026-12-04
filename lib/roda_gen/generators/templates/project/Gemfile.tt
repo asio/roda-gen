@@ -1,0 +1,109 @@
+# frozen_string_literal: true
+
+source 'https://rubygems.org'
+
+ruby '<%= @ruby_version %>'
+
+# Boot
+gem 'bootsnap', require: false
+
+# Web framework + server
+gem 'puma'
+gem 'roda'
+
+# Database
+gem 'activesupport' # Sequel's :pg_interval extension requires active_support/duration
+gem 'pg'
+gem 'sequel'
+# Auto-activated by Sequel when present
+gem 'sequel_pg', require: 'sequel'
+
+# Sessions + cache
+gem 'connection_pool'
+gem 'rack-session'
+gem 'redis'
+gem 'redis-rack'
+
+# No flipper-ui or Split::Dashboard mounted, own /admin/flags page instead
+gem 'flipper'
+gem 'flipper-redis'
+gem 'split'
+
+# Config + env
+gem 'config' # rubyconfig/config
+gem 'csv'
+# Held at 2.x since json 3.0 dropped the create_additions keyword that Sequel.parse_json
+# still passes (sequel 5.108), so every jsonb read raises ArgumentError. Unpin once Sequel stops
+gem 'json', '~> 2.7'
+gem 'logger' # Bundled gem since Ruby 4, required directly by FilteredLogger and daemon/base
+
+# Templating + assets
+gem 'erubi'
+gem 'tilt'
+
+# Roda extras
+gem 'rack-attack'
+
+# i18n
+gem 'i18n'
+gem 'twitter_cldr'
+
+# Mail
+gem 'mail'
+
+# Web Push notifications (VAPID)
+gem 'web-push'
+
+# Auth (Rodauth) + RBAC + profile
+gem 'argon2'
+gem 'bcrypt' # Rodauth's base feature requires it at post_configure
+gem 'rodauth'
+gem 'rodauth-i18n'
+gem 'rodauth-model'
+gem 'rotp'
+gem 'rqrcode'
+
+# File handling
+gem 'caxlsx'
+gem 'image_processing'
+gem 'prawn'
+gem 'ruby-vips'
+gem 'shrine'
+
+gem 'consent_kit'
+gem 'roda-locale_kit'
+gem 'sequel-listen_job'
+
+group :development do
+  gem 'foreman'
+  gem 'irb' # Ruby 4 dropped irb from the default bundle
+  gem 'rack-mini-profiler'
+  gem 'rack-unreloader'
+end
+
+group :development, :test do
+  gem 'axe-core-api'
+  gem 'capybara'
+  gem 'capybara-playwright-driver'
+  gem 'debug', require: 'debug/prelude' # prelude loads the full debugger lazily
+  gem 'faker'
+  # Pin to package.json's playwright version, a skew fails browser launch ("timeout:
+  # expected float, got undefined"). Bump both together, bin/setup asserts they match
+  gem 'playwright-ruby-client', '1.60.0'
+  gem 'rack-test'
+  gem 'rspec'
+  gem 'rspec-mocks'
+  gem 'simplecov', '~> 1.0', require: false # skip in spec_helper.rb needs 1.0+
+  # Linting
+  gem 'erb_lint',              require: false
+  gem 'rubocop',               require: false
+  gem 'rubocop-capybara',      require: false
+  gem 'rubocop-performance',   require: false
+  gem 'rubocop-rake',          require: false
+  gem 'rubocop-rspec',         require: false
+  gem 'rubocop-sequel',        require: false
+  gem 'rubocop-thread_safety', require: false
+  # Code quality + security audit
+  gem 'bundler-audit', require: false
+  gem 'rubycritic',    require: false
+end

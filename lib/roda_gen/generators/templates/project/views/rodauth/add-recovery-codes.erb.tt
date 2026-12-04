@@ -1,0 +1,30 @@
+<div class="max-w-2xl mx-auto space-y-6">
+  <%% if rodauth.recovery_codes.any? %>
+    <div class="alert alert-warning print:hidden" role="alert">
+      <p><%%= t('forms.recovery_codes.save_warning') %></p>
+    </div>
+
+    <section class="card bg-base-200 border border-base-300 print:bg-transparent print:border-0 print:shadow-none">
+      <div class="card-body">
+        <h2 class="card-title"><%%= t('forms.recovery_codes.heading') %></h2>
+        <p class="text-sm text-base-content/70 print:hidden"><%%= t('forms.recovery_codes.print_hint') %></p>
+
+        <ol class="font-mono space-y-1 mt-2 overflow-x-auto">
+          <%% rodauth.recovery_codes.each_with_index do |code, i| %>
+            <li class="select-all whitespace-nowrap">
+              <span class="inline-block w-7 text-right opacity-60"><%%= i + 1 %>.</span>
+              <%%= code %>
+            </li>
+          <%% end %>
+        </ol>
+      </div>
+    </section>
+  <%% end %>
+
+  <%% if rodauth.can_add_recovery_codes? %>
+    <section class="print:hidden">
+      <h2 class="text-lg font-semibold mb-2"><%%== rodauth.add_recovery_codes_heading %></h2>
+      <%%== rodauth.render('recovery-codes') %>
+    </section>
+  <%% end %>
+</div>

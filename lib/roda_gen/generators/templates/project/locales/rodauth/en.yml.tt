@@ -1,0 +1,6 @@
+# Overrides for a few rodauth-i18n strings, keep this file SMALL.
+# Whole-language translations live in sv.yml / tru.yml
+en:
+  rodauth:
+    verify_account_email_subject: Welcome — verify your account
+    reset_password_email_subject: Reset your password

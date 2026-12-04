@@ -1,0 +1,67 @@
+# frozen_string_literal: true
+
+require 'spec_helper'
+
+# App subclass keeps rodauth + hash_branches but skips the global check_csrf!, require_privilege!
+# inside the branch still fires
+RSpec.describe 'admin feature flags' do
+  let(:app) do
+    Class.new(<%= @app.camel %>) do
+      route do |r|
+        r.on 'account' do
+          r.rodauth
+          r.pass
+        end
+        r.hash_branches
+      end
+    end.freeze.app
+  end
+
+  let(:key) { "spec_flag_#{SecureRandom.hex(4)}" }
+
+  after { Flipper[key].remove }
+
+  def sign_in_admin
+    admin = sign_up_and_log_in
+    AccountRole.create(account_id: admin.id, role_id: 'admin')
+    admin
+  end
+
+  it 'requires flags.read to view the page' do
+    sign_up_and_log_in
+    get '/en/admin/flags'
+    expect(last_response.status).to eq(403)
+  end
+
+  it 'lets an admin create a flag' do
+    sign_in_admin
+    post '/admin/flags', 'key' => key
+    expect(Flipper.features.map(&:key)).to include(key)
+  end
+
+  it 'rejects a blank key (422)' do
+    sign_in_admin
+    post '/admin/flags', 'key' => ''
+    expect(last_response.status).to eq(422)
+  end
+
+  it 'redirects (no-op) on an unknown op' do
+    sign_in_admin
+    Flipper.add(key)
+    post "/admin/flags/#{key}", 'op' => 'nope'
+    expect(last_response).to be_redirect
+  end
+
+  it 'renders each flag state and audits enable/disable/percentage' do
+    admin = sign_in_admin
+    Flipper.add(key)
+    get '/en/admin/flags'                                   # all gates off → :off renders
+    post "/admin/flags/#{key}", 'op' => 'enable'
+    get '/en/admin/flags'                                   # :on renders
+    post "/admin/flags/#{key}", 'op' => 'disable'
+    post "/admin/flags/#{key}", 'op' => 'percentage', 'value' => '25'
+    get '/en/admin/flags'                                   # only %-of-actors gate → :conditional renders
+    expect(last_response.status).to eq(200)
+    expect(last_audit('admin.flag.update', actor_id: admin.id)).not_to be_nil
+  end
+end

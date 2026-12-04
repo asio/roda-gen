@@ -1,0 +1,26 @@
+<form action="<%%= rodauth.verify_account_resend_path %>" method="post" class="max-w-md mx-auto space-y-4">
+  <%%== rodauth.csrf_tag(rodauth.verify_account_resend_path) %>
+  <%%== rodauth.verify_account_resend_additional_form_tags %>
+
+  <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4 space-y-3">
+    <legend class="fieldset-legend px-2 text-base font-semibold"><%%= rodauth.verify_account_resend_button %></legend>
+
+    <%%== rodauth.verify_account_resend_explanatory_text %>
+
+    <%% if rodauth.param_or_nil(rodauth.login_param) %>
+      <input type="hidden" name="<%%= rodauth.login_param %>" value="<%%= rodauth.param_or_nil(rodauth.login_param) %>">
+    <%% else %>
+      <label class="block">
+        <span class="block mb-1 text-sm font-medium"><%%= rodauth.login_label %></span>
+        <input type="<%%= rodauth.login_input_type %>" name="<%%= rodauth.login_param %>"
+               class="input w-full" required
+               autocomplete="<%%= rodauth.login_field_autocomplete_value %>">
+        <%% if err = rodauth.field_error(rodauth.login_param) %>
+          <p class="text-error text-sm mt-1"><%%= err %></p>
+        <%% end %>
+      </label>
+    <%% end %>
+  </fieldset>
+
+  <button type="submit" class="btn btn-primary w-full"><%%= rodauth.verify_account_resend_button %></button>
+</form>

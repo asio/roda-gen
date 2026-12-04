@@ -1,0 +1,16 @@
+[Unit]
+Description=<%= @app.human %> — schedule Shrine cache cleanup
+
+[Timer]
+Unit=<%= @app.snake %>-shrine-cleanup.service
+
+# An hour after the audit-partition timer at 03:15 so the two never contend
+OnCalendar=*-*-* 04:15:00
+
+# Catch up after downtime
+Persistent=true
+
+RandomizedDelaySec=15min
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,52 @@
+# frozen_string_literal: true
+
+require 'spec_helper'
+require 'securerandom'
+
+# The matcher spec covers auth_post?; this drives the configured rules
+# through Rack::Attack itself: counters in Redis, the 429 responder with
+# its ratelimit headers. Unique IPs and logins per run keep the shared
+# Redis counters from bleeding between runs.
+RSpec.describe 'Rack::Attack runtime' do
+  let(:app) { Rack::Attack.new(->(_env) { [200, {}, ['ok']] }) }
+
+  def post_login(ip:, login:)
+    app.call(Rack::MockRequest.env_for('/account/login', method: 'POST',
+                                                         params: { 'login' => login },
+                                                         'REMOTE_ADDR' => ip))
+  end
+
+  it 'throttles the sixth auth POST from one IP and sets ratelimit headers' do
+    ip = "10.99.#{rand(256)}.#{rand(1..254)}"
+    allow(<%= @app.camel %>.logger).to receive(:warn).and_call_original
+    responses = Array.new(6) { post_login(ip: ip, login: "t#{SecureRandom.hex(4)}@example.com") }
+    expect(<%= @app.camel %>.logger).to have_received(:warn)
+      .with(a_string_matching(/\Arack-attack throttle=auth-post/)).at_least(:once)
+    statuses = responses.map(&:first)
+
+    expect(statuses.take(5)).to all(eq(200))
+    expect(statuses.last).to eq(429)
+
+    headers = responses.last[1]
+    expect(headers['ratelimit-reset'].to_i).to be > 0
+    expect(headers['retry-after'].to_i).to be > 0
+  end
+
+  it 'passes non-auth traffic through the auth throttles untouched' do
+    env = Rack::MockRequest.env_for('/some/page', 'REMOTE_ADDR' => "10.97.#{rand(256)}.#{rand(1..254)}")
+    expect(app.call(env).first).to eq(200)
+  end
+
+  it 'does not count an auth POST without a login param against the per-email rule' do
+    env = Rack::MockRequest.env_for('/account/login', method: 'POST',
+                                                      'REMOTE_ADDR' => "10.96.#{rand(256)}.#{rand(1..254)}")
+    expect(app.call(env).first).to eq(200)
+  end
+
+  it 'throttles one login name across rotating IPs' do
+    login = "victim-#{SecureRandom.hex(4)}@example.com"
+    statuses = Array.new(7) { |i| post_login(ip: "10.98.#{rand(256)}.#{i + 1}", login: login).first }
+
+    expect(statuses.last).to eq(429)
+  end
+end

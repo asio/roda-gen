@@ -1,0 +1,35 @@
+# Register every name a caller reads, an unregistered name returns nil through the whole stack.
+# Duration-shaped strings ("4 hours", "14 days") come back as ActiveSupport::Duration
+- name: file_cache_retention
+  value: "7 days"
+  description: Shrine cache retention before pruning
+- name: file_upload_max_size
+  value: 20971520
+  description: Direct upload — maximum bytes per file (views/_upload_zone.erb + the README upload recipe)
+- name: password_minimum_length
+  value: 12
+  description: Rodauth — minimum password length in characters
+- name: max_invalid_logins
+  value: 5
+  description: Rodauth — failed login attempts before account lockout
+- name: session_expiration_default
+  value: "4 hours"
+  description: Rodauth — inactivity window before session expires
+- name: remember_period
+  value: "14 days"
+  description: Rodauth — remember-me cookie validity
+- name: password_grace_period
+  value: "10 minutes"
+  description: Rodauth — window after password entry during which sensitive actions skip re-prompt
+- name: account_lockouts_deadline_interval
+  value: "1 day"
+  description: Rodauth — duration an account stays locked after max_invalid_logins is reached
+- name: reset_password_deadline_interval
+  value: "1 day"
+  description: Rodauth — validity window of the password-reset email link
+- name: verify_login_change_deadline_interval
+  value: "1 day"
+  description: Rodauth — validity window of the email-change confirmation link
+- name: verify_account_grace_period
+  value: "1 day"
+  description: Rodauth — post-signup window during which login works before account verification

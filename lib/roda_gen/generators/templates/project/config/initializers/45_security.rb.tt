@@ -1,0 +1,49 @@
+# frozen_string_literal: true
+
+class <%= @app.camel %>
+  # :empty_403 skips error_handler, 48_errors.rb's status_handler(403) renders the page
+  plugin :route_csrf, csrf_failure: :empty_403 # rubocop:disable Naming/VariableNumber -- Roda plugin's option name
+
+  # consent_kit must keep emit_csp false (52_consent_kit.rb) and the proxy must not set CSP,
+  # a second CSP header intersects this one. gated_bundles need their domains listed here
+  plugin :content_security_policy do |csp|
+    csp.default_src :self
+    csp.script_src  :self
+    csp.style_src   :self
+    csp.font_src    :self
+    csp.img_src     :self, 'data:'
+    csp.connect_src :self
+    csp.frame_src   :self
+  end
+
+  # No :ip_from_header, it returns the whole comma-separated XFF header and fails the inet
+  # cast in AuditLog.record. Multi-proxy deploys (CDN, Caddy, app) set Caddy's trusted_proxies instead
+
+  # Defence in depth on Rodauth's base_url, without it Host: attacker could trigger
+  # a reset-password email whose link points at the attacker
+  class HostAllowlist
+    def initialize(app, allowed_hosts:)
+      @app = app
+      @allowed_hosts = allowed_hosts.compact.freeze
+    end
+
+    def call(env)
+      host_header = env['HTTP_HOST']
+      host = if host_header
+               colon_index = host_header.index(':')
+               colon_index ? host_header.byteslice(0, colon_index) : host_header
+             end
+
+      return [400, { 'Content-Type' => 'text/plain' }, ['Bad Request']] unless @allowed_hosts.include?(host)
+
+      @app.call(env)
+    end
+  end
+
+  # simplecov:disable — env-gated, no test run boots this block
+  configure :production do
+    use HostAllowlist,
+        allowed_hosts: [<%= @app.camel %>Config.site.domain.host] + Array(<%= @app.camel %>Config.site.allowed_hosts)
+  end
+  # simplecov:enable
+end

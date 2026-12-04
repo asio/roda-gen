@@ -1,0 +1,891 @@
+# <%= @app.human %>
+
+Roda, Sequel, PostgreSQL, Redis, Puma, Caddy and systemd, scaffolded by roda-gen (https://github.com/asio/roda-gen)
+
+## Quickstart
+
+config/settings/development.local.yml and config/settings/test.local.yml were written by the first bin/setup with fresh secrets (database URLs, HMAC keys, consent secrets, VAPID keys), both are gitignored.
+vips has to be installed before bin/setup since Shrine's image derivatives need it.
+bin/setup is safe to re-run after a failure, every step skips what already exists. It aborts up front when the configured Redis unix socket (redis.url in config/settings/) is missing or when the PG_LOCALE locale (default sv_SE.UTF-8) is not on the host.
+Two things are easier to change before the first migration than after, db/migrate/0*_create_account_profiles.rb if your signup fields differ from the bundled set, and PARTITION_CADENCE in models/audit_log.rb if you want monthly or yearly audit partitions instead of quarterly.
+
+    brew install vips
+    apt install libvips42
+    bin/setup
+    bin/dev
+
+bin/dev runs Puma and tailwind --watch through foreman on http://localhost:9292.
+Partition rollover is rake audit:add_next[2], the systemd timer in deploy/systemd/ runs it daily, see Audit log below.
+
+### Reproducible baseline
+
+The first bin/setup writes Gemfile.lock and package-lock.json, commit both.
+Until they are committed a fresh bundle install or npm install on another machine resolves to whatever currently satisfies the version constraints in the Gemfile and the pins in package.json, which can drift.
+bin/setup prints a banner when it sees the two files untracked.
+Once Gemfile.lock is committed the gem versions are pinned and bundle update <gem> is the only way forward.
+
+## Stack
+
+* Ruby <%= @ruby_version %>, pinned in .ruby-version and the Gemfile
+* Roda, tree routing, no controller layer
+* PostgreSQL through Sequel, migrations in db/migrate/
+* Sessions in Redis (Rack::Session::Redis) behind a ConditionalRedisSession wrapper that skips the Redis round-trip for heartbeat probes and static paths, see SessionlessPaths in config/initializers/44_sessions.rb, the cookie carries only the session id
+* rack-attack on Redis, production only
+* Roda :assets, per request in dev and fingerprinted at boot in prod, CSS built by Tailwind v4 with daisyUI and @tailwindcss/typography through the @tailwindcss/cli npm binary pinned in package.json
+* i18n gem, twitter_cldr for CLDR plural rules, locale_kit for URL prefix locales and cookie persistence
+* consent_kit for EU cookie consent and its audit trail, CSP stays app-owned in config/initializers/45_security.rb so consent_kit runs with emit_csp false
+* Roda :mailer and the mail gem, Office365 SMTP defaults
+* RSpec for model, web and daemon specs on rack-test, Capybara and Playwright for browser specs, axe-core for WCAG checks, one shared test DB bounced and seeded per rake test:* run
+* Logger.new($stdout) wrapped in FilteredLogger, which redacts SENSITIVE_PARAMS keys, the same logger for web, daemons and the kits, no per-request line since Caddy's access log covers prod, journald captures everything
+* Daemons as plain Ruby subclasses of Daemons::Base under lib/daemon/, started by bin/<name>, systemd does the daemonizing, sequel-listen_job wraps PG LISTEN/NOTIFY
+
+## Project layout
+
+    <%= @app.snake %>.rb             Roda app class
+    config.ru               Rack entry, rack-unreloader in dev
+    Gemfile, Rakefile
+    models.rb, models/      Sequel models
+    routes/                 one hash_branch per file
+    views/                  ERB templates
+    helpers/                mixed into the Roda class
+    lib/
+        tasks/              rake tasks (db, console, spec, ...)
+        daemon/             background daemons
+    config/
+        boot.rb             Bundler.require
+        settings.yml        public defaults (site/*, consent/*, ...)
+        settings/           per-env overrides, *.local.yml gitignored
+        database.rb         <%= @app.camel %>Config.database.url -> DB constant
+        initializers/       numbered, load in filename order
+    db/migrate/, db/seeds/, db/seeds.rb
+    locales/                YAML translations
+    assets/stylesheets/     Tailwind entry points
+    assets/javascripts/     app.js, admin.js, push.js, upload.js
+    public/                 static files served by :public
+    spec/{models,web,daemons,browser}/
+    bin/                    dev, setup, console, daemon launchers
+    deploy/                 Caddyfile, logrotate, systemd units
+
+### Where things live
+
+    model + spec + migration      roda g model NAME, --plural for irregulars
+    route + views + spec          roda g route NAME, after roda g model NAME
+    bare migration                roda g migration NAME, snake_case, empty change block
+    daemon                        roda g daemon NAME [--channel=CHAN], LISTEN/NOTIFY by default, swap run_listening for run_polling for a poller
+    Roda plugins                  config/initializers/4*_*.rb and 5*_*.rb
+    infrastructure (DB, mail, Redis)   config/initializers/1*_*.rb, 2*_*.rb, 3*_*.rb
+
+### Configuration tiers
+
+Pick the file by environment and by whether the value is secret:
+
+    config/settings.yml              env-neutral, public, committed    company name, contact mail, from address, governing law
+    config/settings/<env>.yml        per env, public, committed        redis.url, site.domain, allowed_hosts
+    config/settings/<env>.local.yml  per env, secret, gitignored       DB URLs, Rodauth and consent secrets, SMTP credentials, VAPID keys
+    SettingSystemDefault (DB)        runtime, admin tunable            max_invalid_logins, password_minimum_length
+
+The YAML layers feed one frozen <%= @app.camel %>Config constant through the config gem, set up in config/initializers/02_app_config.rb, for instance <%= @app.camel %>Config.site.company.name or <%= @app.camel %>Config.database.url.
+Merge order, later wins: settings.yml, settings/<RACK_ENV>.yml, settings/<RACK_ENV>.local.yml, then SETTINGS__FOO__BAR=value environment variables as the emergency hatch.
+The local files are written by rake secrets:install, rake secrets:print emits the production one.
+
+Before going live every [...] placeholder under site.* in config/settings.yml has to be replaced (E-handelslag 2 § 7, EU 2000/31/EC Art. 5, GDPR Art. 13) and the real domain set in config/settings/production.yml, the legal pages under /legal/ and the footer read from <%= @app.camel %>Config.site.*.
+
+## Running
+
+### Application logging
+
+Two logs with different purposes: the audit log (PostgreSQL, see GDPR) answers *who did what* and is the business record; the application log answers *what is the system doing* and goes to stdout — your terminal under `bin/dev`, journald in production. The application log carries: a boot line per web process, every mail delivery (recipient and subject, never bodies), daemon activity (`[push_sender] pushed ...`), rack-attack blocks, and 500 traces. Development adds a request line per hit, SQL with timings, and an echo of every audit event; production prints none of those three. Everything flows through `FilteredLogger` (`config/initializers/01_logger.rb`), which masks `SENSITIVE_PARAMS` in hashes and in query-string shaped text. Log from app code via `<%= @app.camel %>.logger.info(...)` — reserve it for operational events, business facts belong in the audit log.
+
+
+Web, dev:
+
+    bin/dev
+
+foreman runs Puma and one tailwindcss --watch per :assets bundle, bundle exec puma config.ru works too once rake tailwind:build has run.
+
+Web, prod:
+
+    sudo systemctl start <%= @app.snake %>.service
+
+The deploy script has to run bundle exec rake tailwind:build first since the app fingerprints the compiled CSS at boot but does not build it, the unit's ExecStartPre runs rake deploy:check, see below.
+
+Daemons, dev: bin/dev runs push_sender and gdpr_worker through Procfile.dev (roda g daemon appends new ones), or start one alone in the foreground:
+
+    bin/push_sender
+    bin/gdpr_worker
+    bin/shrine_clean_cache    # oneshot sweep, prod runs it from a systemd timer
+
+Daemons, prod: one systemd unit per daemon, copy deploy/systemd/<%= @app.snake %>-push-sender.service for a long-running one or <%= @app.snake %>-audit-partition.{service,timer} for a cron-like one and swap ExecStart to bundle exec bin/<name>.
+
+Console, boots config/console.rb with DB, models, <%= @app.camel %>Mailer, routes and helpers:
+
+    bundle exec rake irb
+    bundle exec rake irb[production]
+
+Heartbeat probes:
+
+    GET /heartbeat/live     process is up
+    GET /heartbeat/db
+    GET /heartbeat/redis
+    GET /heartbeat          combined JSON
+
+Secrets:
+
+    bundle exec rake secrets:rotate
+    bundle exec rake secrets:print > config/settings/production.local.yml
+
+rotate overwrites consent.signing_key, consent.ip_hash_salt and the VAPID keypair in settings/{development,test}.local.yml and keeps the comments, the production file then needs the SMTP credentials and the prod DB host and is deployed at mode 0600.
+
+### Deploy pre-flight checks
+
+bundle exec rake deploy:check runs every guard the Puma unit needs before it binds its socket, the unit's ExecStartPre calls it and a failure aborts the start with the reasons in journalctl -u <%= @app.snake %>.
+
+    settings.placeholders   no [ORG NR] / [EMAIL] / [STREET] markers left under <%= @app.camel %>Config.site.{company,address,contact,regulator}
+    database.web            <%= @app.camel %>Config.database.url connects and SELECT 1 returns
+    database.app            same for <%= @app.camel %>Config.database.app_url
+    redis                   PING on the REDIS pool returns PONG
+    mail.smtp               every <%= @app.camel %>Config.mail.accounts.<name>.smtp.{address,user_name,password} is set
+    audit.partitions        the current and the next audit partition exist, otherwise writes land in audit_log_default
+    assets.tailwind         assets/stylesheets/.compiled/*.css present and non-empty
+
+Each check prints OK or the reason, then the task exits 1 with a numbered summary.
+SKIP_DEPLOY_CHECKS=1 in the unit environment (systemctl edit <%= @app.snake %>, an Environment= line under [Service]) skips them when an operator knows better.
+
+## Database
+
+    rake db:up                    migrate to latest, RACK_ENV or development
+    rake db:up[production]
+    rake db:down                  all the way down
+    rake db:down[5]               down to version 5
+    rake db:down[5,production]
+    rake db:bounce                down then up
+    rake db:seed                  reference data from db/seeds/
+    rake db:seed[test]
+
+db:seed is idempotent, ON CONFLICT DO NOTHING skips rows whose primary key exists, so re-running after appending rows to a CSV is safe.
+A new seed table is a CSV at db/seeds/<NN>_<table>.csv, the numeric prefix orders the load, FK parents first, then rake db:seed and rake db:seed[test].
+
+Sequel model plugins on by default: :auto_validations, :require_valid_schema, :subclasses (not in development).
+DB extensions loaded in config/database.rb: :pg_auto_parameterize (every literal becomes a bound parameter), :pg_array, :pg_interval, :pg_range, :pg_multirange, :pg_enum, :pg_timestamptz, :pg_extended_date_support (dates before 1900 and after 9999), :pg_json.
+
+### Database users
+
+The HTTP layer runs as a web PostgreSQL role with DML only, migrations, rake tasks, daemons, the console and the test boot run as an app role that owns the schema, so a SQL injection in a request handler cannot drop tables or alter the schema.
+ENV['DATABASE_ROLE'] picks the role:
+
+    config.ru (puma)                 web (default)   <%= @app.camel %>Config.database.url
+    rake db:*, rake irb              app             <%= @app.camel %>Config.database.app_url, falls back to database.url
+    bin/push_sender, any daemon      app             <%= @app.camel %>Config.database.app_url, falls back
+    rake test:*, rspec               web for spec/web and spec/browser, app elsewhere, web specs also open ADMIN_DB on app_url
+
+bin/setup provisions roles and databases, it reads the role names and passwords from config/settings/development.local.yml (database.app_url is app, database.url is web), creates both roles over a superuser psql connection (peer auth as your OS user is usually enough) and creates <%= @app.snake %>_development and <%= @app.snake %>_test owned by the app role.
+The owner matters since PostgreSQL 15+ only lets the owner create objects in public, and migrations run as the app role.
+rake secrets:install fills in random passwords, edit config/settings/development.local.yml afterwards if you need specific ones:
+
+    database:
+      url:     postgres://<%= @app.snake %>_web:secret@localhost:5432/<%= @app.snake %>_development
+      app_url: postgres://<%= @app.snake %>_app:secret@localhost:5432/<%= @app.snake %>_development
+
+By hand, or when bin/setup reports it cannot create roles, run once as a superuser:
+
+    CREATE ROLE <%= @app.snake %>_app LOGIN PASSWORD 'secret';
+    CREATE ROLE <%= @app.snake %>_web LOGIN PASSWORD 'secret';
+    ALTER DATABASE <%= @app.snake %>_development OWNER TO <%= @app.snake %>_app;
+    ALTER DATABASE <%= @app.snake %>_test        OWNER TO <%= @app.snake %>_app;
+
+lib/tasks/db.rake then grants the web role DML on the tables and sequences the app role creates and installs an ALTER DEFAULT PRIVILEGES rule so later migrations auto-grant, the target role is parsed from <%= @app.camel %>Config.database.url, it runs after every rake db:up, db:down and db:bounce and is idempotent.
+Single-user dev: point both URLs at your own superuser, role creation becomes a no-op, the DB ends up owned by you and the grants collapse to nothing.
+
+### Audit log
+
+Append-only trail under the audit_log PostgreSQL schema, one row per security-relevant event (login, password change, role grant, impersonation, data export, ...) keyed by uuidv7() and partitioned by quarter, or by month or year through AuditLog::PARTITION_CADENCE.
+Requires PostgreSQL 18 or later (uuidv7(), VIRTUAL generated columns).
+
+Two APIs with the same kwargs, AuditLog.record works anywhere (rake, daemons, routes), log_audit is the route convenience that fills in request_id, session_id and ip_address, mixed in by config/initializers/55_audit_log.rb:
+
+    r.post 'login' do
+      user = User.authenticate(r.params['email'], r.params['password'])
+      if user
+        log_audit(action: 'user.login', actor_type: :user, actor_id: user.id)
+      else
+        log_audit(action: 'user.login', actor_type: :user, status: :failure, error: 'invalid credentials')
+      end
+      r.redirect '/'
+    end
+
+    AuditLog.record(action: 'data.export', actor_type: :system, actor_id: user.id, payload: { rows: rows.size })
+
+Action codes have to exist in audit_log.actions before they are logged, AuditLog.record raises with a copy-pasteable snippet otherwise.
+The bundled codes (user.*, admin.*, rbac.*, authorization.denied, system.data.*) are seeded by db/migrate's create_audit_log, register your own from the console:
+
+    AuditAction.create(code: 'order.placed', category: 'orders', description: 'Order placed')
+    AuditAction.refresh_cache!
+
+refresh_cache! drops the in-memory code to id map so the running app sees the new row, a restart does the same.
+
+Partitions: bin/setup creates five (current plus four ahead through audit:add_next[5]), rollover afterwards is one of:
+
+    bundle exec rake audit:add_next[2]
+    bundle exec rake audit:add[2027-Q1]
+
+add takes YYYY-MM, YYYY-Qn or YYYY.
+PARTITION_CADENCE in models/audit_log.rb sizes new partitions, :monthly, :quarterly (default) or :yearly, forward only, existing partitions keep their size.
+The systemd timer fires daily at 03:15 and is safe to run at any cadence since the task is CREATE TABLE IF NOT EXISTS:
+
+    sudo cp deploy/systemd/<%= @app.snake %>-audit-partition.{service,timer} /etc/systemd/system/
+    sudo systemctl daemon-reload
+    sudo systemctl enable --now <%= @app.snake %>-audit-partition.timer
+
+Impersonation rides on the row as metadata.impersonator_id, actor_type and actor_id stay whatever the call site passed (the target user).
+log_audit merges impersonator_id in by itself under an impersonated session, so no call site needs to know:
+
+    log_audit(action: 'user.view_profile', actor_type: :user, actor_id: account.id)
+    # normal session        metadata = {}
+    # impersonated session  metadata = { impersonator_id: <admin id> }
+
+The session contract is one extra key, account_id stays the admin's id in both cases so Rodauth's view (and :active_sessions) is undisturbed, impersonating_as holds the target's id during impersonation.
+CurrentAccountHelper.lookup resolves impersonating_as first, so current_account is the target everywhere (route helpers, locale_kit's user_locale_resolver) while Rodauth still sees the admin in session_value, logout, password change and active_sessions act on the admin.
+The routes live in routes/admin.rb, POST /admin/impersonate behind require_privilege! 'accounts.impersonate' with an admin.impersonate.start row, POST /admin/stop-impersonating with admin.impersonate.stop.
+The navbar typeahead (views/_impersonate_picker.erb and assets/javascripts/admin.js) searches non-locked accounts through GET /admin/accounts/search and posts the chosen id, picker and banner render only for accounts.impersonate holders, the target id travels in the body so one route_csrf token covers each path.
+A VIRTUAL generated column impersonator_id projects metadata->>'impersonator_id', the partial index idx_audit_log_impersonator covers "everything done as user X by impersonator Y".
+
+Grants: the migration gives the web role INSERT on audit_log.audit_log and SELECT on the lookups, no UPDATE or DELETE, plus an explicit REVOKE UPDATE, DELETE, TRUNCATE FROM PUBLIC, so a compromised web layer can write to the log but not change it.
+db.rake's grant_web_privileges! is scoped to schema public and never touches audit_log.
+
+Retention is partition level:
+
+    ALTER TABLE audit_log.audit_log DETACH PARTITION audit_log.audit_log_2024_05;
+    DROP TABLE audit_log.audit_log_2024_05;
+
+## Web push
+
+A second channel next to the mailer, on the web-push gem (https://github.com/pushpad/web-push), the plumbing is wired and you decide what to notify about.
+
+* VAPID keys are a base64 EC keypair handled by the secrets tasks, secrets:install and secrets:print write web_push.public_key and private_key into settings/<env>.local.yml, secrets:rotate regenerates them and rotating invalidates every subscription so clients have to re-subscribe, web_push.subject (the VAPID sub claim) lives in settings.yml, config/initializers/60_web_push.rb assembles <%= @app.camel %>::VAPID_OPTIONS
+* Subscribe: the Enable notifications toggle on views/account/profile.erb runs assets/javascripts/push.js, permission, service worker at /service-worker.js (root scope, served by :public), PushManager.subscribe with the public key, then POST /push/subscribe (routes/push.rb, form-encoded so route_csrf reads _csrf) upserts a push_subscriptions row keyed on the unique endpoint, POST /push/unsubscribe deletes it
+* Send: NOTIFY send_push with an account id as payload, the push_sender daemon (lib/daemon/push_sender.rb) loads that account's subscriptions and WebPush.payload_sends each one, pruning endpoints the push service answers 404 or 410 for, edit #push_message for your payload, public/service-worker.js renders { title, body, url }
+
+From the console with bin/push_sender running:
+
+    DB.notify(:send_push, payload: account.id.to_s)
+
+From psql:
+
+    psql <%= @app.snake %>_development -c "NOTIFY send_push, '1'"
+
+In production the daemon runs under deploy/systemd/<%= @app.snake %>-push-sender.service.
+
+## Flags and A/B tests
+
+Both are Redis-backed with no mounted third-party UI, no flipper-ui and no Split::Dashboard since those clash with the global check_csrf! and the app-owned CSP, every admin surface is a route of our own.
+
+### Feature flags
+
+flag?(key) in helpers/feature_flag_helper.rb wraps Flipper.enabled?(key, current_account), the account is the actor so a percentage-of-actors rollout buckets each user the same way every time, anonymous requests fall back to the boolean or percentage-of-time gate, Account exposes flipper_id for this.
+GET /admin/flags in routes/admin.rb lists flags and state behind flags.read, enable, disable, set percentage and register post to /admin/flags[/:key] behind flags.manage and are audited as admin.flag.update, the nav link shows for flags.read holders.
+
+    rake flags:list
+    rake flags:enable[key]
+    rake flags:disable[key]
+    rake flags:percentage[key,N]
+
+    if flag?(:new_dashboard)
+      # new code path
+    end
+
+### A/B testing
+
+ab_test(:experiment, 'control', 'variant') assigns and persists a per-visitor variant in the Rack session, ab_finished(:experiment) records a conversion, both in helpers/split_helper.rb.
+Assignment and conversion tracking is profiling, so both helpers no-op until the visitor has consented to the :analytics category and unconsented visitors always get the control alternative, if your DPO clears an experiment as non-tracking bypass the gate on purpose.
+Results are read with rake split:results, QA can force a variant with ?ab_test[experiment]=alt, handled by Split::Helper without middleware.
+
+## GDPR
+
+Self-service export (Art. 15/20) and erasure (Art. 17) live under /account/gdpr behind Rodauth's confirm-password, each action only enqueues a gdpr_requests row and NOTIFYs the gdpr_request channel, lib/daemon/gdpr_worker.rb fulfils it as the app role, which unlike the web role may read the audit_log for the export and redact it for the erasure.
+
+* Export: Gdpr.export(account) builds account, profile, roles and privileges, settings, push subscriptions and the account's own audit trail, mailed as a JSON attachment
+* Erasure: Gdpr.erase! is anonymize and retain, the web route closes the account (status_id 3) and logs the user out at once, the daemon then deletes the profile (name, personnummer), scrubs the email, drops the credential and session tables and redacts the account's audit_log PII, what remains is a pseudonymized skeleton (the accounts row with scrubbed email and deleted_at, roles, privileges, settings, the redacted trail), lawful under Art. 17(3)(b)/(e) only while a retention basis holds
+* Purge: rake audit:drop_partitions_before[cutoff] calls Gdpr.purge_retained! after dropping partitions, once no audit row references an erased account its skeleton is hard-deleted (Art. 5(1)(e))
+
+Staff-run equivalents after identity verification:
+
+    rake gdpr:export[account_id]
+    rake gdpr:erase[account_id]
+
+The worker runs under deploy/systemd/<%= @app.snake %>-gdpr-worker.service in production.
+Gdpr.export and Gdpr.erase! cover the scaffold's own tables, your own per-user tables go into lib/gdpr.rb.
+
+## Uploads and protected serving
+
+The Shrine infrastructure is wired: the shrine, image_processing and ruby-vips gems, config/initializers/37_shrine.rb with storage under upload/ outside public/ so bytes are only reachable through an authenticated route, the gitignored upload/ dir, and the browser side, views/_upload_zone.erb plus assets/javascripts/upload.js, drag and drop, folder drops with their structure kept and a progress bar per file, posting each file to the upload_endpoint the generated route mounts.
+The size cap is the file_upload_max_size system setting, 20 MB by default.
+The flow itself is generated:
+
+    roda generate upload document          # --plural for irregulars
+
+It creates models/document_uploader.rb and models/document.rb, a create_documents migration, routes/documents.rb with the direct-upload mount at /documents/cache and authenticated per-account serving with thumbnails, views/documents/index.erb with the drop zone and cached-upload replay, and spec/web/documents_spec.rb driving the whole flow. helpers/upload_serving.rb is shared by every upload resource and generated once, re-registering it is a no-op. Each resource gets its own table, route, views and spec, generate as many as the app needs, then rake db:up.
+Add a MIME allowlist to the generated uploader before accepting arbitrary uploads.
+
+Limits
+
+A folder drop is a burst of requests, so each generated endpoint gets its own ceiling in config/initializers/25_rack_attack.rb, _upload_zone.erb caps one drop client-side at max_files (100 by default) so a legitimate user never reaches it:
+
+    Rack::Attack.throttle('direct-upload/ip', limit: 120, period: 60) do |req|
+      req.ip if req.post? && LocaleKit.strip_locale_prefix(req.path) == '/documents/cache'
+    end
+
+Raise file_upload_max_size, this throttle and the Caddy body cap below together for an app that takes thousands of files or very large ones.
+
+These routes serve by id at extensionless URLs, so :type_routing (see Format dispatch) leaves them alone and the browser gets the filename from Content-Disposition.
+A pretty /reports/2026-q3.pdf download while pdf is a registered format has to be streamed through a route and not r.public, since r.public looks the file up by the stripped path /reports/2026-q3 and misses, r.on 'reports', String still matches as only the extension is stripped, and r.real_remaining_path has the full name.
+
+Caddy X-Accel offload
+
+Into the reverse_proxy block in deploy/Caddyfile:
+
+    reverse_proxy unix//var/www/<%= @app.snake %>/tmp/puma.sock {
+      trusted_proxies static private_ranges
+      header_up X-Real-IP {remote_host}
+
+      # Fires only on an upstream response carrying X-Accel-Redirect, which only serve_shrine_file sets after authorizing
+      # A direct GET to /upload/* is proxied to Puma and 404s without the header, the rewrite target is app-built so it cannot escape upload/
+      @accel header X-Accel-Redirect *
+      handle_response @accel {
+        root    * /var/www/<%= @app.snake %>
+        rewrite * {rp.header.X-Accel-Redirect}
+        file_server
+      }
+    }
+
+At site level next to reverse_proxy, above file_upload_max_size so Shrine's 413 stays the real limit, today neither Caddy nor Puma caps a body:
+
+    request_body {
+      max_size 25MB
+    }
+
+
+## Authentication and authorization
+
+Rodauth (https://rodauth.jeremyevans.net/) with a thin RBAC layer and an account_profiles table written in the same transaction as the account row.
+
+### Enabled Rodauth features
+
+Configured in config/initializers/57_rodauth.rb:
+
+* Account creation and email verification with grace period
+* Login, logout, remember me
+* Password reset, change password, change login with verify-login-change
+* Close account, confirm password
+* Account expiration, inactivity is tracked but auto-expiry is off, see account_expired? { false }
+* Session expiration, lockout, active sessions
+* Password complexity, common and reused passwords refused
+* Argon2 hashing
+* OTP/TOTP with lockout, unlock and recovery codes
+* Internal requests, JSON responses
+* i18n through rodauth-i18n
+
+The JWT features (jwt, jwt_cors, jwt_refresh) are commented out in the initializer, uncomment and add rodauth.jwt_secret to config/settings/<env>.local.yml.
+
+### Routes
+
+r.rodauth runs at the top of the route block in <%= @app.snake %>.rb with prefix '/account', so everything sits under it: /account/login, /account/logout, /account/create-account, /account/verify-account, /account/reset-password-request, /account/reset-password, /account/change-password, /account/change-login, /account/close-account, /account/confirm-password, /account/otp-auth, /account/otp-setup, /account/otp-disable, /account/recovery-auth, /account/recovery-codes, /account/remember and a few more.
+The app's own /account/* pages (profile, gdpr) hang under hash_branch('account') in routes/account.rb so the namespace stays one.
+
+### Password hash isolation
+
+Rodauth's recommended PostgreSQL pattern with SECURITY DEFINER functions.
+The app role plays Rodauth's ph role, it owns rodauth_secrets.account_password_hashes and the rodauth_get_salt and rodauth_valid_password_hash functions, the web role plays Rodauth's app role with EXECUTE on the two functions and INSERT, UPDATE, DELETE on the table but no SELECT, so a SQL injection in the web layer cannot dump hashes.
+db.rake's grant_web_privileges! only grants on schema public, the explicit grants in db/migrate's create_accounts are the only web-role permissions in rodauth_secrets.
+
+### Account profile
+
+Every account has exactly one account_profiles row, 1:1 on accounts.id, the fields are NOT NULL and collected by the create-account form override in views/rodauth/create-account.erb, before_create_account validates them and after_create_account inserts the row in the same transaction, so a failed profile insert rolls the account back.
+To add or rename fields:
+
+1. Edit db/migrate/0*_create_account_profiles.rb, or add a migration in an existing project
+2. Update views/rodauth/create-account.erb
+3. Update the validator and inserter in config/initializers/57_rodauth.rb
+
+### RBAC
+
+Five tables with text primary keys so queries read without a join:
+
+* privileges, fine-grained capabilities such as 'accounts.delete'
+* roles, bundles of privileges such as 'admin' and 'user'
+* account_roles, accounts have many roles
+* role_privileges, roles have many privileges
+* account_privileges, direct grants for one-offs that do not justify a role
+
+An account has a privilege through account_privileges or through account_roles and role_privileges.
+The migration seeds two roles (admin, user) and seven privileges (accounts.read, accounts.update, accounts.delete, accounts.impersonate, accounts.unlock, flags.read, flags.manage), admin gets all seven.
+The join tables name their columns role_id and privilege_id although the referenced keys are the text columns role and privilege, that suffix matters since Sequel derives a many_to_one's key from the association name and a column named role would make many_to_one :role shadow the column reader and recurse into SystemStackError.
+Account#all_privileges runs one UNION query and memoises per instance, current_account hands the same instance to every check in a request so a route gating on several privileges still queries once, account.reload drops the memo.
+
+    r.is 'admin' do
+      require_privilege! 'accounts.delete'
+    end
+
+    r.get 'orders' do
+      if current_account.privilege?('orders.read')
+        view 'orders/index'
+      else
+        r.halt(403)
+      end
+    end
+
+require_privilege!(*names) is mixed into the route scope by helpers/authorization_helper.rb, halts with 403 and writes an authorization.denied row, Account#privilege?(*names) is the same all-of check on an Account instance, so it works in rake tasks, daemons and the console too.
+
+### Managing roles and privileges
+
+The tables are plain rows.
+For one-off work psql as the app role, the only one with INSERT on them:
+
+    psql "$(ruby -ryaml -e 'puts YAML.safe_load_file("config/settings/development.local.yml")["database"]["app_url"]')"
+
+    INSERT INTO roles (role) VALUES ('editor');
+    INSERT INTO privileges (privilege) VALUES ('orders.update') ON CONFLICT DO NOTHING;
+    INSERT INTO role_privileges (role_id, privilege_id) VALUES ('editor', 'orders.update');
+    INSERT INTO account_roles (account_id, role_id) VALUES (5, 'admin');
+    DELETE FROM account_roles WHERE account_id = 5 AND role_id = 'admin';
+    INSERT INTO account_privileges (account_id, privilege_id) VALUES (5, 'accounts.impersonate');
+
+Raw SQL leaves no audit trail, use the models when the change should be recorded, AccountRole.create(account_id: 5, role_id: 'admin').
+For day-to-day work build an admin UI on the Role, Privilege and Account models, Account#all_privileges, Role#privileges and Privilege#roles are wired.
+
+### Auditing access changes
+
+Every change to the five RBAC tables is logged by the Sequel model hooks in lib/rbac_audit.rb, handing out a role as well as redefining what a role may do:
+
+    rbac.account_role.grant / .revoke          an account gains or loses a role
+    rbac.account_privilege.grant / .revoke     an account gains or loses a direct privilege
+    rbac.role_privilege.grant / .revoke        a role gains or loses a privilege
+    rbac.role.create / .update / .delete       a role is defined, re-described or removed
+    rbac.privilege.create / .update / .delete  a privilege is defined, re-described or removed
+
+The payload is the row that changed, rbac.*.update adds changed with [before, after] per column.
+Hooking the models instead of the admin routes means a grant from a rake task, a daemon or rake irb is recorded like one from the UI, the actor comes from AuditContext, in a request config/initializers/55_audit_log.rb publishes a lazy resolver so the row gets the signed-in account plus request_id, session_id and ip_address (under impersonation the actor is the impersonated account and the admin lands in metadata.impersonator_id), everywhere else the actor is :system unless the change is wrapped:
+
+    AuditContext.as(actor_type: :system, actor_label: 'rake seed:admins') do
+      AccountRole.create(account_id: 1, role_id: 'admin')
+    end
+
+Raw SQL and dataset writes such as AccountRole.where(account_id: id).delete skip the hooks on purpose, Gdpr.delete_skeleton! uses the latter and logs system.data.erase for the erasure as a whole.
+
+### Audit log integration
+
+Rodauth's own audit_logging feature is off, the after_* hooks in the initializer call AuditLog.record so authentication events land in audit_log.audit_log with everything else:
+user.account.create, user.account.verify, user.account.close, user.login (status carries success or failure, bad passwords share the action), user.logout, user.password.change, user.password.reset, user.password.reset_request, user.email.change, user.email.verify, user.otp.setup, user.otp.disable, user.otp.auth, user.otp.unlock, user.lockout, user.lockout.clear, user.remember.set, plus authorization.denied from require_privilege! and the rbac.* codes above.
+
+### Rodauth views
+
+Rodauth ships Bootstrap-styled .str templates, config/initializers/57_rodauth.rb sets template_opts views: 'views/rodauth' and every view for every enabled feature is overridden there with daisyUI ERB:
+
+* Core: create-account.erb (with the account_profile fields), login.erb, logout.erb, verify-account.erb, verify-account-resend.erb, reset-password-request.erb, reset-password.erb, change-password.erb, change-login.erb, close-account.erb, confirm-password.erb, remember.erb
+* Lockout: unlock-account-request.erb, unlock-account.erb
+* 2FA: two-factor-manage.erb, otp-setup.erb (QR code and secret), otp-auth.erb, otp-disable.erb, otp-unlock.erb, recovery-auth.erb, recovery-codes.erb, add-recovery-codes.erb
+
+All of them use the daisyUI form shape, fieldset.fieldset, label.block with a span and an input.input w-full, btn.btn-primary w-full or btn-error for destructive actions, labels and button copy come from rodauth-i18n so the views work in every locale.
+To change one, edit the file.
+For a view that is not overridden (JWT, email-auth) copy the source from the gem and restyle:
+
+    cp $(bundle info rodauth --path)/templates/email-auth-request-form.str views/rodauth/email-auth-request-form.erb
+
+### First admin
+
+bin/setup migrates but creates no user.
+Sign up in the browser, verify through the link in the captured mail (tmp/mail/*.eml in dev) or by flipping the status, then promote:
+
+    psql "$(ruby -ryaml -e 'puts YAML.safe_load_file("config/settings/development.local.yml")["database"]["app_url"]')" <<SQL
+      UPDATE accounts SET status_id = 2 WHERE id = 1;
+      INSERT INTO account_roles (account_id, role_id) VALUES (1, 'admin');
+    SQL
+
+## UI and styling
+
+Tailwind v4 and daisyUI (https://daisyui.com/).
+@tailwindcss/cli, daisyui and @tailwindcss/typography are npm dev dependencies pinned in package.json, bin/setup runs npm install before the first CSS build.
+daisyUI has about 50 components (btn, card, alert, navbar, dropdown, input, select, hero, footer, ...) and 32 themes, switched with <html data-theme="...">, prose and prose-sm come from @tailwindcss/typography and daisyUI maps the prose colours onto the active theme.
+
+### Source layout
+
+    assets/stylesheets/
+        app.css            Tailwind entry for the :app bundle
+        typography.css     imported by app.css
+        .compiled/         built output, gitignored
+            app.css
+
+app.css is the only entry shipped:
+
+    @import "tailwindcss";
+    @plugin "@tailwindcss/typography";
+    @plugin "daisyui" {
+      themes: fantasy --default, sunset --prefersdark;
+    }
+    @plugin "daisyui/theme";
+    @import "./typography.css";
+
+Plugins resolve from node_modules/, versions are pinned in package.json.
+Design tokens go in an @theme block, Tailwind v4 exposes them as CSS custom properties (var(--font-sans)) and as utilities (font-sans), daisyUI's semantic palette (base-100, base-content, primary, success, warning, error, ...) covers app colours and can be overridden per theme inside the daisyui plugin block.
+
+### Build pipeline
+
+Dev: bin/dev runs puma and one tailwindcss --watch per bundle, the watcher writes .compiled/<bundle>.css on every change.
+Prod: bundle exec rake tailwind:build compiles each bundle with --minify, Roda's :assets compile_assets (run at production boot by 43_static.rb) then fingerprints the output, so the deploy script has to run tailwind:build BEFORE the app starts, bin/setup does it on first install.
+
+### Adding CSS to a bundle
+
+Tailwind v4's CLI takes one input, so files join a bundle by @import from that bundle's entry:
+
+    @import "tailwindcss";
+    @plugin "daisyui";
+
+    @import "./components/buttons.css";
+    @import "./components/forms.css";
+
+The watcher follows the import graph, no Procfile or config change.
+
+### Adding a bundle
+
+1. Create the entry, assets/stylesheets/admin.css, with at least @import "tailwindcss"; @plugin "daisyui";
+2. Uncomment the matching entry in the css: map in config/initializers/43_static.rb
+3. Uncomment the matching css_admin: line in Procfile.dev
+
+The two files carry the same commented-out lines so they stay aligned by hand.
+
+### Theming
+
+fantasy is the light default and sunset the dark variant, set in assets/stylesheets/app.css:
+
+    @plugin "daisyui" {
+      themes: fantasy --default, sunset --prefersdark;
+    }
+
+--default applies when <html data-theme> is unset, --prefersdark under @media (prefers-color-scheme: dark), the layout ships <html> without data-theme so the OS preference decides.
+Other themes: any of daisyUI's 32 built-ins in place of fantasy and sunset.
+One fixed theme: <html data-theme="fantasy"> in views/layout.erb.
+A switcher: a <select> and a few lines of JS setting document.documentElement.dataset.theme, daisyUI's theme generator (https://daisyui.com/theme-generator/) emits a block for a custom palette.
+The two <meta name="theme-color"> literals at the top of views/layout.erb (#faf7f5 light, #202020 dark) are read by the browser before any CSS loads, so they cannot follow the theme and have to be updated by hand when the themes change.
+
+### Own utilities and components
+
+* Utilities: @layer utilities { .my-thing { ... } } in app.css or a file it imports
+* Components: @layer components { .card-fancy { @apply card bg-base-200 shadow-xl; } }
+* daisyUI options (themes, prefix, logs): inside the @plugin "daisyui" { ... } block
+
+### Layout shell
+
+views/layout.erb is the daisyUI chrome every page renders through:
+
+* header .navbar, the app name linking home, then a user-state branch (a dropdown with email, change password, change email and sign out when current_account, otherwise a Sign in button), then the language switcher when more than one locale exists, sign out is a hidden form with csrf_tag('/account/logout') that the dropdown's <button form="logout-form"> submits
+* main.container.mx-auto.p-4.grow holds the page (<%%== yield %>)
+* footer with the legal links and the cookie choices button, replace with your own
+* flash[:notice] and flash[:error] render as a fixed bottom-right toast, alert-info and alert-error, gone on the next page load
+* the consent banner while no consent is recorded and the preferences popover always
+* head: title, description, canonical, Open Graph, hreflang, favicons and manifest through views/_head_meta.erb, override per page with @page_title, @page_description, @canonical_url, @og_image, @og_type in the route
+
+## Asset bundles and consent
+
+:assets groups split CSS and JS by section (:app, :admin, :checkout, ...), each group maps one source file under assets/{stylesheets,javascripts}/.
+Consent gating declares which groups need which consent category, groups not listed render unconditionally.
+A bundle can be admin-only, consent-gated, both or neither.
+
+### Gating a bundle
+
+Gate analytics.js on the :analytics category:
+
+1. Drop the source at assets/javascripts/analytics.js
+2. Register the bundle in config/initializers/43_static.rb
+3. Declare the gate in config/initializers/52_consent_kit.rb
+4. Emit it in views/layout.erb
+
+    plugin :assets,
+           css: { app: %w[.compiled/app.css] },
+           js:  {
+             app:       'app.js',
+             analytics: 'analytics.js'
+           },
+           css_dir: 'stylesheets',
+           js_dir:  'javascripts',
+           group_subdirs: false
+
+JS bundles are listed as-is, CSS bundles by their compiled output, the Tailwind sources are configured in Procfile.dev and driven by rake tailwind:build.
+
+    ConsentKit.configure do |c|
+      c.gated_bundles = {
+        analytics: %i[analytics],
+        marketing: %i[fb_pixel]
+      }
+    end
+
+Key is a consent category (:necessary, :functional, :analytics, :marketing, :social), value the :assets group names that need it, a bundle sits under one category only.
+
+    <%%== consented_assets(:js, :app) %>
+    <%%== consented_assets(:js, :analytics) %>
+
+### Gating decision
+
+consented_assets(type, bundle) looks the bundle up in gated_bundles, listed under a category it returns assets([type, bundle]) when consented?(category) holds and '' otherwise, not listed it always returns assets([type, bundle]).
+For conditional content that is not a bundle use consented? directly:
+
+    <%% if consented?(:social) %>
+      <iframe src="https://www.youtube.com/embed/abc"></iframe>
+    <%% end %>
+
+## Tests
+
+    rake test:all      model, web, daemon, locale, browser and quality, with SimpleCov
+    rake test:model
+    rake test:web
+    rake test:daemon
+    rake test:locale   key parity across locales/*.yml
+    rake test:browser
+
+### Execution
+
+Each test:* task runs one rspec subprocess against its directory, test:all chains them (model, web, daemon, locale, browser, then quality:all, rubocop, erb_lint, bundler-audit and rubycritic) on the shared <%= @app.snake %>_test database, which test:db bounces and seeds once at the start, and prints a summary table with each suite's examples and failures and a merged coverage figure.
+DB state is shared and not isolated per example, rows from earlier examples are visible to later ones, so a spec that reads existing state (count, first, last, order by time) has to scope by something unique to the example, a random email, an account_id, a request_id, the audit helpers in spec/support/audit_log_helpers.rb take those filters for that reason.
+Mail::TestMailer.deliveries IS cleared per example by a before hook in spec_helper.rb.
+
+    spec/models/   :model   Sequel models, account_spec.rb, authorization_spec.rb, rbac_audit_spec.rb
+    spec/web/      :web     routes over Rack::Test, auth_spec.rb, admin_spec.rb
+    spec/daemons/  :daemon  daemon classes, call handle_<channel> and tick directly, never .run, bundled for push_sender and gdpr_worker
+
+### Browser tests
+
+Playwright (https://playwright.dev/) drives the real UI in firefox, chromium or webkit and axe-core (https://github.com/dequelabs/axe-core-gems) checks accessibility, two subdirs plus spec/browser/role_boundary_spec.rb at the top level:
+
+    spec/browser/wcag/   each example visits a URL and asserts be_axe_clean, always firefox since axe rules are browser-independent, auth_pages_spec.rb and legal_pages_spec.rb
+    spec/browser/uat/    behavioural specs through the UI, honours the browser argument, auth_spec.rb, create_account_form_spec.rb, profile_form_spec.rb, otp_lifecycle_spec.rb, consent_nojs_spec.rb, upload_spec.rb
+
+### Running browser tests
+
+    rake test:browser                  firefox
+    rake test:browser[chromium]
+    rake test:browser[webkit]
+    rake test:browser:wcag             always firefox
+    rake test:browser:uat
+    rake test:browser:uat[chromium]
+
+test:browser runs the browser specs alone, they are slower than the in-process specs so use it after UI changes, test:all includes them.
+
+### Node setup
+
+The playwright-ruby-client gem (https://github.com/YusukeIwaki/playwright-ruby-client) drives the playwright npm CLI and the two have to be the same version, bin/setup reads the version the gem expects, stops if package.json disagrees and downloads the browser:
+
+    npm install --save-dev playwright@$(bundle exec ruby -e "require 'playwright'; print Playwright::COMPATIBLE_PLAYWRIGHT_VERSION")
+    npx playwright install firefox
+
+node_modules/ is gitignored, package.json and package-lock.json are committed, after a bundle update of the Playwright gems run bin/setup or the two commands again.
+
+### Other browsers
+
+bin/setup installs firefox only (about 85 MB):
+
+    npx playwright install chromium webkit
+
+A CI matrix runs rake test:browser:uat[<engine>] once per engine, the WCAG specs once on firefox.
+
+### Axe violations
+
+A failing be_axe_clean example prints the rule id (for instance color-contrast), the offending nodes, a one-line description and a dequeuniversity.com URL with the fix, Deque's axe DevTools extension (https://www.deque.com/axe/devtools/) runs the same rules in the browser.
+
+### Adding browser specs
+
+WCAG: a file under spec/browser/wcag/ with visit '/some/path' and expect(page).to be_axe_clean per example.
+UAT: a file under spec/browser/uat/ with the Capybara DSL (visit, fill_in, click_button, have_current_path), raw Playwright through Capybara.current_session.driver.browser when needed.
+The browser helper freezes an anonymous subclass of the app, so a spec can mount a test-only route on its own Class.new(<%= @app.camel %>), see spec/browser/uat/upload_spec.rb.
+
+## Code quality
+
+    rake quality:all           rubocop, erb_lint and bundler-audit as gates, then the rubycritic report, part of test:all
+    rake quality:rubocop
+    rake quality:erb
+    rake quality:audit         Gemfile.lock against ruby-advisory-db, offline
+    rake quality:audit:update  refresh the advisory db, then scan
+    rake quality:rubycritic    report in tmp/rubycritic/, never fails the build
+
+bundle exec rubocop works directly, plugins in .rubocop.yml: rubocop-rspec, rubocop-performance, rubocop-capybara, rubocop-rake, rubocop-sequel, rubocop-thread_safety.
+RubyCritic wraps reek, flay and flog, paths in .rubycritic.yml, reek tuning in .reek.yml.
+
+## Deployment
+
+* deploy/Caddyfile, automatic HTTPS (ACME DNS-01 through GleSYS), reverse_proxy to the Puma Unix socket, static security headers, asset caching, gzip and zstd, JSON access log and per-server metrics, needs a Caddy built with the DNS provider (xcaddy build --with github.com/caddy-dns/glesys), the X-Accel-Redirect block for Shrine downloads is a paste-in, see Uploads
+* deploy/logrotate/<%= @app.snake %>-caddy, daily rotation of the Caddy access log since Caddy's own roller is size based
+* deploy/systemd/<%= @app.snake %>.service, FilteredLogger and the daemons write to $stdout and journald keeps it (journalctl -u <%= @app.snake %> -f), no log files on disk
+* deploy/systemd/<%= @app.snake %>-push-sender.service and <%= @app.snake %>-gdpr-worker.service, one long-running unit per daemon
+* deploy/systemd/<%= @app.snake %>-audit-partition.{service,timer} and <%= @app.snake %>-shrine-cleanup.{service,timer}, scheduled oneshots, the next audit partition and the orphaned upload cache sweep
+
+The units expect a system-wide Ruby, ExecStart calls /usr/local/bin/bundle and ProtectHome=true hides home directories. With a version-managed Ruby (rbenv, frum, rvm) under the deploy user's home, point every ExecStart at that bundle and drop ProtectHome, .ruby-version pins the exact version the app was scaffolded with.
+
+## Plugins reference
+
+Every plugin choice is in config/initializers/4*_*.rb and 5*_*.rb, each initializer is short.
+
+### Routing
+
+:hash_branches, :hash_paths, :hash_branch_view_subdir, :named_routes, :all_verbs, :typecast_params, :typecast_params_sized_integers, :Integer_matcher_max, :halt, :pass in config/initializers/40_routing.rb.
+One hash_branch per file in routes/, views resolve under views/<branch>/<name>.erb:
+
+    # routes/orders.rb
+    class <%= @app.camel %>
+      hash_branch('orders') do |r|
+        r.get 'Integer:id' do |id|
+          @order = Order[id] or r.halt(404)
+          view('orders/show')
+        end
+      end
+    end
+
+### Rendering
+
+:render with escape: true so <%%= %> escapes, :partials, :content_for, :link_to, :h, :path in config/initializers/41_render.rb, <%%== for raw HTML.
+link_to is locale aware, locale_kit prefixes the href (string, named route symbol or object) with the current locale, so use it for internal links instead of a bare <a href="/..."> which bounces through a 302 to the default locale:
+
+    <%%== link_to 'Privacy', '/legal/privacy' %>    /<locale>/legal/privacy
+    <%%== link_to 'Orders', :orders %>              /<locale>/orders
+    <%%== link_to 'Order', @order %>                /<locale>/orders/1
+    <%%= h @order.notes %>
+    <%%== render('shared/_card') %>
+
+### Format dispatch
+
+Roda's :type_routing in config/initializers/40_routing.rb negotiates on the URL extension (/orders/1.pdf) or the Accept header, each registered type is an r.<type> { } matcher, html, json and xml are built in and the scaffold adds csv, pdf and xlsx to match the shipped caxlsx and prawn, more types go into the types: hash.
+The html default has to come LAST, when no branch matches the requested type execution falls through, there is no automatic 406:
+
+    r.get 'orders', Integer do |id|
+      @order = Order[id]
+      r.json { @order.to_json }
+      r.csv  { OrderCsv.new(@order).render }
+      r.pdf  { OrderPdf.new(@order).render }
+      view('orders/show')
+    end
+
+Header negotiation sets Vary: Accept.
+The matched extension is stripped from the routed path but env['PATH_INFO'] and r.real_remaining_path keep the original, so a stored report.pdf is streamed through a route with Content-Disposition and not served by r.public or r.assets, which look files up by the stripped path, see Uploads.
+
+### Static and assets
+
+:public serves public/ as is, :assets concatenates one Tailwind output per bundle, per request in dev and fingerprinted at boot in prod, the default :app bundle is [.compiled/app.css] and assets/stylesheets/app.css is its Tailwind entry, see UI and styling and Asset bundles and consent:
+
+    <%%== consented_assets(:css, :app) %>
+    <%%== consented_assets(:js, :app) %>
+
+### Sessions
+
+Rack::Session::Redis in config/initializers/44_sessions.rb, the Redis connection in 20_redis.rb, the cookie _<%= @app.snake %>.sid carries only the id and the payload lives in Redis with a 7 day TTL:
+
+    session[:user_id] = user.id
+    session.clear
+
+### Security
+
+Roda owns :route_csrf with csrf_failure: :empty_403 and the CSP through :content_security_policy in config/initializers/45_security.rb, consent_kit stands down with c.emit_csp = false in 52_consent_kit.rb and the proxy sets none, so there is exactly one Content-Security-Policy header, two would intersect and block things.
+The consent flow ships no JavaScript (server-rendered banner, native popover, form POSTs), so the policy is a plain script-src 'self' without a nonce and pages stay cacheable, with consent_kit gated_bundles either list those domains in the policy or set emit_csp back to true and let consent_kit add the consented domains per request.
+The other static headers, Strict-Transport-Security (1 year with subdomains), X-Frame-Options DENY, X-Content-Type-Options nosniff, Referrer-Policy strict-origin-when-cross-origin and Permissions-Policy (camera, mic, geolocation, payment, usb denied), come from the header block in deploy/Caddyfile.
+request.ip is Rack's default walker (right to left over X-Forwarded-For with the trusted-proxy regex), :ip_from_header is NOT enabled since it returns the whole comma-separated header and breaks the audit_log inet cast, behind a CDN or LB set Caddy's trusted_proxies so the walker sees the client.
+
+    <form action="/orders" method="post">
+      <%%== csrf_tag('/orders') %>
+    </form>
+
+### Output
+
+:flash, :json (Hash and Array returns are serialised), :json_parser (JSON bodies into r.params) in config/initializers/46_flash.rb and 47_json.rb:
+
+    flash[:notice] = 'Saved'
+    r.redirect orders_path
+
+    r.post 'api/orders' do
+      Order.create(r.params)
+      { ok: true }
+    end
+
+### Errors
+
+:error_handler, :not_found, :exception_page (dev only), :status_handler, :symbol_status in config/initializers/48_errors.rb:
+
+    r.halt(:unauthorized) unless current_account
+    r.halt(404)
+
+### Misc
+
+:caching (Last-Modified and ETag), :cookies in config/initializers/49_misc.rb, :hooks (before and after) comes from 01_logger.rb, the heartbeat endpoints are in routes/heartbeat.rb:
+
+    response.cache_control public: true, max_age: 3600
+    response.last_modified @order.updated_at
+
+### Mail
+
+Roda :mailer in 50_mailer.rb and the mail gem, Office365 SMTP defaults in config/initializers/15_mail.rb with the alternative host documented inline.
+Sender identities sit under mail.accounts.<name>, the from address in config/settings.yml and the SMTP credentials in config/settings/<env>.local.yml, the default account is required and used unless a route picks another through <%= @app.camel %>Config.mail.accounts.<name>.from:
+
+    sendmail :welcome, user_id: user.id
+
+### Rate limiting
+
+Rack::Attack, production only, three Redis-backed throttles, req/ip at 60 per minute, auth-post/ip at 5 per 20 s over every credential, token and 2FA path Rodauth ships, and auth-post/email at 6 per minute on the submitted login so IP rotation against one account still hits a ceiling.
+AUTH_POST_PATHS in config/initializers/25_rack_attack.rb lists the paths and Rack::Attack.auth_post? strips the /<locale>/ prefix first since rack-attack sits outside LocaleKit, add a path there whenever a new credential-bearing Rodauth route is enabled.
+
+### Daemons
+
+Plain Ruby classes under lib/daemon/<name>.rb started by bin/<name>, systemd handles daemonizing, restarts and journald in production.
+They subclass Daemons::Base from lib/daemon/base.rb for signal trapping, logging and two loops, run_polling(interval:) and run_listening(db, channels, timeout:), the latter wraps sequel-listen_job's DB.listen_job loaded in config/initializers/35_listen_job.rb, roda g daemon NAME [--channel=CHAN] scaffolds one:
+
+    # lib/daemon/orders.rb
+    module Daemons
+      class Orders < Daemons::Base
+        CHANNELS = %w[order_placed].freeze
+
+        def initialize(db: DB, **)
+          super(**)
+          @db = db
+        end
+
+        def run = run_listening(@db, CHANNELS)
+
+        def handle_order_placed(payload)
+          @logger.info("[#{tag}] new: #{payload}")
+        end
+      end
+    end
+
+    DB.notify(:order_placed, payload: order.id.to_s)
+
+A polling daemon swaps run_listening for run_polling(interval: 5) and implements tick.
+
+### i18n and LocaleKit
+
+The i18n gem loads YAML from locales/, LocaleKit handles the locale URL prefixes (/en/, /sv/ and the rest of available_locales), the detection cascade (account_profile.language, cookie, Accept-Language, default, 51_locale_kit.rb wires the profile and session resolvers), the prefixed *_path and link_to helpers and the POST /locale/:locale switcher, configured in config/initializers/30_i18n.rb and 51_locale_kit.rb.
+A new language is a YAML file in locales/, available_locales follows:
+
+    <%%= I18n.t('orders.heading') %>
+    <a href="<%%= orders_path %>">...</a>
+
+### ConsentKit
+
+EU cookie consent without JavaScript, POST /consent saves and POST /consent/withdraw withdraws, there is no GET /consent.
+While no consent is recorded the layout carries a server-rendered open <dialog> banner (views/consent_kit/_banner.erb, a daisyUI override), the preferences UI is a native popover that any <button type="button" popovertarget="consent-preferences"> opens, the footer button and /legal/cookies do, every choice is a form POST so visitors with scripts blocked can still choose.
+Gate your own scripts server-side with consented?(:category) or consented_assets, a JSON audit trail is written, configured in config/initializers/52_consent_kit.rb:
+
+    <%% if consented?(:analytics) %>
+      <script src="https://www.googletagmanager.com/gtag/js"></script>
+    <%% end %>
+
+## Settings
+
+All config lives on the frozen <%= @app.camel %>Config constant, see Configuration tiers:
+
+    <%= @app.camel %>Config.database.url                       PostgreSQL URL for the web role
+    <%= @app.camel %>Config.database.app_url                   PostgreSQL URL for the app role (migrations, daemons, rake, console, specs)
+    <%= @app.camel %>Config.redis.url                          sessions and rack-attack
+    <%= @app.camel %>Config.mail.accounts.default.from         from address, DMARC aligned
+    <%= @app.camel %>Config.mail.accounts.default.smtp.*       address, user_name, password
+    <%= @app.camel %>Config.rodauth.hmac_secret                HMAC pepper for persistent tokens, hex 32
+    <%= @app.camel %>Config.rodauth.argon2_secret              pepper for the Argon2id hashes, hex 32
+    <%= @app.camel %>Config.consent.signing_key                HMAC key for the consent cookie, hex 64
+    <%= @app.camel %>Config.consent.ip_hash_salt               salt for the audit trail IP hash, hex 32
+    <%= @app.camel %>Config.consent.policy_version             integer, bumping it re-prompts every user
+    <%= @app.camel %>Config.site.*                             company name, address, contact, regulator, domain
+
+A few variables stay real ENV since they select a mode rather than configure: RACK_ENV, DATABASE_ROLE (app or web for rake, bin and specs), LOG (force logging on in test), PLAYWRIGHT_BROWSER. The production units also read PORT, PUMA_WORKERS and PUMA_THREADS (config/puma.rb), RELEASE (git SHA, keeps ETags identical across Puma workers) and SKIP_DEPLOY_CHECKS.
+Any setting can be overridden with SETTINGS__FOO__BAR=value, for instance SETTINGS__DATABASE__URL=postgres://override, the YAML is the canonical place and the variable is the emergency hatch

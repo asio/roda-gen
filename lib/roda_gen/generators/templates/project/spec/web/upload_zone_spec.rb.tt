@@ -1,0 +1,91 @@
+# frozen_string_literal: true
+
+require 'spec_helper'
+
+# Reproduces the README upload recipe's r.on('cache') line and direct_upload_options on a test-only app,
+# keep the two in step
+RSpec.describe 'direct upload drop zone' do
+  let(:app) do
+    Class.new(<%= @app.camel %>) do
+      hash_branch('upload') do |r|
+        rodauth.require_authentication
+        r.on('cache') { r.run Shrine.upload_endpoint(:cache, **direct_upload_options) }
+        r.get { view(inline: %(<%%== render('./_upload_zone', locals: { url: '/upload/cache' }) %>)) }
+      end
+
+      def direct_upload_options
+        {
+          max_size:       Settings.for_system('file_upload_max_size').to_i,
+          upload_context: lambda do |request|
+            path = request.params['relative_path'].to_s
+            keep = path.length.between?(1, 512) && !path.start_with?('/') && !path.split('/').include?('..')
+            keep ? { metadata: { 'relative_path' => path } } : {}
+          end
+        }
+      end
+    end.freeze.app
+  end
+
+  let(:cache) { Shrine.storages[:cache] }
+
+  def zone_page
+    get '/upload'
+    follow_redirect! while last_response.redirect?
+    last_response.body
+  end
+
+  # Shrine answers errors (413 and friends) with a plain-text body, so those return nil
+  def upload(content, name:, relative_path: nil)
+    params = {
+      'file'  => Rack::Test::UploadedFile.new(StringIO.new(content), 'text/plain', original_filename: name),
+      '_csrf' => zone_page[/data-csrf="([^"]+)"/, 1]
+    }
+    params['relative_path'] = relative_path if relative_path
+    post '/upload/cache', params, 'HTTP_ACCEPT' => 'application/json'
+    JSON.parse(last_response.body) if last_response.ok?
+  end
+
+  it 'sends anonymous visitors to log in before a token is ever minted' do
+    get '/upload'
+    follow_redirect! while last_response.redirect? && !last_response.headers['Location'].include?('login')
+    expect(last_response.headers['Location']).to include('/account/login')
+  end
+
+  context 'when signed in' do
+    # English profile so the page renders at /en/ and the string assertions hold
+    before { sign_up_and_log_in(language: 'en') }
+
+    it 'renders the zone with the endpoint URL, a path-bound token, the cap and the no-JS input' do
+      html = zone_page
+      expect(html).to include('data-url="/upload/cache"', 'data-max-size="20971520"', 'name="files[]"')
+      expect(html[/data-csrf="([^"]+)"/, 1]).not_to be_empty
+      expect(html).to include(I18n.t('upload.drop_here', locale: :en))
+    end
+
+    it 'stores the file in the cache and returns the cached-file JSON' do
+      json = upload('hello', name: 'hello.txt')
+      expect(last_response.status).to eq(200)
+      expect(json['storage']).to eq('cache')
+      expect(cache.exists?(json['id'])).to be(true)
+    end
+
+    it 'keeps a folder-relative path as metadata' do
+      json = upload('x', name: 'a.txt', relative_path: 'photos/2026/a.txt')
+      expect(json.dig('metadata', 'relative_path')).to eq('photos/2026/a.txt')
+    end
+
+    it 'drops a traversal path instead of storing it' do
+      json = upload('x', name: 'a.txt', relative_path: '../../etc/passwd')
+      expect(json['metadata']).not_to have_key('relative_path')
+    end
+
+    it 'answers 413 above file_upload_max_size and stores nothing' do
+      allow(Settings).to receive(:for_system).and_call_original
+      allow(Settings).to receive(:for_system).with('file_upload_max_size').and_return(4)
+      stored = cache.store.size
+      upload('more than four bytes', name: 'big.txt')
+      expect(last_response.status).to eq(413)
+      expect(cache.store.size).to eq(stored)
+    end
+  end
+end

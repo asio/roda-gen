@@ -1,0 +1,37 @@
+# frozen_string_literal: true
+
+require 'i18n'
+require 'i18n/backend/fallbacks'
+require 'i18n/backend/pluralization'
+require 'twitter_cldr'
+
+LOCALES_DIR = File.expand_path('../../locales', __dir__)
+
+# Subdirs (locales/rodauth/...) extend gem translations and do not count toward available_locales
+I18n.load_path |= Dir["#{LOCALES_DIR}/**/*.yml"]
+I18n.default_locale            = <%= @app.camel %>Config.i18n.default_locale.to_sym
+I18n.available_locales         = Dir["#{LOCALES_DIR}/*.yml"]
+                                 .map { File.basename(it, '.yml').to_sym }
+                                 .sort
+I18n.enforce_available_locales = true
+
+I18n::Backend::Simple.include(I18n::Backend::Fallbacks)
+I18n.fallbacks = I18n::Locale::Fallbacks.new(<%= @app.camel %>Config.i18n.default_locale.to_sym)
+
+# Simple backend only ships :one/:other
+I18n::Backend::Simple.include(I18n::Backend::Pluralization)
+I18n.available_locales.each do |locale|
+  rule = ->(n) { TwitterCldr::Formatters::Plurals::Rules.rule_for(n, locale) }
+  I18n.backend.store_translations(locale, i18n: { plural: { rule: rule } })
+end
+
+class <%= @app.camel %>
+  define_method(:t) { |*args, **kwargs| ::I18n.t(*args, **kwargs) }
+
+  # simplecov:disable — env-gated, no test run boots this block
+  configure :development do
+    # rack-unreloader only watches .rb
+    before { ::I18n.backend.reload! }
+  end
+  # simplecov:enable
+end

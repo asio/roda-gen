@@ -1,0 +1,85 @@
+# frozen_string_literal: true
+
+namespace :audit do
+  desc 'Ensure N audit_log partitions starting from the current period exist at the configured cadence (idempotent)'
+  task :add_next, %i[n cadence env] do |_t, args|
+    ENV['RACK_ENV']      = args[:env] || ENV['RACK_ENV'] || 'development'
+    ENV['DATABASE_ROLE'] = 'app'
+    require_relative '../../config/boot'
+    require_relative '../../config/database'
+    require_relative '../../models/audit_log'
+
+    n       = (args[:n] || 1).to_i
+    cadence = (args[:cadence] || AuditLog::PARTITION_CADENCE).to_sym
+    unless %i[monthly quarterly yearly].include?(cadence)
+      abort "Unknown cadence: #{cadence.inspect}. Allowed: :monthly, :quarterly, :yearly"
+    end
+
+    # Offset 0 is the current period. The systemd rollover timer uses [2]
+    # so it stays one period ahead through the boundary tick
+    0.upto(n - 1) do |offset|
+      name, range_start, range_end = AuditLog.partition_for(Date.today, offset, cadence)
+      DB.fetch('SELECT audit_log.create_partition(?, ?, ?)',
+               name, range_start, range_end).first
+      puts "Ensured partition #{name} [#{range_start} .. #{range_end})."
+    end
+  end
+
+  desc 'Add a single partition for an explicit YYYY-MM (or YYYY-Q[1-4], or YYYY) period'
+  task :add, %i[period env] do |_t, args|
+    ENV['RACK_ENV']      = args[:env] || ENV['RACK_ENV'] || 'development'
+    ENV['DATABASE_ROLE'] = 'app'
+    require_relative '../../config/boot'
+    require_relative '../../config/database'
+    require_relative '../../models/audit_log'
+
+    name, range_start, range_end = AuditLog.partition_for_period(args.fetch(:period))
+    DB.fetch('SELECT audit_log.create_partition(?, ?, ?)',
+             name, range_start, range_end).first
+    puts "Ensured partition #{name} [#{range_start} .. #{range_end})."
+  end
+
+  desc 'Move rows out of audit_log_default for `period` (YYYY-MM, YYYY-Q1..Q4, YYYY) into a fresh partition'
+  task :evacuate_default, %i[period env] do |_t, args|
+    period = args[:period].to_s
+    abort 'Usage: rake audit:evacuate_default[YYYY-MM]' if period.empty?
+    ENV['RACK_ENV']      = args[:env] || ENV['RACK_ENV'] || 'development'
+    ENV['DATABASE_ROLE'] = 'app'
+    require_relative '../../config/boot'
+    require_relative '../../config/database'
+    require_relative '../../models/audit_log'
+
+    result = AuditLog.evacuate_default_partition(period)
+    case result[:status]
+    when :evacuated
+      puts "Evacuated #{result[:moved]} row(s) from audit_log_default into #{result[:name]}."
+    when :already_partitioned
+      puts "#{result[:name]} is already a partition — nothing to evacuate."
+    when :nothing_in_default
+      puts "audit_log_default has no rows for #{period}; #{result[:name]} not created."
+      puts "Use `rake audit:add[#{period}]` instead."
+    end
+  end
+
+  desc 'Retention: drop audit_log partitions whose range_end <= cutoff (YYYY-MM-DD)'
+  task :drop_partitions_before, %i[cutoff env] do |_t, args|
+    cutoff = args[:cutoff].to_s
+    abort 'Usage: rake audit:drop_partitions_before[YYYY-MM-DD]' if cutoff.empty?
+    ENV['RACK_ENV']      = args[:env] || ENV['RACK_ENV'] || 'development'
+    ENV['DATABASE_ROLE'] = 'app'
+    require_relative '../../<%= @app.snake %>'
+    require_relative '../../lib/gdpr'
+
+    dropped = AuditLog.drop_partitions_before(cutoff)
+    if dropped.empty?
+      puts "No partitions with range_end <= #{cutoff}."
+    else
+      dropped.each { |name| puts "Dropped #{name}." }
+    end
+
+    # Dropping the last partition holding an erased account's audit rows
+    # removes its retention basis, so purge the pseudonymized skeleton now
+    purged = Gdpr.purge_retained!
+    puts "Purged #{purged} erased account(s) past retention." if purged.positive?
+  end
+end

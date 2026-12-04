@@ -1,0 +1,28 @@
+<div class="max-w-2xl mx-auto space-y-6">
+  <header>
+    <h1 class="text-2xl font-bold"><%%= t('gdpr.title') %></h1>
+  </header>
+
+  <form method="post" action="/account/gdpr/export">
+    <%%== csrf_tag('/account/gdpr/export') %>
+    <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4 space-y-3">
+      <legend class="fieldset-legend px-2 text-base font-semibold"><%%= t('gdpr.export.heading') %></legend>
+      <p class="meta"><%%= t('gdpr.export.description') %></p>
+      <button type="submit" class="btn btn-primary"><%%= t('gdpr.export.button') %></button>
+    </fieldset>
+  </form>
+
+  <form method="post" action="/account/gdpr/erase" class="space-y-3">
+    <%%== csrf_tag('/account/gdpr/erase') %>
+    <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4 space-y-3">
+      <legend class="fieldset-legend px-2 text-base font-semibold"><%%= t('gdpr.erase.heading') %></legend>
+      <p class="meta"><%%= t('gdpr.erase.description') %></p>
+      <div role="alert" class="alert alert-warning"><span><%%= t('gdpr.erase.warning') %></span></div>
+      <label class="flex items-center gap-2">
+        <input type="checkbox" name="confirm" value="1" class="checkbox" required>
+        <span><%%= t('gdpr.erase.confirm_label') %></span>
+      </label>
+      <button type="submit" class="btn btn-error"><%%= t('gdpr.erase.button') %></button>
+    </fieldset>
+  </form>
+</div>

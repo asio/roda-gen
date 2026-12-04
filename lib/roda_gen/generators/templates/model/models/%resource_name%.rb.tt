@@ -1,0 +1,5 @@
+# frozen_string_literal: true
+
+class <%= @resource.camel %> < Sequel::Model
+  # NOT NULL and type checks come from the schema via auto_validations (config/database.rb)
+end

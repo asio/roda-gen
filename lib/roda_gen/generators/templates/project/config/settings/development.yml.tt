@@ -1,0 +1,9 @@
+# Merged on top of settings.yml, secrets in settings/development.local.yml
+site:
+  domain:
+    scheme: "http"
+    host:   "localhost"
+
+# Homebrew's macOS socket, db 0 (test uses db 1 on the same instance)
+redis:
+  url: "unix:///opt/homebrew/var/run/redis.sock?db=0"

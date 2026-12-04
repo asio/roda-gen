@@ -1,0 +1,25 @@
+# frozen_string_literal: true
+
+# assets/javascripts/push.js posts form-encoded so the route_csrf token rides in _csrf
+class <%= @app.camel %>
+  hash_branch('push') do |r|
+    rodauth.require_authentication
+
+    r.post 'subscribe' do
+      endpoint = r.params['endpoint'].to_s
+      p256dh   = r.params['p256dh'].to_s
+      auth     = r.params['auth'].to_s
+      r.halt(422) if [endpoint, p256dh, auth].any?(&:empty?)
+
+      PushSubscription.upsert(account_id: current_account.id, endpoint:, p256dh:, auth_key: auth)
+      response.status = 204
+      ''
+    end
+
+    r.post 'unsubscribe' do
+      PushSubscription.where(account_id: current_account.id, endpoint: r.params['endpoint'].to_s).delete
+      response.status = 204
+      ''
+    end
+  end
+end

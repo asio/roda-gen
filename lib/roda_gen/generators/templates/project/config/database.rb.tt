@@ -1,0 +1,45 @@
+# frozen_string_literal: true
+
+require 'active_support/core_ext/object/blank'
+require 'sequel'
+
+# Rake tasks load this file without the initializers loop
+require_relative 'initializers/02_app_config'
+
+# DATABASE_ROLE=app owns the schema (rake, daemons, console, test boot set it),
+# the default web role has DML on app tables only
+connection_url = if ENV['DATABASE_ROLE'] == 'app' && <%= @app.camel %>Config.database&.app_url.present?
+                   <%= @app.camel %>Config.database.app_url
+                 else
+                   <%= @app.camel %>Config.database&.url
+                 end
+
+raise '<%= @app.camel %>Config.database.url is not set — run rake secrets:install' if connection_url.blank?
+
+# Also used for ADMIN_DB in spec_helper.rb
+module Database
+  PG_EXTENSIONS = %i[
+    pg_auto_parameterize pg_array pg_interval pg_range pg_multirange
+    pg_enum pg_timestamptz pg_extended_date_support pg_json
+  ].freeze
+
+  def self.connect(url)
+    db = Sequel.connect(url)
+    db.extension(*PG_EXTENSIONS)
+    db
+  end
+end
+
+DB = Database.connect(connection_url)
+
+Sequel::Model.db = DB
+Sequel::Model.plugin :auto_validations
+Sequel::Model.plugin :require_valid_schema
+# Audit-log payloads diff through column_changes
+Sequel::Model.plugin :dirty
+
+if ENV.fetch('RACK_ENV', 'development') == 'development'
+  Sequel::Model.cache_associations = false
+else
+  Sequel::Model.plugin :subclasses
+end

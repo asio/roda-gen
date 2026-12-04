@@ -1,0 +1,106 @@
+# frozen_string_literal: true
+
+# Export (Art. 15/20) and erasure (Art. 17) on the anonymize-and-retain model
+# App role only, web may not read or redact audit_log
+module Gdpr
+  # Rodauth's own tables, no models. account_login_change_keys holds a pending email too
+  CREDENTIAL_TABLES = %i[
+    account_password_reset_keys account_verification_keys
+    account_login_change_keys account_remember_keys
+    account_login_failures account_lockouts account_activity_times
+    account_otp_keys account_otp_unlocks account_recovery_codes
+  ].freeze
+
+  class << self
+    def export(account)
+      account_id = account.id
+      {
+        account:            export_account(account),
+        profile:            account.profile&.values&.except(:account_id),
+        roles:              account.roles.map(&:role),
+        privileges:         account.all_privileges,
+        settings:           SettingUserValue.where(account_id: account_id).select_hash(:name, :value),
+        push_subscriptions: PushSubscription.where(account_id: account_id).select(:endpoint, :created_at).all,
+        audit_events:       export_audit(account_id)
+      }
+    end
+
+    # Returns the original email for the confirmation mail
+    def erase!(account)
+      account_id = account.id
+      email      = account.email
+      DB.transaction do
+        remove_pii!(account_id)
+        deactivate!(account_id)
+        AuditLog.erase_for_account!(account_id)
+        AuditLog.record(action: 'system.data.erase', actor_type: :system,
+                        payload: { account_id: account_id }, status: :success)
+      end
+      email
+    end
+
+    # Audit drops oldest-first by partition, so a skeleton whose deleted_at predates
+    # the oldest surviving row has no audit rows left (Art. 5(1)(e)). Run after partitions drop
+    def purge_retained!
+      oldest = AuditLog.min(:occurred_at)
+      accounts = Account.where(Sequel.~(deleted_at: nil))
+      accounts = accounts.where { deleted_at < oldest } if oldest
+      accounts.select_map(:id).each { |account_id| delete_skeleton!(account_id) }.length
+    end
+
+    private
+
+    def export_account(account)
+      {
+        id:         account.id,
+        email:      account.email,
+        status:     DB[:account_statuses].where(id: account.status_id).get(:name),
+        created_at: account.created_at
+      }
+    end
+
+    def export_audit(account_id)
+      audit_rows_for(account_id)
+        .naked.order(Sequel.desc(:occurred_at))
+        .select(:occurred_at, :action_id, :status_id, :ip_address)
+        .map do |row|
+          {
+            occurred_at: row[:occurred_at],
+            action:      AuditAction.cache.key(row[:action_id]),
+            status:      AuditStatus.cache.key(row[:status_id]),
+            ip_address:  row[:ip_address]&.to_s
+          }
+        end
+    end
+
+    def remove_pii!(account_id)
+      AccountProfile.where(account_id: account_id).delete
+      Account.where(id: account_id).update(
+        email:      "erased-#{account_id}@#{<%= @app.camel %>Config.site.domain.host}.invalid",
+        status_id:  3,
+        deleted_at: Sequel::CURRENT_TIMESTAMP
+      )
+    end
+
+    def deactivate!(account_id)
+      DB[Sequel[:rodauth_secrets][:account_password_hashes]].where(id: account_id).delete
+      CREDENTIAL_TABLES.each { |table| DB[table].where(id: account_id).delete }
+      DB[:account_active_session_keys].where(account_id: account_id).delete
+      PushSubscription.where(account_id: account_id).delete
+    end
+
+    def delete_skeleton!(account_id)
+      DB.transaction do
+        SettingUserValue.where(updated_by: account_id).update(updated_by: nil)
+        SettingUserValue.where(account_id: account_id).delete
+        AccountRole.where(account_id: account_id).delete
+        AccountPrivilege.where(account_id: account_id).delete
+        Account.where(id: account_id).delete
+      end
+    end
+
+    def audit_rows_for(account_id)
+      AuditLog.where { Sequel.|({ actor_id: account_id }, { impersonator_id: account_id }) }
+    end
+  end
+end

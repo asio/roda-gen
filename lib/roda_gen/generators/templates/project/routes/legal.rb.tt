@@ -1,0 +1,20 @@
+# frozen_string_literal: true
+
+# Legally required on a Swedish commercial site: contact/Impressum (E-handelslag 2 § 7, EU 2000/31/EC Art. 5),
+# privacy (GDPR Art. 13/14), cookies (ePrivacy + GDPR), disclaimer
+
+class <%= @app.camel %>
+  hash_branch('legal') do |r|
+    r.get('contact')    { cache_page(view('contact')) }
+    r.get('privacy')    { cache_page(view('privacy')) }
+    r.get('disclaimer') { cache_page(view('disclaimer')) }
+
+    r.get('cookies') do
+      @categories       = ConsentKit.categories
+      @services_by_cat  = ConsentKit.categories.to_h do |cat|
+        [cat, ConsentKit.registry.by_category(cat)]
+      end
+      cache_page(view('cookies'))
+    end
+  end
+end

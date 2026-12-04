@@ -1,0 +1,5 @@
+# Overrides for a few rodauth-i18n strings, keep this file SMALL
+fr:
+  rodauth:
+    verify_account_email_subject: Bienvenue — vérifiez votre compte
+    reset_password_email_subject: Réinitialiser votre mot de passe

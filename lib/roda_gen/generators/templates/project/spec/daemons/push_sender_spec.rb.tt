@@ -1,0 +1,74 @@
+# frozen_string_literal: true
+
+require 'spec_helper'
+require_relative '../../lib/daemon/push_sender'
+
+RSpec.describe Daemons::PushSender do
+  let(:logger) { instance_double(Logger, info: nil) }
+  let(:daemon) { described_class.new(db: DB, logger: logger) }
+
+  describe '#handle_send_push' do
+    it 'delivers to each of the account subscriptions, VAPID-signed' do
+      account = create_account_with_profile(language: 'sv')
+      sub = create_subscription(account)
+      allow(WebPush).to receive(:payload_send)
+
+      daemon.handle_send_push(account.id.to_s)
+
+      expect(WebPush).to have_received(:payload_send).with(
+        hash_including(endpoint: sub[:endpoint], p256dh: sub[:p256dh],
+                       auth: sub[:auth_key], vapid: <%= @app.camel %>::VAPID_OPTIONS)
+      )
+    end
+
+    it 'is a no-op when no account matches the payload' do
+      allow(WebPush).to receive(:payload_send)
+      daemon.handle_send_push('0')
+      expect(WebPush).not_to have_received(:payload_send)
+    end
+
+    it 'falls back to the default locale for an account with no profile' do
+      account = Account.create(email: Faker::Internet.email(name: "push-#{SecureRandom.hex(4)}"), status_id: 2)
+      create_subscription(account)
+      allow(WebPush).to receive(:payload_send)
+      daemon.handle_send_push(account.id.to_s)
+      expect(WebPush).to have_received(:payload_send)
+    end
+
+    it 'prunes a subscription the push service reports as gone' do
+      account = create_account_with_profile(language: 'en')
+      create_subscription(account)
+      # ResponseError#initialize reads response.body, so it needs a stub response
+      gone = WebPush::ExpiredSubscription.new(instance_double(Net::HTTPGone, body: ''), 'push.example.com')
+      allow(WebPush).to receive(:payload_send).and_raise(gone)
+
+      expect { daemon.handle_send_push(account.id.to_s) }
+        .to change { PushSubscription.where(account_id: account.id).count }.from(1).to(0)
+    end
+
+    def create_subscription(account)
+      row = { account_id: account.id, endpoint: Faker::Internet.url,
+              p256dh: SecureRandom.base64(32), auth_key: SecureRandom.base64(16) }
+      PushSubscription.create(row)
+      row
+    end
+
+    def create_account_with_profile(language:)
+      account = Account.create(email: Faker::Internet.email(name: "push-#{SecureRandom.hex(4)}"), status_id: 2)
+      AccountProfile.create(
+        account_id:               account.id,
+        first_name:               Faker::Name.first_name,
+        last_name:                Faker::Name.last_name,
+        address:                  Faker::Address.street_address,
+        postal_code:              Faker::Address.zip_code,
+        city:                     Faker::Address.city,
+        country:                  'SE',
+        language:                 language,
+        time_zone:                'Europe/Stockholm',
+        mobile_number:            Faker::PhoneNumber.cell_phone,
+        personal_identity_number: Faker::IDNumber.swedish_personal_identity_number
+      )
+      account
+    end
+  end
+end

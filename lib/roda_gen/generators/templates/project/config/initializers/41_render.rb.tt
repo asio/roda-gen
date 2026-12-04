@@ -1,0 +1,10 @@
+# frozen_string_literal: true
+
+class <%= @app.camel %>
+  plugin :render, escape: true, layout: './layout'
+  plugin :partials
+  plugin :content_for
+  plugin :link_to
+  plugin :h
+  plugin :path
+end

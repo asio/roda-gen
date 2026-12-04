@@ -1,0 +1,6 @@
+<div class="max-w-2xl mx-auto space-y-4">
+  <h1 class="text-2xl font-bold"><%%= t('gdpr.erased_page.heading') %></h1>
+  <p><%%= t('gdpr.erased_page.body') %></p>
+  <p class="meta"><%%= t('gdpr.erased_page.retention_note') %></p>
+  <%%== link_to(t('gdpr.erased_page.home_link'), '/', class: 'btn btn-primary') %>
+</div>

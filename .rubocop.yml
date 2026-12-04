@@ -1,0 +1,55 @@
+plugins:
+  - rubocop-performance
+  - rubocop-rake
+  - rubocop-rspec
+
+AllCops:
+  TargetRubyVersion: 3.4
+  NewCops: enable
+  Exclude:
+    - 'lib/roda_gen/generators/templates/**/*'
+    - 'pkg/**/*'
+    - 'tmp/**/*'
+    - 'vendor/**/*'
+
+# House style: no mandatory top-level doc comments.
+Style/Documentation:
+  Enabled: false
+
+# Dev dependencies live in the gemspec by design.
+Gemspec/DevelopmentDependencies:
+  Enabled: false
+
+# roda-gen.rb is the dash-named require shim matching the gem name.
+Naming/FileName:
+  Exclude:
+    - 'lib/roda-gen.rb'
+
+# `format('%03d_%s', ...)` and friends read fine unannotated.
+Style/FormatStringToken:
+  MaxUnannotatedPlaceholdersAllowed: 3
+
+# The smoke orchestration task is one sequential block by nature.
+Metrics/BlockLength:
+  Exclude:
+    - 'rakelib/*.rake'
+
+# Generator glue + CLI dispatch run a little longer than the defaults.
+Metrics/MethodLength:
+  Max: 20
+Metrics/AbcSize:
+  Max: 25
+Metrics/ClassLength:
+  Max: 150
+Metrics/CyclomaticComplexity:
+  Max: 8
+
+# Generator specs assert on the full generated tree — long, multi-expect
+# examples with big path arrays are the point.
+RSpec/ExampleLength:
+  Max: 15
+  CountAsOne:
+    - array
+    - heredoc
+RSpec/MultipleExpectations:
+  Max: 8

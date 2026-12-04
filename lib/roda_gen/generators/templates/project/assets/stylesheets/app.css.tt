@@ -1,0 +1,52 @@
+/* Explicit sources instead of root auto-detection: the watcher never
+   reacts to boot-time writes (bootsnap cache and friends), and scans
+   stay as small as the directories that can hold class names */
+@import "tailwindcss" source(none);
+@source "../../views";
+@source "../../routes";
+@source "../../helpers";
+@source "../../config/initializers";
+@source "../../assets/javascripts";
+@source "../../public/javascripts";
+@plugin "@tailwindcss/typography";
+@plugin "daisyui" {
+  themes: fantasy --default, sunset --prefersdark;
+}
+@plugin "daisyui/theme";
+@import "./typography.css";
+
+/* 75% keeps WCAG 2.1 AA contrast against base-100/200, lower fails at --text-xs */
+@utility meta {
+  font-size: var(--text-xs);
+  color: color-mix(in oklab, var(--color-base-content) 75%, transparent);
+}
+
+/* daisyUI's .footer-title at opacity 0.5 fails WCAG 2.1 AA on bg-base-200.
+   !important since daisyUI's rule sits in the same components layer and wins by source order */
+.footer-title {
+  opacity: 0.85 !important;
+}
+
+@layer base {
+  /* Global focus ring, catches any element without a Tailwind focus-visible: utility */
+  :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  /* Cosmetic only, screen readers announce the required attribute themselves */
+  label:has([required]) > span:first-child::after {
+    content: " *";
+    color: var(--color-error);
+  }
+
+  /* 0.01ms, not 0, keeps transitionend listeners firing (consent_kit's banner slide-in for instance) */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

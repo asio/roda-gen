@@ -1,0 +1,10 @@
+<%% @page_title = t('errors.forbidden.title') %>
+<section class="hero min-h-[40vh]">
+  <div class="hero-content text-center">
+    <div class="max-w-md">
+      <h1 class="text-5xl font-bold"><%%= t('errors.forbidden.title') %></h1>
+      <p class="py-6"><%%= t('errors.forbidden.body') %></p>
+      <%%== link_to(t('errors.back_home'), '/', class: 'btn btn-primary') %>
+    </div>
+  </div>
+</section>

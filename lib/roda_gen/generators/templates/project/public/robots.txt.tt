@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /consent
+Disallow: /consent/withdraw
+Disallow: /heartbeat

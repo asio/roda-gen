@@ -1,0 +1,294 @@
+# Turoyo (ISO 639-3 'tru'), Central Neo-Aramaic written in the West Syriac Sertō script.
+# Translations are best-effort, a native speaker should review before any user-facing deployment
+tru:
+  # Read by views/layout.erb for <html dir>, an RTL locale declares dir: rtl here.
+  # Keyed under html. since the I18n gem reserves the i18n. namespace for plural rules
+  html:
+    dir: rtl
+
+  forms:
+    required_legend: ܚܩ̈ܠܐ ܕܡܘܫܡ̈ܫܐ ܒ * ܠܙܡ̈ܢ.
+    errors:
+      summary_heading: ܡܘܕܓܠ ܐܠ ܡܛܠܘ̈ܒܐ ܕܠܬܚܬ ܩܡ ܕܫܘܟ ܡܡܛܝܬ
+    profile:
+      heading: ܕܡܘܬܟ ܫܟܼܨܝܬܐ
+      save: ܢܛܘܪ ܕܡܘܬܐ
+      updated_flash: ܕܡܘܬܟ ܫܟܼܨܝܬܐ ܐܬܚܕܬܬ.
+      fieldset:
+        identity: ܫܘܡܗܐ
+        name: ܫܡܐ
+        address: ܥܘܢܘܐܢ
+        preferences: ܚܘܫܒ̈ܐ
+        contact: ܡܫܬܘܕܥܢܘܬܐ
+    recovery_codes:
+      intro: ܪ̈ܡܙܐ ܕܚܕܬܘܬܐ ܐܢܘܢ ܪ̈ܡܙܐ ܕܚܕܐ ܙܒܢ ܕܣܝܡܝܢ ܠܡܥܠܘ ܐܢ ܛܥܝܬ ܡܫܘܪܪܢܐ. ܒܪܐ ܐܢܘܢ ܡܚܕܐ ܘܢܛܘܪ ܒܐܬܪܐ ܫܪܝܪܐ — ܠܐ ܡܬܚܙܝܢ ܐܠܐ ܚܕܐ ܙܒܢ.
+      heading: ܪ̈ܡܙܟ ܕܚܕܬܘܬܐ
+      save_warning: ܢܛܘܪ ܪ̈ܡܙܐ ܡܚܕܐ. ܟܠ ܚܕ ܚܫܚ ܚܕܐ ܙܒܢ ܒܠܚܘܕ ܘܠܙܡ ܚܕ ܠܡܥܠܘ ܐܢ ܛܥܝܬ ܡܫܘܪܪܢܟ. ܡܬܚܙܝܢ ܒܠܚܘܕ ܒܦܐܬܐ ܗܕܐ ܘܠܐ ܡܨܝܢ ܠܡܬܚܘܝܘ ܬܘܒ.
+      print_hint: ܫܘܡܫ ܠܣܕܪܐ ܕܛܒܥܐ ܕܡܒܚܒܫܢܐ (Cmd/Ctrl+P) ܠܡܫܡܠܘ ܐܝܟ PDF ܐܘ ܠܡܛܒܥܘ ܥܠ ܘܪܩܐ.
+    login:
+      remember_me: ܕܟܪܢܝ ܒܗܢܐ ܡܐܢܐ
+    logout:
+      intro: ܦܘܩ ܡܢ ܡܐܢܐ ܗܢܐ. ܡܬܗܦܟ ܐܢܬ ܠܦܐܬܐ ܕܡܥܠܘ.
+    two_factor_manage:
+      intro: ܕܒܪ ܠܥܠܬܐ ܬܪܝܢܝܬܐ ܕܡܫܡܫܐ ܠܡܫܪܪܘ ܕܐܢܬ ܗܘ ܒܙܒܢܐ ܕܡܥܠܘ.
+      empty: ܠܝܬ ܥܠܬܐ ܬܪܝܢܝܬܐ ܕܡܨܝܐ ܠܡܘܣܦܘ ܐܘ ܠܡܫܩܠܘ ܒܗܕܐ ܫܥܬܐ.
+    confirm_password:
+      intro: ܫܪܪ ܫܘܕܥܟ ܕܗܫܐ ܠܡܙܠܘ ܩܕܡ. ܥܒ̈ܕܐ ܡܕܡ ܒܥܝܢ ܒܘܚܢܐ ܚܕܬܐ ܕܫܘܕܥܐ ܠܢܛܪܘܬ ܚܫܒܢܟ.
+    recovery_auth:
+      intro: ܠܐ ܡܨܝܬ ܠܡܡܛܝܘ ܠܡܫܘܪܪܢܟ؟ ܥܘܠ ܚܕ ܡܢ ܪ̈ܡܙܐ ܕܚܕܐ ܙܒܢ ܕܢܛܪܬ ܟܕ ܣܕܪܬ ܠܗ.
+    close_account:
+      intro: ܡܐ ܕܚܫܒܢܟ ܡܬܣܟܪ ܠܐ ܡܨܐ ܐܢܬ ܠܡܥܠܘ ܬܘܒ. ܫܛܪܐ ܕܚܫܒܢܐ ܦܐܫ ܒܣܕܪܐ ܠܢܛܪܘܬ ܫܘܠܫܠܬܐ ܕܕܘܪܫܐ܆ ܐܠܐ ܠܐ ܡܨܐ ܐܢܫ — ܐܦܠܐ ܐܢܬ — ܠܡܫܚܠܦܘ ܒܗ ܬܘܒ.
+    otp_disable:
+      intro: ܡܐ ܕܡܫܩܠ ܐܢܬ ܫܘܪܪܐ ܕܬܪܝܢ ܥܠ̈ܠܢ ܚܫܒܢܟ ܢܛܝܪ ܒܫܘܕܥܟ ܒܠܚܘܕ. ܐܚܕ ܠܗ ܬܘܒ ܒܒܝ ܕܡܨܝܬ.
+    create_account:
+      fieldset:
+        account: ܚܘܫܒܢܐ
+        profile: ܕܡܘܬܐ ܫܟܼܨܝܬܐ
+      label:
+        email: ܐܓܪܬܐ ܐܠܩܛܪܘܢܝܬܐ
+        password: ܡܠܬܐ ܕܛܘܫܝܬܐ
+        password_confirm: ܫܪܪ ܡܠܬܐ ܕܛܘܫܝܬܐ
+        first_name: ܫܡܐ ܩܕܡܝܐ
+        last_name: ܫܡܐ ܕܟܘܢܝܐ
+        address: ܥܘܢܘܐܢ
+        postal_code: ܪܡܙܐ ܕܒܪܝܕ
+        city: ܡܕܝܢܬܐ
+        country: ܐܬܪܐ
+        language: ܠܫܢܐ
+        time_zone: ܡܢܛܩܬܐ ܕܙܒܢܐ
+        mobile_number: ܛܠܦܘܢ ܡܙܝܥܐ
+        personal_identity_number: "ܡܢܝܢܐ ܫܟܼܨܝܐ (Personnummer, 12 ܡܢܝܢ̈ܐ)"
+        gender: ܓܢܣܐ
+      gender:
+        prefer_not_to_say: ܠܐ ܒܥܐ ܠܡܐܡܪ
+        male: ܕܟܪܐ
+        female: ܢܩܒܬܐ
+        non_binary: ܠܐ ܒܝܢܪܝܐ
+
+  legal:
+    footer:
+      aria_label: ܫܘܠܐ ܬܚܬܝܐ
+      contact: ܡܚܒܪܢܘܬܐ
+      privacy: ܫܬܝܩܘܬܐ
+      cookies: ܟܘܼܟܝܼܣ
+      disclaimer: ܫܠܡܘܢܘܬܐ ܕܚܘܒܐ
+    contact:
+      title: ܡܚܒܪܢܘܬܐ ܘܡܘܕܥܢܘܬܐ ܕܫܘܬܦܘܬܐ
+      intro: |
+        ܡܘܕܥܢܘܬܐ ܕܠܙܡܐ ܒܚܩܘܼܬܐ ܕܣܚܪܐ ܐܠܩܛܪܘܢܝܐ ܕܫܘܝܕ (2 § 7) ܘܒܕܝܪܩܛܝܒ
+        ܕܣܚܪܐ ܐܠܩܛܪܘܢܝܐ ܕܐܘܪܘܦܐ (2000/31/EC, ܐܪܛܝܩ̈ܠ 5).
+      company_heading: ܫܘܬܦܘܬܐ
+      company_name: ܫܡܐ ܕܫܘܬܦܘܬܐ
+      org_nr: ܡܢܝܢܐ ܕܫܘܬܦܘܬܐ
+      vat_id: ܡܢܝܢܐ ܕܘܫܘܚܕ
+      representative: ܡܫܠܛܢܐ ܡܫܠܚܢܐ
+      address_heading: ܥܘܢܘܐܢ
+      contact_heading: ܡܚܒܪܢܘܬܐ
+      email: ܒܪܝܕܐ ܐܠܩܛܪܘܢܝܐ
+      phone: ܛܠܦܘܢ
+      supervisory_heading: ܫܘܠܛܢܐ ܡܫܠܛܢܐ
+    privacy:
+      title: ܛܟܣܐ ܕܫܬܝܩܘܬܐ
+      intro: |
+        ܐܝܟܢ ܚܫܚܝܢܢ ܠܡܕܥܘ ܘܠܡܫܡܫܘ ܘܠܡܛܫܝܘ ܘܠܡܢܛܪܘ ܡܘܕܥܢܘܬܟ ܘܐܝܠܝܢ
+        ܙܕܩ̈ܐ ܐܝܬ ܠܟ ܒܛܟܣܐ ܕܫܘܡܠܝܐ ܕܡܘܕܥܢܘܬܐ ܕܐܘܪܘܦܐ (GDPR ܐܪܛܝܩ̈ܠ 13–22).
+      controller_heading: ܡܫܠܛܢܐ ܕܡܘܕܥܢܘܬܐ
+      controller_body: |
+        ܡܫܠܛܢܐ ܕܡܘܕܥܢܘܬܐ ܗܘ ܫܘܬܦܘܬܐ ܫܪܝܪܐ ܕܡܘܫܡܫܐ ܒܦܐܬܐ ܕܡܚܒܪܢܘܬܐ.
+        ܚܒܪ ܠܡܚܒܪܢܐ ܕܫܬܝܩܘܬܐ ܒܥܘܢܘܐܢ ܫܦܝܠ ܠܫܘܐ̈ܠܐ.
+      collect_heading: ܡܢܐ ܡܕܥܝܢܢ
+      collect_body: |
+        ܡܐ ܕܒܪܐ ܐܢܬ ܚܫܒܢܐ ܢܛܪܝܢܢ ܒܪܝܕܟ ܘܫܘܕܥܐ ܛܫܝܐ ܘܡܘܕܥܢܘܬܐ ܕܕܡܘܬܐ
+        ܫܟܼܨܝܬܐ. ܟܠ ܥܒܕܐ ܕܫܠܡܘܬܐ ܢܛܝܪ ܒܫܘܠܫܠܬܐ ܕܕܘܪܫܐ ܥܡ ܙܒܢܐ ܘܥܢܘܐܢ
+        IP ܘܡܢܝܢܐ ܕܫܒܬܐ.
+      legal_basis_heading: ܫܬܐܣܬܐ ܕܚܩܘܼܬܐ
+      legal_basis_body: |
+        ܡܫܡܫܝܢ ܠܡܘܕܥܢܘܬܐ ܥܠ ܫܬܐܣܬܐ ܕ(ܐ) ܫܘܡܠܝܐ ܕܩܝܡܐ ܘ(ܒ) ܚܘܒܐ
+        ܕܝܠܢ ܕܫܡܫܢܐ ܫܪܝܪܐ ܘ(ܓ) ܫܠܡܘܬܟ ܠܟܠ ܫܪܒܬܐ ܕܟܘܼܟܝܼܣ.
+      retention_heading: ܢܛܘܪܘܬܐ
+      retention_body: |
+        ܡܘܕܥܢܘܬܐ ܕܚܫܒܢܐ ܢܛܝܪܐ ܟܡܐ ܕܚܫܒܢܐ ܫܘܫܛܢܐ ܘܬܪܥܣܪ ܝܪ̈ܚܐ ܒܬܪ ܣܘܟܪܗ.
+      rights_heading: ܙܕܩܝܟ
+      rights_body: |
+        ܠܦܘܼܬ GDPR ܐܪܛܝܩ̈ܠ 15–22 ܐܝܬ ܠܟ ܙܕܩܐ ܕܬܚܙܐ ܘܬܫܚܠܦ ܘܬܡܚܐ ܡܘܕܥܢܘܬܟ
+        ܘܬܥܒܪ ܠܫܘܡܠܝܐ ܕܫܡܘܫܐ ܘܬܩܒܠ ܡܘܕܥܢܘܬܟ ܒܕܝܘܩܢܐ ܫܩܠܢܐ.
+      contact_heading: ܐܝܟܢ ܚܒܪ ܠܢ
+      contact_body: |
+        ܫܕܪ ܫܘܐ̈ܠܐ ܕܫܬܝܩܘܬܐ ܠܥܘܢܘܐܢ ܕܡܘܫܡܫ ܫܦܝܠ. ܡܦܢܝܢܢ ܒܓܘ ܚܕ ܝܪܚܐ.
+    cookies:
+      title: ܛܟܣܐ ܕܟܘܼܟܝܼܣ
+      intro: |
+        ܚܫܚܝܢ ܒܟܘܼܟܝܼܣ ܘܒܕܝܠ ܕܣܠܡܐ ܠܡܫܡܫܘ ܠܐܬܪܐ ܘܠܡܕܟܪܘ ܠܕܝܠܝܢ ܕܝܠܟ ܘ
+        (ܐܝܟܐ ܕܫܠܡܬ) ܠܡܘܕܥܘ ܫܘܡܠܝܐ ܕܐܬܪܐ. ܟܘܼܟܝܼܣ ܚܫܘܚ̈ܐ ܡܬܬܣܝܡܝܢ
+        ܒܠܚܘܕ܆ ܘܟܠ ܫܪܒܬܐ ܐܚܪܬܐ ܡܬܬܣܝܡܐ ܒܠܚܘܕ ܒܬܪ ܫܠܡܘܬܟ.
+      categories_heading: ܫܪܒ̈ܬܐ ܕܟܘܼܟܝܼܣ
+      services_heading: ܫܡܘܫ̈ܐ ܕܬܠܝܬܐ
+      services_empty: ܠܝܬ ܫܡܘܫܐ ܕܬܠܝܬܐ ܒܫܪܒܬܐ ܗܕܐ.
+      manage_heading: ܕܒܪ ܕܝܠܝܢ ܕܝܠܟ
+      manage_body: |
+        ܡܨܝܬ ܠܡܫܚܠܦܘ ܠܒܚܝܪܟ ܕܟܘܼܟܝܼܣ ܒܟܠ ܙܒܢ ܒܦܐܬܐ ܕܕܝܠܝܢ.
+      manage_link: ܦܬܚ ܕܝܠܝܢ ܕܟܘܼܟܝܼܣ
+    disclaimer:
+      title: ܫܠܡܘܢܘܬܐ ܕܚܘܒܐ
+      intro: |
+        ܐܬܪܐ ܡܫܡܫ ܒܚܘܒܐ ܫܪܝܪܐ ܘܫܘܬܦܘܬܐ ܡܫܬܕܠܐ ܠܡܢܛܪܘ ܠܚܘܫܒܐ
+        ܫܪܝܪܐ܆ ܐܠܐ ܠܐ ܫܘܕܥܝܢ ܕܚܘܫܒܐ ܡܫܡܠܝܐ ܐܘ ܚܕܬܐ.
+      accuracy_heading: ܫܪܝܪܘܬܐ ܕܡܘܕܥܢܘܬܐ
+      accuracy_body: |
+        ܦܐ̈ܬܐ ܡܨ̈ܝܢ ܠܡܚܒܫܘ ܛܥܝܘܬܐ ܐܘ ܡܘܕܥܢܘܬܐ ܕܠܐ ܚܕܬܐ. ܠܐ
+        ܫܘܕܥܝܢܢ ܠܡܫܡܠܝܘܬܐ ܘܫܪܝܪܘܬܐ.
+      liability_heading: ܚܕܕܐ ܕܚܘܒܐ
+      liability_body: |
+        ܫܘܡܠܝܐ ܕܐܬܪܐ ܒܚܘܒܐ ܕܝܠܟ. ܒܫܒܝܠܐ ܕܡܨܝܢ ܕܚܩܘܼܬܐ܆ ܡܫܡܫܢܐ
+        ܠܝܬ ܠܗ ܚܘܒܐ ܥܠ ܚܘܣܪܢܐ ܕܡܢ ܫܘܡܠܝܟ ܕܐܬܪܐ.
+      external_heading: ܪ̈ܒܘܛܐ ܒܪ̈ܝܐ
+      external_body: |
+        ܪ̈ܒܘܛܐ ܠܐܬܪ̈ܐ ܒܪ̈ܝܐ ܝܗܝܒܝܢ ܒܫܘܡܠܝܐ. ܠܝܬ ܠܢ ܫܘܠܛܢܐ ܥܠ ܚܘܫܒܗܘܢ.
+      ip_heading: ܙܕܩ̈ܐ ܕܚܘܫܒܐ
+      ip_body: |
+        ܚܘܫܒܐ ܕܐܬܪܐ ܗܢܐ ܗܘ ܕܡܫܡܫܢܐ ܘܠܐ ܡܬܚܕܬ ܒܠܐ ܫܠܡܘܬܗ.
+      governing_law_heading: ܚܩܘܼܬܐ ܕܫܘܠܛܢܐ
+      governing_law_body: |
+        ܫܠܡܘܢܘܬܐ ܗܕܐ ܡܫܡܫܐ ܒܚܩܘܼܬܐ ܕܫܘܝܕ. ܕܝܢ̈ܐ ܒܒܝܬ ܕܝܢܐ ܕܫܘܝܕ.
+
+  nav:
+    primary: ܪܫܝܐ
+    language: ܠܫܢܐ
+    user:
+      sign_in: ܥܠܘܠ
+      sign_out: ܦܘܩܕ
+      profile: ܕܡܘܬܐ ܫܟܼܨܝܬܐ
+      change_password: ܫܚܠܦ ܡܠܬܐ ܕܛܘܫܝܬܐ
+      change_email: ܫܚܠܦ ܐܓܪܬܐ ܐܠܩܛܪܘܢܝܬܐ
+      two_factor: ܫܘܪܪܐ ܒܥܠܠ̈ܐ ܕܬܪ̈ܝܢ
+      recovery_codes: ܪ̈ܡܙܐ ܕܚܕܬܘܬܐ
+      close_account: ܐܚܘܕ ܚܘܫܒܢܐ
+      section:
+        profile: ܕܡܘܬܐ ܫܟܼܨܝܬܐ
+        security: ܛܘܫܝܬܐ
+        account: ܚܘܫܒܢܐ
+
+  admin:
+    close: ܣܟܘܪ
+    impersonating: "ܡܫܡܫ ܐܢܬ ܐܝܟ %{email}."
+    stop_impersonating: ܟܠܝ ܫܘܡܫܐ ܐܝܟ ܐܚܪܢܐ
+    impersonate:
+      open: ܡܫܡܫ ܐܝܟ ܡܫܡܫܢܐ
+      title: ܡܫܡܫ ܐܝܟ ܡܫܡܫܢܐ
+      search_placeholder: ܒܨܝ ܒܐܓܪܬܐ ܐܠܩܛܪܘܢܝܬܐ ܐܘ ܒܫܡܐ…
+      no_results: ܠܝܬ ܡܫܡ̈ܫܢܐ ܕܡܫܟܚܝܢ.
+    locked_accounts:
+      open: ܚܘܫܒ̈ܢܐ ܣܟܝܪ̈ܐ
+      title: ܚܘܫܒ̈ܢܐ ܣܟܝܪ̈ܐ
+      none: ܠܝܬ ܚܘܫܒ̈ܢܐ ܣܟܝܪ̈ܐ.
+      unlocked: "%{email} ܐܬܦܬܚ."
+    flags:
+      nav: ܢܝ̈ܫܐ
+      title: ܢܝ̈ܫܐ ܕܚܝ̈ܠܐ
+      none: ܠܝܬ ܢܝ̈ܫܐ ܕܚܝ̈ܠܐ ܗܫܐ.
+      col:
+        flag: ܢܝܫܐ
+        state: ܐܝܟܢܝܘܬܐ
+        actions: ܥܒ̈ܕܐ
+      enable: ܐܚܘܕ
+      disable: ܒܛܠ
+      set_percentage: "ܣܝܡ %"
+      new_key: ܩܠܝܕܐ ܚܕܬܐ ܕܢܝܫܐ
+      create: ܒܪܝ ܢܝܫܐ
+      created: "ܢܝܫܐ %{key} ܐܬܒܪܝ."
+      updated: "ܢܝܫܐ %{key} ܐܬܚܕܬ."
+      state:
+        enabled: ܦܬܝܚܐ
+        disabled: ܣܟܝܪܐ
+        partial: "%{percentage}% ܕܡܫܡ̈ܫܢܐ"
+
+  push:
+    fieldset: ܡܘܕܥ̈ܢܘܬܐ
+    description: ܩܒܠ ܡܘܕܥ̈ܢܘܬܐ ܕܕܘܚܝܐ ܒܗܢܐ ܡܒܚܒܫܢܐ܆ ܐܦ ܟܕ ܐܬܪܐ ܣܟܝܪ.
+    enable: ܐܚܘܕ ܡܘܕܥ̈ܢܘܬܐ
+    enabled: ܐܚܝܕ̈ܢ ܡܘܕܥ̈ܢܘܬܐ
+    unsupported: ܠܐ ܡܣܬܡܟ ܒܗܢܐ ܡܒܚܒܫܢܐ
+    notification:
+      title: "%{app}"
+      body: ܐܝܬ ܠܟ ܡܘܕܥܢܘܬܐ ܚܕܬܐ.
+
+  upload:
+    drop_here: ܣܝܡ ܦܝ̈ܠܐ ܐܘ ܟܝ̈ܣܐ ܗܪܟܐ
+    hint: ܗܠ %{max} MB ܠܟܠ ܦܝܠܐ. ܟܝ̈ܣܐ ܢܛܪܝܢ ܪܘܟܒܗܘܢ.
+    choose_files: ܓܒܝ ܦܝ̈ܠܐ
+    choose_folder: ܓܒܝ ܟܝܣܐ
+    too_large: ܪܒܐ ܣܓܝ (ܡܟܣܐ %{max} MB)
+    too_many: ܦܝ̈ܠܐ ܣܓܝ̈ܐܐ ܒܚܕܐ ܙܒܢܐ (ܡܟܣܐ %{max})
+    failed: ܡܣܩܬܐ ܠܐ ܐܙܠܐ
+    done: ܡܣܩ
+
+  consent_kit:
+    preferences:
+      close: ܣܟܘܪ
+
+  gdpr:
+    nav: ܡܘܕܥܢܘܬܟ
+    title: ܡܘܕܥܢܘܬܟ
+    export:
+      heading: ܐܦܩ ܡܘܕܥܢܘܬܟ
+      description: ܫܕܪܝܢܢ ܠܟ ܒܐܓܪܬܐ ܐܠܩܛܪܘܢܝܬܐ ܢܘܣܟܐ ܫܩܠܢܐ ܕܡܘܕܥܢܘܬܐ ܫܟܼܨܝܬܐ ܕܐܝܬ ܠܢ ܥܠܝܟ.
+      button: ܛܠܘܒ ܐܦܩܬܐ
+      queued: ܫܕܪܝܢܢ ܠܟ ܐܦܩܬܐ ܕܡܘܕܥܢܘܬܟ ܒܥܓܠ.
+    erase:
+      heading: ܡܚܝ ܚܘܫܒܢܟ
+      description: ܣܟܘܪ ܚܘܫܒܢܟ ܠܥܠܡ ܘܡܚܝ ܡܘܕܥܢܘܬܟ ܫܟܼܨܝܬܐ.
+      warning: ܗܕܐ ܠܐ ܡܨܝܐ ܠܡܬܗܦܟܘ. ܚܘܫܒܢܟ ܡܬܣܟܪ ܡܚܕܐ؛ ܡܘܕܥ̈ܢܘܬܐ ܡܕܡ ܦܝܫܝ ܒܕܝܘܩܢܐ ܡܛܫܝܐ ܒܠܚܘܕ ܟܡܐ ܕܠܙܡ ܚܩܘܼܬܐ.
+      confirm_label: ܝܕܥ ܐܢܐ ܕܗܕܐ ܗܝ ܠܥܠܡ.
+      button: ܡܚܝ ܚܘܫܒܢܝ
+    erased_page:
+      heading: ܚܘܫܒܢܟ ܐܬܡܚܝ
+      body: ܚܘܫܒܢܟ ܣܟܝܪ ܘܡܘܕܥܢܘܬܟ ܫܟܼܨܝܬܐ ܡܬܡܚܝܐ. ܫܕܪܢ ܠܟ ܫܪܪܐ ܒܐܓܪܬܐ ܐܠܩܛܪܘܢܝܬܐ.
+      retention_note: ܫܛܪܐ ܙܥܘܪܐ ܡܛܫܝܐ ܦܐܫ ܒܠܚܘܕ ܟܡܐ ܕܠܙܡ ܚܩܘܼܬܐ܆ ܘܗܝܕܝܢ ܡܬܡܚܐ ܡܢ ܢܦܫܗ.
+      home_link: ܚܙܘܪ ܠܦܐܬܐ ܕܫܘܪܝܐ
+
+  locales:
+    de: Deutsch
+    en: English
+    es: Español
+    fr: Français
+    it: Italiano
+    sv: Svenska
+    tru: ܣܘܪܝܘܝܐ
+
+  errors:
+    not_found:
+      title: ܠܐ ܐܫܬܟܚܬ ܦܐܬܐ
+      body: ܦܐܬܐ ܕܒܥܝܬ ܠܗ̇ ܠܐ ܐܝܬ ܐܘ ܫܘܢܝܬ ܠܗ̇
+    forbidden:
+      title: ܡܥܠܢܘܬܐ ܟܠܝܬܐ
+      body: ܠܝܬ ܠܟ ܡܫܠܛܢܘܬܐ ܠܡܚܙܐ ܗܕܐ ܦܐܬܐ.
+    server_error:
+      title: ܡܕܡ ܠܐ ܛܒܼ
+      body: ܒܚܫܒܐ ܕܠܐ ܒܚܘܫܒܢܐ ܐܬܚܘܝ. ܦܠܛܐ ܡܬܝܕܥ ܠܗ̇.
+    back_home: ܚܙܘܪ ܠܦܐܬܐ ܕܫܘܪܝܐ
+
+  validation:
+    must_not_be_blank: ܠܐ ܡܨܐ ܕܢܗܘܐ ܣܪܝܩܐ
+
+  # Pluralization demo, I18n::Backend::Pluralization picks the form per locale via twitter_cldr (30_i18n.rb)
+  cart:
+    items:
+      one: "1 ܐܕܫܐ"
+      other: "%{count} ܐܕ̈ܫܐ"
+
+  mailers:
+    account_unlocked:
+      subject: "ܚܘܫܒܢܟ ܕ%{app} ܐܬܦܬܚ"
+      greeting: "ܫܠܡܐ %{recipient},"
+      body: "ܡܕܒܪܢܐ ܦܬܚ ܚܘܫܒܢܟ ܕ%{app}. ܡܨܝܬ ܠܡܥܠܘ ܬܘܒ."
+      sign_off: "— ܟܢܫܐ ܕ%{app}"
+    data_export:
+      subject: "ܐܦܩܬܐ ܕܡܘܕܥܢܘܬܟ ܕ%{app}"
+      greeting: "ܫܠܡܐ %{recipient},"
+      body: "ܐܦܩܬܐ ܕܡܘܕܥܢܘܬܟ ܫܟܼܨܝܬܐ ܡܠܘܝܐ ܐܝܟ ܦܝܢܟܐ JSON."
+      sign_off: "— ܟܢܫܐ ܕ%{app}"
+    data_erased:
+      subject: "ܚܘܫܒܢܟ ܕ%{app} ܐܬܡܚܝ"
+      greeting: "ܫܠܡܐ %{recipient},"
+      body: "ܚܘܫܒܢܟ ܐܬܣܟܪ ܘܡܘܕܥܢܘܬܟ ܫܟܼܨܝܬܐ ܐܬܡܚܝܬ. ܫܛܪܐ ܙܥܘܪܐ ܡܛܫܝܐ ܦܐܫ ܒܠܚܘܕ ܟܡܐ ܕܠܙܡ ܚܩܘܼܬܐ."
+      sign_off: "— ܟܢܫܐ ܕ%{app}"

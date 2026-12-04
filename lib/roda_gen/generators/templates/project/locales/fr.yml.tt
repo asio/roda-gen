@@ -1,0 +1,329 @@
+fr:
+  html:
+    dir: ltr
+
+  forms:
+    required_legend: Les champs marqués d’un * sont obligatoires.
+    errors:
+      summary_heading: Veuillez corriger les points suivants avant de continuer
+    profile:
+      heading: Votre profil
+      save: Enregistrer le profil
+      updated_flash: Votre profil a été mis à jour.
+      fieldset:
+        identity: Identité
+        name: Nom
+        address: Adresse
+        preferences: Préférences
+        contact: Contact
+    recovery_codes:
+      intro: Les codes de récupération sont des codes à usage unique permettant de vous connecter si vous perdez l’accès à votre application d’authentification. Générez-les maintenant et conservez-les en lieu sûr — ils ne sont affichés qu’une seule fois.
+      heading: Vos codes de récupération
+      save_warning: Enregistrez ces codes dès maintenant. Chacun est à usage unique ; vous en aurez besoin d’un pour vous connecter si vous perdez l’accès à votre authentificateur. Ils ne sont affichés que sur cette page et ne peuvent pas être récupérés ensuite.
+      print_hint: Utilisez le menu d’impression de votre navigateur (Ctrl+P / Cmd+P) pour enregistrer au format PDF ou imprimer sur papier.
+    login:
+      remember_me: Rester connecté sur cet appareil
+    logout:
+      intro: Vous déconnecter de cet appareil. Vous serez redirigé(e) vers la page de connexion.
+    two_factor_manage:
+      intro: Gérez le second facteur utilisé pour vérifier votre identité lors de la connexion.
+      empty: Aucun second facteur n’est disponible à configurer ou à supprimer pour le moment.
+    confirm_password:
+      intro: Confirmez votre mot de passe actuel pour continuer. Certaines actions nécessitent une vérification récente du mot de passe afin de protéger votre compte.
+    recovery_auth:
+      intro: Impossible d’accéder à votre authentificateur ? Saisissez l’un des codes de récupération à usage unique que vous avez enregistrés lors de la configuration.
+    close_account:
+      intro: La fermeture de votre compte vous empêche de vous reconnecter. L’enregistrement du compte reste dans le système pour préserver l’historique d’audit, mais personne — pas même vous — ne pourra le réutiliser.
+    otp_disable:
+      intro: Désactiver l’authentification à deux facteurs laisse votre compte protégé uniquement par votre mot de passe. Réactivez-la dès que possible.
+    create_account:
+      fieldset:
+        account: Compte
+        profile: Profil
+      label:
+        email: E-mail
+        password: Mot de passe
+        password_confirm: Confirmer le mot de passe
+        first_name: Prénom
+        last_name: Nom
+        address: Adresse
+        postal_code: Code postal
+        city: Ville
+        country: Pays
+        language: Langue
+        time_zone: Fuseau horaire
+        mobile_number: Mobile
+        personal_identity_number: "Numéro d’identité personnel (personnummer suédois, 12 chiffres)"
+        gender: Sexe
+      gender:
+        prefer_not_to_say: Préfère ne pas répondre
+        male: Homme
+        female: Femme
+        non_binary: Non-binaire
+
+  legal:
+    footer:
+      aria_label: Pied de page
+      contact: Contact
+      privacy: Confidentialité
+      cookies: Cookies
+      disclaimer: Mentions légales
+    contact:
+      title: Coordonnées et informations sur la société
+      intro: |
+        Informations exigées par la loi suédoise sur le commerce électronique
+        (E-handelslag, 2 § 7) et par la directive européenne sur le commerce
+        électronique (2000/31/CE, art. 5).
+      company_heading: Société
+      company_name: Raison sociale
+      org_nr: Numéro d’organisation
+      vat_id: Numéro de TVA
+      representative: Représentant légal
+      address_heading: Adresse postale
+      contact_heading: Contact
+      email: E-mail
+      phone: Téléphone
+      supervisory_heading: Autorité de contrôle
+    privacy:
+      title: Politique de confidentialité
+      intro: |
+        Comment nous collectons, utilisons, stockons et protégeons vos
+        données personnelles, quels droits vous confère le Règlement
+        général sur la protection des données (RGPD, art. 13–22) et
+        comment nous joindre à ce sujet.
+      controller_heading: Responsable du traitement
+      controller_body: |
+        Le responsable du traitement est la personne morale indiquée sur
+        notre page de contact. Pour toute question relative au traitement
+        de vos données, contactez le responsable de la protection des
+        données à l’adresse indiquée ci-dessous.
+      collect_heading: Données collectées
+      collect_body: |
+        Lorsque vous créez un compte, nous enregistrons votre adresse
+        e-mail, votre mot de passe haché et les champs de profil que
+        vous renseignez (nom, adresse postale, téléphone, numéro
+        d’identité personnel, langue et fuseau horaire). Chaque action
+        relative à la sécurité — connexion, déconnexion, changement de
+        mot de passe, modification des consentements, etc. — est
+        enregistrée dans un journal d’audit avec un horodatage, l’adresse
+        IP et un identifiant de session.
+      legal_basis_heading: Base juridique
+      legal_basis_body: |
+        Nous traitons les données collectées sur la base (a) de
+        l’exécution du contrat que vous concluez lors de la création du
+        compte, (b) de notre intérêt légitime à exploiter le service de
+        manière sécurisée et (c) de votre consentement pour chaque
+        catégorie de cookies optionnels que vous activez.
+      retention_heading: Durée de conservation
+      retention_body: |
+        Les données du compte sont conservées tant que le compte est
+        actif et pendant douze mois après sa fermeture, à des fins de
+        prévention de la fraude et d’audit. Les entrées du journal
+        d’audit sont conservées pendant la durée indiquée dans la
+        politique relative aux cookies et peuvent être conservées plus
+        longtemps lorsque la loi l’exige.
+      rights_heading: Vos droits
+      rights_body: |
+        Conformément aux articles 15 à 22 du RGPD, vous disposez d’un
+        droit d’accès, de rectification, d’effacement, de limitation et
+        d’opposition au traitement, ainsi que d’un droit à la portabilité
+        de vos données. Vous pouvez également introduire une réclamation
+        auprès de l’autorité de contrôle suédoise
+        (Integritetsskyddsmyndigheten, IMY) si vous estimez que vos
+        droits ont été enfreints.
+      contact_heading: Comment nous joindre
+      contact_body: |
+        Adressez vos demandes en matière de protection des données à
+        l’adresse indiquée sous « Contact » ci-dessous. Nous répondons
+        dans un délai d’un mois calendaire.
+    cookies:
+      title: Politique relative aux cookies
+      intro: |
+        Nous utilisons des cookies et des technologies de stockage
+        similaires pour faire fonctionner le site, mémoriser vos
+        préférences et — lorsque vous l’autorisez — mesurer l’usage du
+        site. Les cookies strictement nécessaires sont déposés
+        automatiquement ; toutes les autres catégories ne le sont
+        qu’après votre consentement.
+      categories_heading: Catégories de cookies
+      services_heading: Services tiers
+      services_empty: Aucun service tiers n’est enregistré dans cette catégorie.
+      manage_heading: Gérer vos préférences
+      manage_body: |
+        Vous pouvez modifier votre choix à tout moment depuis la page
+        des préférences cookies. Le retrait du consentement empêche le
+        dépôt des cookies concernés lors de vos prochaines visites.
+      manage_link: Ouvrir les préférences cookies
+    disclaimer:
+      title: Mentions légales
+      intro: |
+        Le site est exploité de bonne foi et l’équipe s’efforce de
+        maintenir un contenu exact, mais aucune garantie n’est donnée
+        quant à l’exhaustivité ou à l’actualité des informations
+        publiées.
+      accuracy_heading: Exactitude des informations
+      accuracy_body: |
+        Les pages peuvent contenir des erreurs factuelles ou des
+        informations obsolètes. Nous n’apportons aucune garantie, expresse
+        ou implicite, quant à l’exhaustivité, l’exactitude, la fiabilité
+        ou la disponibilité du contenu.
+      liability_heading: Limitation de responsabilité
+      liability_body: |
+        L’utilisation du site se fait à vos risques et périls. Dans toute
+        la mesure permise par la loi, l’exploitant n’est pas responsable
+        des pertes ou dommages résultant de l’utilisation du site ou de
+        la confiance accordée à son contenu.
+      external_heading: Liens externes
+      external_body: |
+        Les liens vers des sites tiers sont fournis à titre indicatif.
+        Nous n’exerçons aucun contrôle sur leur contenu ou leur
+        disponibilité et déclinons toute responsabilité à leur égard.
+      ip_heading: Propriété intellectuelle
+      ip_body: |
+        Sauf indication contraire, le contenu de ce site appartient à
+        l’exploitant et ne peut être reproduit sans autorisation.
+      governing_law_heading: Droit applicable
+      governing_law_body: |
+        Les présentes mentions légales sont régies par le droit suédois.
+        Les litiges seront soumis aux tribunaux suédois.
+
+  nav:
+    primary: Principal
+    language: Langue
+    user:
+      sign_in: Se connecter
+      sign_out: Se déconnecter
+      profile: Profil
+      change_password: Changer de mot de passe
+      change_email: Changer d’e-mail
+      two_factor: Authentification à deux facteurs
+      recovery_codes: Codes de récupération
+      close_account: Fermer le compte
+      section:
+        profile: Profil
+        security: Sécurité
+        account: Compte
+
+  admin:
+    close: Fermer
+    impersonating: "Vous incarnez %{email}."
+    stop_impersonating: Arrêter l’usurpation
+    impersonate:
+      open: Incarner un utilisateur
+      title: Incarner un utilisateur
+      search_placeholder: Rechercher par e-mail ou nom…
+      no_results: Aucun utilisateur correspondant.
+    locked_accounts:
+      open: Comptes verrouillés
+      title: Comptes verrouillés
+      none: Aucun compte verrouillé.
+      unlocked: "%{email} déverrouillé."
+    flags:
+      nav: Indicateurs
+      title: Indicateurs de fonctionnalité
+      none: Aucun indicateur de fonctionnalité pour l’instant.
+      col:
+        flag: Indicateur
+        state: État
+        actions: Actions
+      enable: Activer
+      disable: Désactiver
+      set_percentage: Définir le %
+      new_key: Nouvelle clé d’indicateur
+      create: Créer l’indicateur
+      created: "Indicateur %{key} créé."
+      updated: "Indicateur %{key} mis à jour."
+      state:
+        enabled: Activé
+        disabled: Désactivé
+        partial: "%{percentage}% des acteurs"
+
+  push:
+    fieldset: Notifications
+    description: Recevez des notifications push dans ce navigateur, même lorsque le site est fermé.
+    enable: Activer les notifications
+    enabled: Notifications activées
+    unsupported: Non pris en charge par ce navigateur
+    notification:
+      title: "%{app}"
+      body: Vous avez une nouvelle notification.
+
+  upload:
+    drop_here: Déposez des fichiers ou des dossiers ici
+    hint: Jusqu’à %{max} Mo par fichier. Les dossiers conservent leur structure.
+    choose_files: Choisir des fichiers
+    choose_folder: Choisir un dossier
+    too_large: Trop volumineux (max. %{max} Mo)
+    too_many: Trop de fichiers à la fois (max. %{max})
+    failed: Échec de l’envoi
+    done: Envoyé
+
+  consent_kit:
+    preferences:
+      close: Fermer
+
+  gdpr:
+    nav: Vos données
+    title: Vos données
+    export:
+      heading: Exporter vos données
+      description: Nous vous enverrons par e-mail une copie lisible par machine des données personnelles que nous détenons à votre sujet.
+      button: Demander l’export
+      queued: Nous vous enverrons votre export de données sous peu.
+    erase:
+      heading: Effacer votre compte
+      description: Fermez définitivement votre compte et effacez vos données personnelles.
+      warning: Cette action est irréversible. Votre compte est fermé immédiatement ; certaines données sont conservées sous forme pseudonymisée uniquement aussi longtemps que la loi l’exige.
+      confirm_label: Je comprends que cette action est définitive.
+      button: Effacer mon compte
+    erased_page:
+      heading: Votre compte a été effacé
+      body: Votre compte est fermé et vos données personnelles sont en cours d’effacement. Nous vous avons envoyé une confirmation par e-mail.
+      retention_note: Un enregistrement pseudonymisé minimal est conservé uniquement aussi longtemps que la loi l’exige, puis supprimé automatiquement.
+      home_link: Retour à l’accueil
+
+  locales:
+    de: Deutsch
+    en: English
+    es: Español
+    fr: Français
+    it: Italiano
+    sv: Svenska
+    tru: ܣܘܪܝܘܝܐ
+
+  errors:
+    not_found:
+      title: Page introuvable
+      body: La page que vous cherchez n’existe pas ou a été déplacée.
+    forbidden:
+      title: Accès refusé
+      body: Vous n’avez pas l’autorisation d’accéder à cette page.
+    server_error:
+      title: Une erreur s’est produite
+      body: Nous avons rencontré une erreur inattendue. L’équipe a été prévenue.
+    back_home: Retour à l’accueil
+
+  validation:
+    must_not_be_blank: ne peut pas être vide
+
+  cart:
+    items:
+      one: "1 article"
+      other: "%{count} articles"
+
+  mailers:
+    account_unlocked:
+      subject: "Votre compte %{app} a été déverrouillé"
+      greeting: "Bonjour %{recipient},"
+      body: "Un administrateur a déverrouillé votre compte %{app}. Vous pouvez à nouveau vous connecter."
+      sign_off: "— L’équipe %{app}"
+    data_export:
+      subject: "Votre export de données %{app}"
+      greeting: "Bonjour %{recipient},"
+      body: "Votre export de données personnelles est joint sous forme de fichier JSON."
+      sign_off: "— L’équipe %{app}"
+    data_erased:
+      subject: "Votre compte %{app} a été effacé"
+      greeting: "Bonjour %{recipient},"
+      body: "Votre compte a été fermé et vos données personnelles ont été effacées. Un enregistrement pseudonymisé minimal est conservé uniquement aussi longtemps que la loi l’exige."
+      sign_off: "— L’équipe %{app}"

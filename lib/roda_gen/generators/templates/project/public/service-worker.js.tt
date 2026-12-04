@@ -1,0 +1,27 @@
+// Served from / so the scope covers the whole origin. Payload is the JSON
+// lib/daemon/push_sender.rb sends: { title, body, icon, url, tag }
+self.addEventListener('push', function (event) {
+  var data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (e) { data = {}; }
+  var title = data.title || '<%= @app.human %>';
+  var options = {
+    body: data.body || '',
+    icon: data.icon || '/apple-touch-icon.png',
+    data: { url: data.url || '/' },
+    tag: data.tag
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener('notificationclick', function (event) {
+  event.notification.close();
+  var url = (event.notification.data && event.notification.data.url) || '/';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (windowClients) {
+      for (var i = 0; i < windowClients.length; i++) {
+        if (windowClients[i].url === url && 'focus' in windowClients[i]) return windowClients[i].focus();
+      }
+      return self.clients.openWindow ? self.clients.openWindow(url) : null;
+    })
+  );
+});

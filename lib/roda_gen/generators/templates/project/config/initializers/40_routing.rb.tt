@@ -1,0 +1,20 @@
+# frozen_string_literal: true
+
+class <%= @app.camel %>
+  plugin :hash_branches
+  plugin :hash_paths
+  plugin :hash_branch_view_subdir
+  plugin :named_routes
+  plugin :all_verbs
+  plugin :typecast_params
+  plugin :typecast_params_sized_integers
+  plugin :Integer_matcher_max
+  plugin :halt
+  plugin :pass
+
+  plugin :type_routing, types: {
+    csv:  'text/csv',
+    pdf:  'application/pdf',
+    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  }
+end

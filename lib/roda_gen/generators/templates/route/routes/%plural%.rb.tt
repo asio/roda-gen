@@ -1,0 +1,19 @@
+# frozen_string_literal: true
+
+class <%= @app.camel %>
+  hash_branch('<%= @plural %>') do |r|
+    r.is do
+      r.get do
+        @records = <%= @resource.camel %>.all
+        view('<%= @plural %>/index')
+      end
+    end
+
+    r.is Integer do |id|
+      r.get do
+        @record = <%= @resource.camel %>[id] or r.halt(404)
+        view('<%= @plural %>/show')
+      end
+    end
+  end
+end

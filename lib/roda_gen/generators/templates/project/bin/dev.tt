@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+# Without -p foreman picks port 5000, which macOS AirPlay Receiver holds
+exec bundle exec foreman start -f Procfile.dev -p "${PORT:-9292}" "$@"

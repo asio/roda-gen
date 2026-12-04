@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="<%%= current_locale rescue 'en' %>" dir="<%%= t('html.dir', default: 'ltr') %>">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf7f5">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)"  content="#202020">
+
+  <%%== render('./_head_meta') %>
+
+  <link rel="icon"             type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon"             type="image/x-icon"  href="/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon"                      href="/apple-touch-icon.png">
+  <link rel="manifest"                              href="/manifest.webmanifest">
+
+  <%%== consented_assets(:css, :app) %>
+</head>
+<body class="min-h-screen flex flex-col bg-base-100 text-base-content print:bg-white print:text-black">
+  <%% admin_privileges = current_account&.all_privileges || [] %>
+  <%%# While impersonating, current_account is the target and impersonator_account_id the admin -%>
+  <%% if impersonating? %>
+    <div class="bg-warning text-warning-content px-4 py-2 flex flex-wrap items-center justify-between gap-3 print:hidden" role="status">
+      <span><%%= t('admin.impersonating', email: current_account.email) %></span>
+      <form action="/admin/stop-impersonating" method="post" class="m-0">
+        <%%== csrf_tag('/admin/stop-impersonating') %>
+        <button type="submit" class="btn btn-sm"><%%= t('admin.stop_impersonating') %></button>
+      </form>
+    </div>
+  <%% end %>
+  <header class="print:hidden">
+    <nav class="navbar bg-base-300" aria-label="<%%= t('nav.primary', default: 'Primary') %>">
+      <div class="navbar-start">
+        <%%== link_to('<%= @app.human %>', '/', rel: 'home', class: 'btn btn-ghost text-xl') %>
+      </div>
+      <div class="navbar-end gap-2">
+        <%% if current_account %>
+          <details class="dropdown dropdown-end">
+            <%%# No aria-label: the visible email is the accessible name (WCAG 2.5.3 label-in-name) -%>
+            <summary class="btn btn-ghost">
+              <%%= current_account.email %>
+            </summary>
+            <ul class="menu menu-sm dropdown-content mt-3 bg-base-200 rounded-box z-10 w-64 p-2 shadow-lg">
+              <li class="menu-title"><%%= t('nav.user.section.profile') %></li>
+              <li><%%== link_to(t('nav.user.profile'), '/account/profile') %></li>
+              <li><%%== link_to(t('nav.user.change_password'), rodauth.change_password_path) %></li>
+              <li><%%== link_to(t('nav.user.change_email'), rodauth.change_login_path) %></li>
+
+              <li class="menu-title"><%%= t('nav.user.section.security') %></li>
+              <li><%%== link_to(t('nav.user.two_factor'), rodauth.two_factor_manage_path) %></li>
+              <li><%%== link_to(t('nav.user.recovery_codes'), rodauth.recovery_codes_path) %></li>
+
+              <li class="menu-title"><%%= t('nav.user.section.account') %></li>
+              <li><%%== link_to(t('gdpr.nav'), '/account/gdpr') %></li>
+              <li><%%== link_to(t('nav.user.close_account'), rodauth.close_account_path, class: 'text-error') %></li>
+              <li><button type="submit" form="logout-form"><%%= t('nav.user.sign_out') %></button></li>
+            </ul>
+          </details>
+        <%% else %>
+          <%%== link_to(t('nav.user.sign_in'), rodauth.login_path, class: 'btn btn-primary btn-sm') %>
+        <%% end %>
+        <%%== render('./_impersonate_picker') if admin_privileges.include?('accounts.impersonate') %>
+        <%%== render('./_locked_accounts')    if admin_privileges.include?('accounts.unlock') %>
+        <%% if admin_privileges.include?('flags.read') %>
+          <%%== link_to(t('admin.flags.nav'), '/admin/flags', class: 'btn btn-ghost btn-sm') %>
+        <%% end %>
+        <%%== render('./_language_switcher') %>
+      </div>
+    </nav>
+  </header>
+
+  <main class="container mx-auto p-4 grow">
+    <%%# Satisfies axe page-has-heading-one for views with no visible <h1>.
+         Views with their own <h1> sit under it, h1 followed by h1 is allowed -%>
+    <h1 class="sr-only"><%%= (defined?(@page_title) && @page_title) || '<%= @app.human %>' %></h1>
+    <%%== yield %>
+  </main>
+
+  <%%# One <footer> and one <nav>, axe landmark-no-duplicate-contentinfo fails on
+       a second <footer> and landmark-unique wants a unique aria-label per nav -%>
+  <%%# Consent preferences reopen from the Cookies page, no footer button needed -%>
+  <footer class="bg-base-200 text-base-content text-sm print:hidden">
+    <div class="container mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-3">
+      <nav class="flex flex-wrap gap-x-5 gap-y-1" aria-label="<%%= t('legal.footer.aria_label') %>">
+        <%%== link_to(t('legal.footer.contact'),    '/legal/contact',    class: 'link link-hover') %>
+        <%%== link_to(t('legal.footer.privacy'),    '/legal/privacy',    class: 'link link-hover') %>
+        <%%== link_to(t('legal.footer.cookies'),    '/legal/cookies',    class: 'link link-hover') %>
+        <%%== link_to(t('legal.footer.disclaimer'), '/legal/disclaimer', class: 'link link-hover') %>
+      </nav>
+      <small>&copy; <%%= Time.now.year %> <%%= <%= @app.camel %>Config.site.company.name %></small>
+    </div>
+  </footer>
+
+  <%% if flash[:notice] || flash[:error] %>
+    <div class="toast toast-end z-50">
+      <%%== flash[:notice] && %(<div class="alert alert-info" role="status">#{h(flash[:notice])}</div>) %>
+      <%%== flash[:error]  && %(<div class="alert alert-error" role="alert">#{h(flash[:error])}</div>) %>
+    </div>
+  <%% end %>
+
+  <%% if current_account %>
+    <form id="logout-form" action="<%%= rodauth.logout_path %>" method="post" class="hidden">
+      <%%== csrf_tag(rodauth.logout_path) %>
+    </form>
+  <%% end %>
+
+  <%%== render_consent_banner %>
+
+  <%%== consented_assets(:js, :app) %>
+  <%%== consented_assets(:js, :admin) if admin_privileges.intersect?(%w[accounts.impersonate accounts.unlock]) %>
+</body>
+</html>

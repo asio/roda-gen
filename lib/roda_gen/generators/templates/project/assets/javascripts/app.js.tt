@@ -1,0 +1,29 @@
+(function () {
+  function init() {
+    var country = document.querySelector('select[name="country"]');
+    if (!country) return;
+
+    // data-country-iso is set on each <optgroup> by the create-account and profile views
+    function syncToCountry(selectName) {
+      var sel = document.querySelector('select[name="' + selectName + '"]');
+      if (!sel) return;
+      var group = sel.querySelector('optgroup[data-country-iso="' + country.value + '"]');
+      if (!group) return;
+      var first = group.querySelector('option');
+      if (first) sel.value = first.value;
+    }
+
+    function syncAll() {
+      syncToCountry('language');
+      syncToCountry('time_zone');
+    }
+
+    country.addEventListener('change', syncAll);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();

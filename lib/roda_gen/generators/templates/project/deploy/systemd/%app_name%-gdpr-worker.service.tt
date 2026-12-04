@@ -1,0 +1,25 @@
+[Unit]
+Description=<%= @app.human %> (GDPR request worker)
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=deploy
+WorkingDirectory=/var/www/<%= @app.snake %>
+Environment=RACK_ENV=production
+
+ExecStart=/usr/local/bin/bundle exec bin/gdpr_worker
+Restart=on-failure
+RestartSec=5
+
+StandardOutput=journal
+StandardError=journal
+
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

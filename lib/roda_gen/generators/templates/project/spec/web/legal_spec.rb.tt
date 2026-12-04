@@ -1,0 +1,61 @@
+# frozen_string_literal: true
+
+require 'spec_helper'
+
+RSpec.describe '/legal routes' do
+  describe 'GET /legal/contact' do
+    it 'renders the contact / company information page from Site config' do
+      get '/legal/contact'
+      follow_redirect! while last_response.redirect?
+      expect(last_response.status).to eq(200)
+      expect(last_response.body).to include(I18n.t('legal.contact.title'))
+      expect(last_response.body).to include(<%= @app.camel %>Config.site.company.name)
+    end
+  end
+
+  describe 'GET /legal/privacy' do
+    it 'renders the privacy policy' do
+      get '/legal/privacy'
+      follow_redirect! while last_response.redirect?
+      expect(last_response.status).to eq(200)
+      expect(last_response.body).to include(I18n.t('legal.privacy.title'))
+    end
+
+    # cache_page's ETag folds in current_account&.id, so cover the signed-in side too
+    it 'still renders (per-account ETag) for a signed-in visitor' do
+      sign_up_and_log_in
+      get '/legal/privacy'
+      follow_redirect! while last_response.redirect?
+      expect(last_response.status).to eq(200)
+      expect(last_response.headers['ETag']).not_to be_nil
+    end
+  end
+
+  describe 'GET /legal/cookies' do
+    it 'renders one fieldset per ConsentKit category' do
+      get '/legal/cookies'
+      follow_redirect! while last_response.redirect?
+      expect(last_response.status).to eq(200)
+      expect(last_response.body).to include(I18n.t('legal.cookies.title'))
+      # The consent_kit markup in the layout has fieldsets too, only the page's own carry mb-4 not-prose
+      expect(last_response.body.scan(/<fieldset[^>]*mb-4 not-prose/).size)
+        .to eq(ConsentKit.categories.count)
+    end
+
+    it 'opens the consent preferences popover (no /consent page) for managing preferences' do
+      get '/legal/cookies'
+      follow_redirect! while last_response.redirect?
+      expect(last_response.body).not_to include('href="/consent"')
+      expect(last_response.body).to include('popovertarget="consent-preferences"')
+    end
+  end
+
+  describe 'GET /legal/disclaimer' do
+    it 'renders the disclaimer' do
+      get '/legal/disclaimer'
+      follow_redirect! while last_response.redirect?
+      expect(last_response.status).to eq(200)
+      expect(last_response.body).to include(I18n.t('legal.disclaimer.title'))
+    end
+  end
+end

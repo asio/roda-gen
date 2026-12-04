@@ -1,0 +1,55 @@
+# frozen_string_literal: true
+
+require 'spec_helper'
+
+RSpec.describe 'type_routing content negotiation' do
+  let(:app) do
+    Class.new(<%= @app.camel %>) do
+      route do |r|
+        r.is 'orders' do
+          r.json { '{"format":"json"}' }
+          r.csv  { "format,csv\n" }
+          'format:html' # default, must be last (no auto-406 on fall-through)
+        end
+        # Catch-all so the .txt case can assert remaining_path, falling through to the localized 404
+        # handler would 500 here since it needs I18n.locale
+        "unmatched:#{r.remaining_path}"
+      end
+    end.freeze.app
+  end
+
+  describe 'URL extension' do
+    it 'routes .json to the json branch with an application/json Content-Type' do
+      get '/en/orders.json'
+      expect(last_response.status).to eq(200)
+      expect(last_response.headers['Content-Type']).to start_with('application/json')
+      expect(last_response.body).to eq('{"format":"json"}')
+    end
+
+    it 'routes .csv (a scaffold-added export format) to the csv branch with text/csv' do
+      get '/en/orders.csv'
+      expect(last_response.headers['Content-Type']).to start_with('text/csv')
+      expect(last_response.body).to eq("format,csv\n")
+    end
+
+    it 'falls through to the html default when no extension is supplied' do
+      get '/en/orders'
+      expect(last_response.body).to eq('format:html')
+    end
+  end
+
+  describe 'Accept header' do
+    it 'negotiates json and appends Vary: Accept so caches key on the header' do
+      get '/en/orders', {}, 'HTTP_ACCEPT' => 'application/json'
+      expect(last_response.body).to eq('{"format":"json"}')
+      expect(last_response.headers['Vary']).to include('Accept')
+    end
+  end
+
+  # Only allowlisted extensions are stripped, so :public still serves /robots.txt without a skip_paths workaround
+  it 'leaves an unregistered .txt extension on the routed path (never stripped)' do
+    get '/en/orders.txt'
+    expect(last_response.status).to eq(200)
+    expect(last_response.body).to include('orders.txt')
+  end
+end

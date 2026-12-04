@@ -1,0 +1,8 @@
+<%%# Styled stand-in for rodauth's Bootstrap default, labels come from rodauth-i18n -%>
+<div class="max-w-md mx-auto space-y-4">
+  <form method="post" class="space-y-4">
+    <%%== rodauth.csrf_tag %>
+    <%%== rodauth.verify_login_change_additional_form_tags %>
+    <button type="submit" class="btn btn-primary w-full"><%%= rodauth.verify_login_change_button %></button>
+  </form>
+</div>

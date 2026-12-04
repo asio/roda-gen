@@ -1,0 +1,492 @@
+# frozen_string_literal: true
+
+require 'spec_helper'
+
+RSpec.describe 'Rodauth web flow' do
+  let(:email)    { Faker::Internet.email(name: "auth-#{SecureRandom.hex(4)}") }
+  let(:password) { 'correct horse battery staple' }
+
+  describe 'POST /create-account' do
+    it 'creates account + profile atomically (after_create_account hook)' do
+      params = sign_up(email: email, password: password)
+      account = Account.first(email: email)
+      expect(account).not_to be_nil
+      expect(account.profile).not_to be_nil
+      expect(account.profile.first_name).to eq(params['first_name'])
+      expect(account.profile.country).to eq('SE')
+    end
+
+    it 'canonicalises mobile_number via AccountProfile#before_save' do
+      sign_up(email: email, password: password, mobile_number: '0701234567')
+      expect(Account.first(email: email).profile.mobile_number).to eq('+46701234567')
+    end
+
+    it 'stores an optional gender when one is submitted' do
+      sign_up(email: email, password: password, gender: 'non_binary')
+      expect(Account.first(email: email).profile.gender).to eq('non_binary')
+    end
+
+    it 'rejects a missing required profile field with 422 (before_create_account validator)' do
+      sign_up(email: email, password: password, first_name: '')
+      expect(last_response.status).to eq(422)
+      expect(Account.first(email: email)).to be_nil
+    end
+
+    it 'rejects an all-same-character password (password_meets_requirements? override)' do
+      sign_up(email: email, password: 'a' * 16)
+      expect(last_response.status).to eq(422)
+      expect(Account.first(email: email)).to be_nil
+    end
+
+    it 'rejects a password shorter than password_minimum_length (12 by default)' do
+      sign_up(email: email, password: 'shorty')
+      expect(last_response.status).to eq(422)
+      expect(Account.first(email: email)).to be_nil
+    end
+
+    it 'rejects a password on the common-passwords blocklist (:disallow_common_passwords)' do
+      # password123456 is on Rodauth's bundled common-passwords list, length and complexity pass
+      sign_up(email: email, password: 'password123456')
+      expect(last_response.status).to eq(422)
+      expect(Account.first(email: email)).to be_nil
+    end
+  end
+
+  describe ':active_sessions session lifecycle' do
+    it 'inserts a row into account_active_session_keys on login and removes it on logout' do
+      sign_up(email: email, password: password)
+      verify(Account.first(email: email))
+      log_in(email: email, password: password)
+
+      account_id = Account.first(email: email).id
+      expect(DB[:account_active_session_keys].where(account_id: account_id).count).to eq(1)
+
+      post_csrf('/account/logout')
+      expect(DB[:account_active_session_keys].where(account_id: account_id).count).to eq(0)
+    end
+
+    it 'invalidates an authenticated request when last_use is past session_inactivity_deadline' do
+      sign_up(email: email, password: password)
+      verify(Account.first(email: email))
+      log_in(email: email, password: password)
+      account_id = Account.first(email: email).id
+      expect(DB[:account_active_session_keys].where(account_id: account_id).count).to eq(1)
+
+      # A year back is well past the default 86_400 s session_inactivity_deadline, so
+      # check_active_session's remove_inactive_sessions deletes the row
+      DB[:account_active_session_keys]
+        .where(account_id: account_id)
+        .update(last_use: Time.now - (365 * 24 * 60 * 60))
+
+      # /push/subscribe is auth-gated and in LocaleKit's excluded_paths, so the request reaches the main
+      # route's check_active_session. /account/profile would be locale-redirected first
+      get '/push/subscribe'
+      expect(last_response).to be_redirect
+      expect(last_response.location).not_to include('/push')
+    end
+  end
+
+  describe 'POST /login' do
+    before do
+      sign_up(email: email, password: password)
+      verify(Account.first(email: email))
+    end
+
+    it 'redirects on valid credentials' do
+      log_in(email: email, password: password)
+      expect(last_response).to be_redirect
+    end
+
+    it 'does not redirect on an unknown login' do
+      log_in(email: 'nope@example.test', password: password)
+      expect(last_response).not_to be_redirect
+    end
+
+    it 'does not redirect on a wrong password' do
+      log_in(email: email, password: 'wrong-password-attempt')
+      expect(last_response).not_to be_redirect
+    end
+  end
+
+  describe 'POST /logout' do
+    it 'clears the active session row for the logged-in account' do
+      sign_up(email: email, password: password)
+      verify(Account.first(email: email))
+      log_in(email: email, password: password)
+      account = Account.first(email: email)
+      expect(DB[:account_active_session_keys].where(account_id: account.id).count).to be > 0
+
+      post_csrf('/account/logout')
+      expect(DB[:account_active_session_keys].where(account_id: account.id).count).to eq(0)
+    end
+  end
+
+  describe 'POST /reset-password-request' do
+    before do
+      sign_up(email: email, password: password)
+      verify(Account.first(email: email))
+    end
+
+    it 'emails the reset link and stores a reset key for the account' do
+      Mail::TestMailer.deliveries.clear
+      post_csrf('/account/reset-password-request', 'login' => email)
+      account = Account.first(email: email)
+      expect(DB[:account_password_reset_keys].where(id: account.id).count).to eq(1)
+      expect(Mail::TestMailer.deliveries.size).to eq(1)
+      expect(Mail::TestMailer.deliveries.last.to).to include(email)
+    end
+  end
+
+  describe 'account lockout' do
+    let(:max) { Settings.for_system('max_invalid_logins') }
+
+    before do
+      sign_up(email: email, password: password)
+      verify(Account.first(email: email))
+    end
+
+    it 'inserts an account_lockouts row after max_invalid_logins failures' do
+      max.times { log_in(email: email, password: 'wrong') }
+      account = Account.first(email: email)
+      expect(DB[:account_lockouts].where(id: account.id).count).to eq(1)
+    end
+  end
+
+  describe 'POST /close-account' do
+    before do
+      sign_up(email: email, password: password)
+      verify(Account.first(email: email))
+      log_in(email: email, password: password)
+    end
+
+    it 'flips status_id to Closed (3) when current password is confirmed' do
+      post_csrf('/account/close-account', 'password' => password)
+      expect(Account.first(email: email).status_id).to eq(3)
+    end
+  end
+
+  describe '#account_expired? override' do
+    it 'returns false — login still succeeds for an account that would otherwise be inactive' do
+      sign_up(email: email, password: password)
+      account = Account.first(email: email)
+      verify(account)
+
+      # account_expiration's after_create_account hook already inserted the row at sign-up, so upsert into a stale state
+      stale = Time.now - (10 * 365 * 24 * 60 * 60)
+      DB[:account_activity_times]
+        .insert_conflict(target: :id,
+                         update: { last_activity_at: stale, last_login_at: stale })
+        .insert(id: account.id, last_activity_at: stale, last_login_at: stale)
+      log_in(email: email, password: password)
+      expect(last_response).to be_redirect
+    end
+  end
+
+  describe 'audit emission' do
+    it 'user.account.create — fired after_create_account, email in metadata' do
+      sign_up(email: email, password: password)
+      row = last_audit('user.account.create', actor_label: email)
+      expect(row).not_to be_nil
+      expect(row[:actor_id]).to eq(Account.first(email: email).id)
+      expect(row[:metadata]['email']).to eq(email)
+    end
+
+    it 'user.login — fired on successful login' do
+      sign_up(email: email, password: password)
+      verify(Account.first(email: email))
+      log_in(email: email, password: password)
+      row = last_audit('user.login', actor_label: email)
+      expect(row).not_to be_nil
+      expect(row[:actor_id]).to eq(Account.first(email: email).id)
+    end
+
+    it 'user.login + status :failure — fired on bad password' do
+      sign_up(email: email, password: password)
+      verify(Account.first(email: email))
+      log_in(email: email, password: 'wrong')
+      row = last_audit('user.login', status: :failure, actor_label: email)
+      expect(row).not_to be_nil
+      expect(row[:status_id]).to eq(AuditStatus.id_for!(:failure))
+    end
+
+    it 'user.logout — fired on logout' do
+      sign_up(email: email, password: password)
+      verify(Account.first(email: email))
+      log_in(email: email, password: password)
+      post_csrf('/account/logout')
+      expect(last_audit('user.logout', actor_label: email)).not_to be_nil
+    end
+
+    it 'user.lockout (status :denied) — fired when the lockout threshold trips' do
+      sign_up(email: email, password: password)
+      verify(Account.first(email: email))
+      Settings.for_system('max_invalid_logins').times do
+        log_in(email: email, password: 'wrong')
+      end
+      row = last_audit('user.lockout', actor_label: email)
+      expect(row).not_to be_nil
+      expect(row[:status_id]).to eq(AuditStatus.id_for!(:denied))
+    end
+
+    it 'user.password.reset_request — fired when a reset email is requested' do
+      sign_up(email: email, password: password)
+      verify(Account.first(email: email))
+      post_csrf('/account/reset-password-request', 'login' => email)
+      expect(last_audit('user.password.reset_request', actor_label: email)).not_to be_nil
+    end
+
+    it 'user.password.reset — fired when the link is followed and a new password is set' do
+      sign_up(email: email, password: password)
+      verify(Account.first(email: email))
+      Mail::TestMailer.deliveries.clear
+      post_csrf('/account/reset-password-request', 'login' => email)
+
+      # account_password_reset_keys holds the HMAC'd key, the email URL carries the raw token the form expects
+      key = Mail::TestMailer.deliveries.last.body.decoded[/reset-password\?key=([^"\s]+)/, 1]
+      expect(key).not_to be_nil
+
+      new_password = 'fresh horse battery staple'
+      post_csrf("/account/reset-password?key=#{key}",
+                'password'         => new_password,
+                'password-confirm' => new_password)
+
+      expect(last_audit('user.password.reset', actor_label: email)).not_to be_nil
+    end
+
+    it 'user.account.close — fired on /close-account' do
+      sign_up(email: email, password: password)
+      verify(Account.first(email: email))
+      log_in(email: email, password: password)
+      post_csrf('/account/close-account', 'password' => password)
+      expect(last_audit('user.account.close', actor_label: email)).not_to be_nil
+    end
+
+    it 'requires the password again when /change-password is hit AFTER the grace period' do
+      sign_up(email: email, password: password)
+      verify(Account.first(email: email))
+      log_in(email: email, password: password)
+      # Past password_grace_period (600s in 57_rodauth.rb), password_recently_entered? reads Time.now.to_i
+      fake_now = Time.now + 700
+      allow(Time).to receive(:now).and_return(fake_now)
+      original = Account.first(email: email).status_id
+      post_csrf('/account/change-password',
+                'new-password'     => 'fresh horse battery staple',
+                'password-confirm' => 'fresh horse battery staple')
+      # No password field so Rodauth rejects (422), status_id guards against a silent partial acceptance
+      expect(last_response.status).to be >= 400
+      expect(Account.first(email: email).status_id).to eq(original)
+    end
+
+    it 'user.password.change — fired on /change-password within the grace period' do
+      sign_up(email: email, password: password)
+      verify(Account.first(email: email))
+      log_in(email: email, password: password)
+      new_password = 'an entirely different passphrase here'
+      # change-password posts new-password / password-confirm (new_password_param + password_confirm_param),
+      # not password
+      post_csrf('/account/change-password',
+                'new-password'     => new_password,
+                'password-confirm' => new_password)
+      expect(last_audit('user.password.change', actor_label: email)).not_to be_nil
+    end
+
+    it 'user.account.verify — fired when the verify-account link is followed' do
+      Mail::TestMailer.deliveries.clear
+      sign_up(email: email, password: password)
+      key = Mail::TestMailer.deliveries.last.body.decoded[/verify-account\?key=([^"\s]+)/, 1]
+      expect(key).not_to be_nil
+      post_csrf("/account/verify-account?key=#{key}")
+      expect(last_audit('user.account.verify', actor_label: email)).not_to be_nil
+    end
+
+    it 'user.email.change — fired when /change-login is submitted with grace-period password' do
+      sign_up(email: email, password: password)
+      verify(Account.first(email: email))
+      log_in(email: email, password: password)
+      post_csrf('/account/change-login', 'login' => "new-#{email}", 'password' => password)
+      expect(last_audit('user.email.change', actor_label: email)).not_to be_nil
+    end
+
+    it 'user.email.verify — fired when the verify-login-change link is followed' do
+      sign_up(email: email, password: password)
+      verify(Account.first(email: email))
+      log_in(email: email, password: password)
+      Mail::TestMailer.deliveries.clear
+      post_csrf('/account/change-login', 'login' => "new-#{email}", 'password' => password)
+      key = Mail::TestMailer.deliveries.last.body.decoded[/verify-login-change\?key=([^"\s]+)/, 1]
+      expect(key).not_to be_nil
+      post_csrf("/account/verify-login-change?key=#{key}")
+      # By the time verify-login-change fires, rodauth's account carries the new login, so scope to the new email
+      expect(last_audit('user.email.verify', actor_label: "new-#{email}")).not_to be_nil
+    end
+
+    it 'user.lockout.clear — fired when /unlock-account is submitted with a valid key' do
+      sign_up(email: email, password: password)
+      verify(Account.first(email: email))
+      # 5 wrong passwords is the seeded threshold
+      5.times { log_in(email: email, password: 'wrong') }
+      expect(last_audit('user.lockout', actor_label: email)).not_to be_nil
+      # Mint the <id>_<HMAC(raw_key)> token the unlock email would carry and POST it straight to
+      # /unlock-account, same path and hooks without the email round-trip
+      account_id = Account.first(email: email).id
+      raw_key    = DB[:account_lockouts].where(id: account_id).get(:key)
+      hmac_b64   = Base64.urlsafe_encode64(
+        OpenSSL::HMAC.digest('SHA256', <%= @app.camel %>Config.rodauth.hmac_secret, raw_key)
+      ).delete('=')
+      post_csrf("/account/unlock-account?key=#{account_id}_#{hmac_b64}")
+      expect(last_audit('user.lockout.clear', actor_label: email)).not_to be_nil
+    end
+
+    it 'user.profile.update — fired when /account/profile is submitted with changes' do
+      sign_up(email: email, password: password)
+      verify(Account.first(email: email))
+      log_in(email: email, password: password)
+      post_csrf('/account/profile', profile_params(first_name: 'Updated', city: 'Göteborg'))
+      expect(last_audit('user.profile.update', actor_label: email)).not_to be_nil
+    end
+
+    it 'user.remember.set — fired when login is submitted with the remember-me box checked' do
+      sign_up(email: email, password: password)
+      verify(Account.first(email: email))
+      # after_login in 57_rodauth.rb calls remember_login when the remember param is present
+      post_csrf('/account/login', 'login' => email, 'password' => password, 'remember' => '1')
+      expect(last_audit('user.remember.set', actor_label: email)).not_to be_nil
+    end
+  end
+
+  # Rack::Test loses the session between hops of the locale_kit + rodauth verify/reset redirect chain, so read
+  # the configured path off an allocated instance. spec/browser/uat/auth_spec.rb drives it end to end
+  describe 'rodauth redirect overrides' do
+    let(:auth) { <%= @app.camel %>.rodauth.allocate }
+
+    it 'verify_account_redirect → /account/login (default `/` would 404)' do
+      expect(auth.verify_account_redirect).to end_with('/account/login')
+    end
+
+    it 'reset_password_redirect → /account/login' do
+      expect(auth.reset_password_redirect).to end_with('/account/login')
+    end
+  end
+
+  describe 'change_login_requires_password? { true } — no grace bypass' do
+    before do
+      sign_up(email: email, password: password)
+      verify(Account.first(email: email))
+      log_in(email: email, password: password)
+    end
+
+    it 'rejects /change-login without the current password' do
+      post_csrf('/account/change-login', 'login' => "new-#{email}")
+      expect(last_response.status).not_to be_between(300, 399) # no success-redirect
+      expect(Account.first(email: email).email).to eq(email)
+    end
+
+    it 'accepts /change-login when the current password is provided' do
+      post_csrf('/account/change-login', 'login' => "new-#{email}", 'password' => password)
+      expect(last_response).to be_redirect
+    end
+  end
+
+  describe 'after_login require_two_factor_authenticated guard' do
+    before do
+      sign_up(email: email, password: password)
+      verify(Account.first(email: email))
+    end
+
+    it 'does NOT redirect to /otp-auth when the account has no 2FA set up' do
+      log_in(email: email, password: password)
+      expect(last_response).to be_redirect
+      expect(last_response.location).not_to include('/account/otp-auth')
+    end
+  end
+
+  describe 'personal_identity_number Luhn validation' do
+    it 'accepts a Luhn-valid personnummer' do
+      sign_up(email: email, password: password,
+              personal_identity_number: Faker::IDNumber.swedish_personal_identity_number)
+      expect(Account.first(email: email)).not_to be_nil
+    end
+
+    it 'rejects a 12-digit number that fails the mod-10 check (last digit off by one)' do
+      valid   = Faker::IDNumber.swedish_personal_identity_number
+      invalid = valid[0..-2] + ((valid[-1].to_i + 1) % 10).to_s
+      sign_up(email: email, password: password, personal_identity_number: invalid)
+      expect(Account.first(email: email)).to be_nil
+    end
+
+    it 'rejects a non-12-digit value at the form layer (DB CHECK + model regex)' do
+      sign_up(email: email, password: password, personal_identity_number: '1912')
+      expect(Account.first(email: email)).to be_nil
+    end
+  end
+
+  describe 'GET /account/profile' do
+    it 'redirects an unauthenticated request to /account/login' do
+      get '/account/profile'
+      # First 302 is locale_kit's /en prefix, the require_authentication redirect comes after
+      follow_redirect! while last_response.redirect? && !last_response.location.include?('login')
+      expect(last_response.location).to include('account/login')
+    end
+
+    it 'renders the form pre-filled with the current AccountProfile' do
+      params = sign_up(email: email, password: password)
+      verify(Account.first(email: email))
+      log_in(email: email, password: password)
+      get '/account/profile'
+      follow_redirect! while last_response.redirect?
+      expect(last_response.status).to eq(200)
+      # postal_code is digits and hyphen and first_name normally letters-only, so neither gets HTML-escaped
+      expect(last_response.body).to include(params['first_name'])
+      expect(last_response.body).to include(params['postal_code'])
+    end
+  end
+
+  describe 'POST /account/profile' do
+    before do
+      sign_up(email: email, password: password)
+      verify(Account.first(email: email))
+      log_in(email: email, password: password)
+    end
+
+    def profile_attrs_of(profile)
+      fields = %i[first_name last_name address postal_code city country
+                  language time_zone mobile_number personal_identity_number]
+      profile.values.slice(*fields).transform_keys(&:to_s)
+    end
+
+    def profile_update_audits_for(account_id)
+      ADMIN_DB[Sequel[:audit_log][:audit_log]]
+        .where(action_id: AuditAction.id_for!('user.profile.update'), actor_id: account_id)
+        .count
+    end
+
+    it 'updates editable fields' do
+      post_csrf(
+        '/account/profile',
+        profile_params(first_name: 'Updated', last_name: 'User', city: 'Göteborg')
+      )
+      profile = Account.first(email: email).profile
+      expect(profile.first_name).to eq('Updated')
+      expect(profile.city).to eq('Göteborg')
+    end
+
+    it 'does not allow updating personal_identity_number (identity fields are read-only)' do
+      original = Account.first(email: email).profile.personal_identity_number
+      post_csrf('/account/profile', profile_params(personal_identity_number: '202012121211'))
+      expect(Account.first(email: email).profile.personal_identity_number).to eq(original)
+    end
+
+    it 'skips the audit when nothing changed (covers the `if changes.any?` else branch)' do
+      account = Account.first(email: email)
+      same = profile_attrs_of(account.profile)
+      expect { post_csrf('/account/profile', same) }
+        .not_to(change { profile_update_audits_for(account.id) })
+    end
+
+    it 're-renders the form with field errors when validation fails (covers the else of profile.valid?)' do
+      post_csrf('/account/profile', profile_params(first_name: ''))
+      expect(last_response.status).to eq(200)
+      expect(last_response.body).to include(I18n.t('validation.must_not_be_blank'))
+    end
+  end
+end

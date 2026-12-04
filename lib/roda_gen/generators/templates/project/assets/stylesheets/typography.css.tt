@@ -1,0 +1,85 @@
+@font-face {
+  font-family: "Lato";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/Lato-Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Lato";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/Lato-Bold.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Lato";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/Lato-Italic.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Lato";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/Lato-BoldItalic.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url("/fonts/JetBrainsMono-Variable.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: italic;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url("/fonts/JetBrainsMono-Italic-Variable.woff2") format("woff2");
+}
+/* Noto ships no Syriac italic cut, browsers synthesize the slant */
+@font-face {
+  font-family: "Noto Sans Syriac";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/NotoSansSyriac-Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Noto Sans Syriac";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/NotoSansSyriac-Bold.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Noto Sans Syriac Western";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/NotoSansSyriacWestern-Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Noto Sans Syriac Western";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/NotoSansSyriacWestern-Bold.woff2") format("woff2");
+}
+
+/* Georgia is a system font (Microsoft-proprietary, not redistributable), so no @font-face for it */
+@theme {
+  --font-sans: "Lato", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-serif: Georgia, Cambria, "Times New Roman", Times, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Redefining the tokens swaps every font-sans / font-serif utility, Tailwind v4 compiles them to CSS variables */
+/* Western is the Serto style Turoyo is written in */
+:lang(tru) {
+  --font-sans: "Noto Sans Syriac", "Lato", system-ui, sans-serif;
+  --font-serif: "Noto Sans Syriac Western", Georgia, serif;
+}

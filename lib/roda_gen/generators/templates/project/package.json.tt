@@ -1,0 +1,13 @@
+{
+  "name": "<%= @app.dash %>",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Node dependencies for CSS build (Tailwind v4 + daisyUI + typography) and browser-driven RSpec specs (Playwright). bin/setup installs both; bin/dev runs the Tailwind watcher.",
+  "devDependencies": {
+    "@tailwindcss/cli": "4.1.0",
+    "@tailwindcss/typography": "0.5.16",
+    "daisyui": "5.0.0",
+    "playwright": "1.60.0",
+    "tailwindcss": "4.1.0"
+  }
+}

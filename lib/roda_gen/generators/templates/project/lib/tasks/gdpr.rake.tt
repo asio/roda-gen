@@ -1,0 +1,31 @@
+# frozen_string_literal: true
+
+# Staff-run counterparts to the self-service /account/gdpr flow.
+# App role since Gdpr reads and redacts audit_log
+namespace :gdpr do
+  desc "GDPR Art. 15/20: print an account's data export as JSON"
+  task :export, %i[account_id env] do |_t, args|
+    abort 'Usage: rake gdpr:export[account_id]' if args[:account_id].to_s.empty?
+    ENV['RACK_ENV']      = args[:env] || ENV['RACK_ENV'] || 'development'
+    ENV['DATABASE_ROLE'] = 'app'
+    require_relative '../../<%= @app.snake %>'
+    require_relative '../../lib/gdpr'
+
+    account = Account[args[:account_id].to_i] || abort("No account #{args[:account_id]}.")
+    puts Gdpr.export(account).to_json
+  end
+
+  desc 'GDPR Art. 17: erase an account (anonymize + retain) and email confirmation'
+  task :erase, %i[account_id env] do |_t, args|
+    abort 'Usage: rake gdpr:erase[account_id]' if args[:account_id].to_s.empty?
+    ENV['RACK_ENV']      = args[:env] || ENV['RACK_ENV'] || 'development'
+    ENV['DATABASE_ROLE'] = 'app'
+    require_relative '../../<%= @app.snake %>'
+    require_relative '../../lib/gdpr'
+
+    account = Account[args[:account_id].to_i] || abort("No account #{args[:account_id]}.")
+    locale  = (account.profile&.language || I18n.default_locale).to_s
+    <%= @app.camel %>Mailer.sendmail('/data-erased', Gdpr.erase!(account), locale)
+    puts "Erased account #{account.id}."
+  end
+end

@@ -1,0 +1,15 @@
+# frozen_string_literal: true
+
+require 'split'
+require_relative '../../helpers/split_helper'
+
+# SessionAdapter is Split's default, set explicitly so variants stay in the Rack session
+# (a necessary cookie) and no experiment sets an extra cookie
+Split.configure do |config|
+  config.redis       = ConnectionPool::Wrapper.new(pool: REDIS)
+  config.persistence = Split::Persistence::SessionAdapter
+end
+
+class <%= @app.camel %>
+  plugin SplitHelper
+end
