@@ -1,0 +1,6 @@
+<%%# Phase two of the login: the password form plus, when the account has a passkey,
+    the webauthn-auth form webauthn_login appends to multi_phase_login_forms -%>
+<div class="max-w-md mx-auto space-y-6">
+  <%%== rodauth.render_multi_phase_login_forms %>
+  <%%== rodauth.login_form_footer %>
+</div>

@@ -49,8 +49,10 @@ RSpec.describe 'WCAG: Rodauth pages' do
       account.update(status_id: 2)
       DB[:account_verification_keys].where(id: account.id).delete
 
+      # webauthn_login makes the login two-phase, the password field is on page two
       visit '/en/account/login'
-      fill_in 'login',    with: email
+      fill_in 'login', with: email
+      click_button 'Login'
       fill_in 'password', with: password
       click_button 'Login'
 

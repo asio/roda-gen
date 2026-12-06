@@ -380,6 +380,26 @@ RSpec.describe RodaGen::Generators::Project do
       end
     end
 
+    it 'enables passkeys: webauthn features, gem, tables, views and throttle paths' do
+      generate('tmpapp') do |root|
+        rodauth = File.read(File.join(root, 'config/initializers/57_rodauth.rb'))
+        expect(rodauth).to include(':webauthn, :webauthn_login, :webauthn_autofill, :webauthn_modify_email')
+
+        expect(File.read(File.join(root, 'Gemfile'))).to include("gem 'webauthn'")
+
+        features = File.read(File.join(root, 'db/migrate/010_create_rodauth_features.rb'))
+        expect(features).to include('create_table(:account_webauthn_user_ids)')
+        expect(features).to include('create_table(:account_webauthn_keys)')
+
+        %w[webauthn-setup webauthn-auth webauthn-remove webauthn-autofill multi-phase-login].each do |view|
+          expect(File.exist?(File.join(root, "views/rodauth/#{view}.erb"))).to be(true)
+        end
+
+        rack_attack = File.read(File.join(root, 'config/initializers/25_rack_attack.rb'))
+        expect(rack_attack).to include('/account/webauthn-login')
+      end
+    end
+
     it 'audits every RBAC table change via model hooks, not just the admin routes' do
       generate('tmpapp') do |root|
         migration = Dir.glob(File.join(root, 'db/migrate/*_create_audit_log.rb')).first

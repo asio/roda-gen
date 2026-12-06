@@ -11,6 +11,7 @@ class <%= @app.camel %>
            :change_login, :verify_login_change,
            :close_account, :confirm_password,
            :otp, :otp_unlock, :otp_lockout_email, :otp_modify_email,
+           :webauthn, :webauthn_login, :webauthn_autofill, :webauthn_modify_email,
            :recovery_codes,
            :two_factor_base,
            :lockout, :active_sessions, :session_expiration, :account_expiration,
@@ -43,6 +44,15 @@ class <%= @app.camel %>
     already_logged_in { nil }
 
     otp_issuer { <%= @app.camel %>Config.site.company.name }
+
+    # rp_id stays derived from base_url's host. Registered passkeys are bound to it
+    # forever, changing the domain orphans every key
+    webauthn_rp_name { <%= @app.camel %>Config.site.company.name }
+
+    # A user-verified passkey (Face ID, fingerprint, device PIN) is possession plus
+    # inherence, so the session gets marked two-factor-authenticated and 2FA-gated
+    # pages open without another factor
+    webauthn_login_user_verification_additional_factor? true
 
     # 1s TOTP period so browser specs do not sleep 30s between OTP submits (otp_update_last_use
     # guard). No QR app supports a custom period, so production stays at 30s
@@ -88,9 +98,12 @@ class <%= @app.camel %>
     # Always, regardless of password_grace_period
     change_login_requires_password? { true }
 
-    # Selector fallback when OTP was removed but recovery codes remain, otherwise
-    # /otp-auth to /multifactor-manage loops
-    two_factor_auth_required_redirect { otp_exists? ? otp_auth_path : two_factor_auth_path }
+    # Straight to /otp-auth only when TOTP is the sole method. The selector handles
+    # webauthn-and-OTP accounts, and the OTP-removed-but-recovery-codes-remain case,
+    # otherwise /otp-auth to /multifactor-manage loops
+    two_factor_auth_required_redirect do
+      otp_exists? && !webauthn_setup? ? otp_auth_path : two_factor_auth_path
+    end
 
     # Without this, disabling OTP leaves recovery_codes rows that keep
     # uses_two_factor_authentication? true with no primary method to satisfy it
@@ -161,14 +174,15 @@ class <%= @app.camel %>
         log_audit_event(:'user.remember.set')
       end
 
-      # user.login follows from after_two_factor_* on 2FA accounts, never password-only
-      log_audit_event(:'user.password.auth')
+      log_audit_event(authenticated_by.include?('webauthn') ? :'user.webauthn.auth' : :'user.password.auth')
 
-      # require_two_factor_authenticated is unconditional, on a no-2FA account it redirects to /otp-setup
-      if uses_two_factor_authentication?
-        require_two_factor_authenticated
-      else
+      # A passkey login is complete on its own — without the webauthn arm the 2FA
+      # selector dead-ends, it excludes the method just used. Password logins on 2FA
+      # accounts get redirected and user.login fires in after_two_factor_authentication
+      if authenticated_by.include?('webauthn') || two_factor_authenticated? || !uses_two_factor_authentication?
         log_audit_event(:'user.login')
+      else
+        require_two_factor_authenticated
       end
     end
     # attempts is nil for unknown emails (Rodauth only tracks known accounts)
@@ -186,7 +200,11 @@ class <%= @app.camel %>
     after_reset_password_request { log_audit_event(:'user.password.reset_request') }
     # user.login for 2FA accounts fires here, after_login emits it for no-2FA
     after_two_factor_authentication do
-      event = authenticated_by.last == 'recovery_code' ? :'user.recovery_codes.auth' : :'user.otp.auth'
+      event = case authenticated_by.last
+              when 'recovery_code' then :'user.recovery_codes.auth'
+              when 'webauthn'      then :'user.webauthn.auth'
+              else                      :'user.otp.auth'
+              end
       log_audit_event(event)
       log_audit_event(:'user.login')
     end
@@ -249,6 +267,18 @@ class <%= @app.camel %>
       log_audit_event(:'user.otp.unlock', {},
                       payload: { after: { otp_locked: false } })
     end
+    after_webauthn_setup do
+      log_audit_event(:'user.webauthn.setup', {},
+                      payload: { after: { webauthn_keys: account_webauthn_ids.length } })
+    end
+    after_webauthn_remove do
+      log_audit_event(:'user.webauthn.remove', {},
+                      payload: { after: { webauthn_keys: account_webauthn_ids.length } })
+    end
+    after_webauthn_auth_failure do
+      log_audit_event(:'user.webauthn.auth', {}, status: :failure)
+    end
+
     after_add_recovery_codes do
       # Codes are one-time auth tokens, count alone surfaces regeneration spikes
       log_audit_event(:'user.recovery_codes.add', {},

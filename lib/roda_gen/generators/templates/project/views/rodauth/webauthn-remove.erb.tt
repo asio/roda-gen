@@ -1,0 +1,33 @@
+<form method="post" class="max-w-md mx-auto space-y-4">
+  <%%== rodauth.webauthn_remove_additional_form_tags %>
+  <%%== rodauth.csrf_tag %>
+
+  <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4 space-y-3">
+    <legend class="fieldset-legend px-2 text-base font-semibold"><%%= rodauth.webauthn_remove_button %></legend>
+
+    <%% rodauth.account_webauthn_usage.each do |id, last_use| %>
+      <%% last_use = last_use.strftime(rodauth.strftime_format) if last_use.is_a?(Time) %>
+      <label class="flex items-center gap-2 cursor-pointer text-sm">
+        <input type="radio" name="<%%= rodauth.webauthn_remove_param %>"
+               value="<%%= id %>" class="radio radio-sm" required>
+        <%%= rodauth.translate('webauthn_last_use_label', 'Last use') %>: <%%= last_use %>
+      </label>
+    <%% end %>
+    <%% if err = rodauth.field_error(rodauth.webauthn_remove_param) %>
+      <p class="text-error text-sm mt-1"><%%= err %></p>
+    <%% end %>
+
+    <%% if rodauth.two_factor_modifications_require_password? %>
+      <label class="block">
+        <span class="block mb-1 text-sm font-medium"><%%= rodauth.password_label %></span>
+        <input type="password" name="<%%= rodauth.password_param %>"
+               class="input w-full" required autocomplete="current-password">
+        <%% if err = rodauth.field_error(rodauth.password_param) %>
+          <p class="text-error text-sm mt-1"><%%= err %></p>
+        <%% end %>
+      </label>
+    <%% end %>
+  </fieldset>
+
+  <button type="submit" class="btn btn-error w-full"><%%= rodauth.webauthn_remove_button %></button>
+</form>

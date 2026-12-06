@@ -3,3 +3,8 @@ de:
   rodauth:
     verify_account_email_subject: Willkommen — bitte bestätigen Sie Ihr Konto
     reset_password_email_subject: Passwort zurücksetzen
+    webauthn_last_use_label: Zuletzt verwendet
+    # rodauth-i18n 0.11 ships de without these three webauthn keys
+    webauthn_authenticator_added_email_subject: WebAuthn-Authenticator hinzugefügt
+    webauthn_authenticator_removed_email_subject: WebAuthn-Authenticator entfernt
+    webauthn_invalid_webauthn_id_message: kein WebAuthn-Schlüssel mit dieser ID gefunden

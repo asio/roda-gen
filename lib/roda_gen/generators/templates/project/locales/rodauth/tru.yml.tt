@@ -260,6 +260,7 @@ tru:
     webauthn_invalid_setup_param_message: ܘܣܝܛܐ ܕܡܫܝܚܘܬܐ ܕ WebAuthn ܠܐ ܫܪܝܪ
     webauthn_invalid_sign_count_message: ܚܘܫܒܢܐ ܕܚܬܡܐ ܕ WebAuthn ܠܐ ܫܪܝܪ
     webauthn_invalid_webauthn_id_message: ܠܝܬ ܩܠܝܕܐ ܕ WebAuthn ܒܫܡܐ ܗܢܐ
+    webauthn_last_use_label: ܫܘܡܫܐ ܐܚܪܝܐ
     webauthn_login_error_flash: ܦܠܛܐ ܒܫܘܪܪܐ ܕ WebAuthn
     webauthn_not_setup_error_flash: ܚܘܫܒܢܐ ܗܢܐ ܠܘ ܡܫܝܚܐ ܠܫܘܪܪܐ ܕ WebAuthn
     webauthn_remove_button: ܥܕܝ ܡܫܘܪܪܢܐ ܕ WebAuthn

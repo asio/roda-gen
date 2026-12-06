@@ -2,7 +2,7 @@
 
 Opinionated scaffolder for Roda, Sequel and PostgreSQL web applications, the gem installs a `roda` executable.
 
-`roda generate project myapp` produces a project that boots at once: Sequel on PostgreSQL 18 with pg_auto_parameterize, Redis sessions, rack-attack, Tailwind v4 with daisyUI, i18n with locale_kit and consent_kit, Rodauth with RBAC and an account profile, a partitioned audit log, Shrine uploads with a drop zone, web push, Flipper flags and Split, GDPR export and erasure, LISTEN/NOTIFY daemons, Caddy and systemd deploy files, and an RSpec suite with Playwright browser specs and axe-core checks.
+`roda generate project myapp` produces a project that boots at once: Sequel on PostgreSQL 18 with pg_auto_parameterize, Redis sessions, rack-attack, Tailwind v4 with daisyUI, i18n with locale_kit and consent_kit, Rodauth with passkeys, RBAC and an account profile, a partitioned audit log, Shrine uploads with a drop zone, web push, Flipper flags and Split, GDPR export and erasure, LISTEN/NOTIFY daemons, Caddy and systemd deploy files, and an RSpec suite with Playwright browser specs and axe-core checks.
 
 Ruby 3.4 or later.
 

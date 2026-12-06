@@ -1,0 +1,22 @@
+<%%# Standalone as the 2FA passkey page, embedded by multi-phase-login.erb when the
+    account has a passkey (webauthn_auth_form_path then posts to webauthn-login).
+    Form id, data-credential-options, input id webauthn-auth and div id
+    webauthn-auth-button are rodauth's webauthn_auth.js contract, keep them intact -%>
+<form method="post" action="<%%= rodauth.webauthn_auth_form_path %>" id="webauthn-auth-form"
+      class="max-w-md mx-auto space-y-4"
+      data-credential-options="<%%= (cred = rodauth.webauthn_credential_options_for_get).as_json.to_json %>">
+  <%%== rodauth.webauthn_auth_additional_form_tags %>
+  <%%== rodauth.csrf_tag(rodauth.webauthn_auth_form_path) %>
+
+  <input type="hidden" name="<%%= rodauth.webauthn_auth_challenge_param %>" value="<%%= cred.challenge %>">
+  <%%# webauthn_credential_challenge_hmac also stores the challenge in the session,
+      compute_hmac alone fails the session-binding check on submit -%>
+  <input type="hidden" name="<%%= rodauth.webauthn_auth_challenge_hmac_param %>" value="<%%= rodauth.webauthn_credential_challenge_hmac(cred.challenge) %>">
+  <input type="text" name="<%%= rodauth.webauthn_auth_param %>" id="webauthn-auth" value=""
+         class="hidden" aria-hidden="true">
+
+  <div id="webauthn-auth-button">
+    <button type="submit" class="btn btn-primary w-full"><%%= rodauth.webauthn_auth_button %></button>
+  </div>
+</form>
+<script src="<%%= rodauth.webauthn_auth_js_path %>"></script>

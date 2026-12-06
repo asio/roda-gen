@@ -87,9 +87,26 @@ Sequel.migration do
       String :code
       primary_key %i[id code]
     end
+
+    # WebAuthn (passkeys)
+    create_table(:account_webauthn_user_ids) do
+      foreign_key :id, :accounts, primary_key: true, type: :Bignum
+      String :webauthn_id, null: false
+    end
+
+    create_table(:account_webauthn_keys) do
+      foreign_key :account_id, :accounts, type: :Bignum
+      String :webauthn_id
+      String :public_key, null: false
+      Integer :sign_count, null: false
+      column :last_use, :timestamptz, null: false, default: Sequel::CURRENT_TIMESTAMP
+      primary_key %i[account_id webauthn_id]
+    end
   end
 
   down do
+    drop_table :account_webauthn_keys
+    drop_table :account_webauthn_user_ids
     drop_table :account_recovery_codes
     drop_table :account_otp_unlocks
     drop_table :account_otp_keys

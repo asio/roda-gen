@@ -1,0 +1,34 @@
+<%%# Form id, data-credential-options, input id webauthn-setup and div id
+    webauthn-setup-button are rodauth's webauthn_setup.js contract, keep them intact -%>
+<form method="post" id="webauthn-setup-form" class="max-w-md mx-auto space-y-4"
+      data-credential-options="<%%= (cred = rodauth.new_webauthn_credential).as_json.to_json %>">
+  <%%== rodauth.csrf_tag %>
+  <%%== rodauth.webauthn_setup_additional_form_tags %>
+
+  <input type="hidden" name="<%%= rodauth.webauthn_setup_challenge_param %>" value="<%%= cred.challenge %>">
+  <%%# webauthn_credential_challenge_hmac also stores the challenge in the session,
+      compute_hmac alone fails the session-binding check on submit -%>
+  <input type="hidden" name="<%%= rodauth.webauthn_setup_challenge_hmac_param %>" value="<%%= rodauth.webauthn_credential_challenge_hmac(cred.challenge) %>">
+  <input type="text" name="<%%= rodauth.webauthn_setup_param %>" id="webauthn-setup" value=""
+         class="hidden" aria-hidden="true">
+
+  <fieldset class="fieldset bg-base-200 border-base-300 rounded-box border p-4 space-y-3">
+    <legend class="fieldset-legend px-2 text-base font-semibold"><%%= rodauth.webauthn_setup_button %></legend>
+
+    <%% if rodauth.two_factor_modifications_require_password? %>
+      <label class="block">
+        <span class="block mb-1 text-sm font-medium"><%%= rodauth.password_label %></span>
+        <input type="password" name="<%%= rodauth.password_param %>"
+               class="input w-full" required autocomplete="current-password">
+        <%% if err = rodauth.field_error(rodauth.password_param) %>
+          <p class="text-error text-sm mt-1"><%%= err %></p>
+        <%% end %>
+      </label>
+    <%% end %>
+  </fieldset>
+
+  <div id="webauthn-setup-button">
+    <button type="submit" class="btn btn-primary w-full"><%%= rodauth.webauthn_setup_button %></button>
+  </div>
+</form>
+<script src="<%%= rodauth.webauthn_setup_js_path %>"></script>

@@ -4,3 +4,4 @@ en:
   rodauth:
     verify_account_email_subject: Welcome — verify your account
     reset_password_email_subject: Reset your password
+    webauthn_last_use_label: Last use

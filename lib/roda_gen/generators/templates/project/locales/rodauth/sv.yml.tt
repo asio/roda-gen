@@ -260,6 +260,7 @@ sv:
     webauthn_invalid_setup_param_message: ogiltig WebAuthn-konfigurationsparameter
     webauthn_invalid_sign_count_message: WebAuthn-uppgift har ogiltigt signaturantal
     webauthn_invalid_webauthn_id_message: ingen WebAuthn-nyckel med angivet id hittades
+    webauthn_last_use_label: Senast använd
     webauthn_login_error_flash: Ett fel uppstod vid autentisering med WebAuthn
     webauthn_not_setup_error_flash: Det här kontot har inte konfigurerats för WebAuthn-autentisering
     webauthn_remove_button: Ta bort WebAuthn-autentiserare

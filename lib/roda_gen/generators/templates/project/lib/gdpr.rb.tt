@@ -9,7 +9,11 @@ module Gdpr
     account_login_change_keys account_remember_keys
     account_login_failures account_lockouts account_activity_times
     account_otp_keys account_otp_unlocks account_recovery_codes
+    account_webauthn_user_ids
   ].freeze
+
+  # Same purge, keyed by account_id instead of id
+  SESSION_TABLES = %i[account_webauthn_keys account_active_session_keys].freeze
 
   class << self
     def export(account)
@@ -85,7 +89,7 @@ module Gdpr
     def deactivate!(account_id)
       DB[Sequel[:rodauth_secrets][:account_password_hashes]].where(id: account_id).delete
       CREDENTIAL_TABLES.each { |table| DB[table].where(id: account_id).delete }
-      DB[:account_active_session_keys].where(account_id: account_id).delete
+      SESSION_TABLES.each { |table| DB[table].where(account_id: account_id).delete }
       PushSubscription.where(account_id: account_id).delete
     end
 
