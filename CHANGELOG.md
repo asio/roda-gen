@@ -12,6 +12,10 @@ All notable changes to roda-gen, Keep a Changelog shape (https://keepachangelog.
 
 - Impersonation in the generated scaffold now switches Rodauth's own session through rodauth-become_account instead of a session-key overlay, so Rodauth flows act on the target too; a start requires the target's privileges to be a subset of the impersonator's and refuses closed accounts, accounts with a second factor, self and nesting, and a revoked grant forces the stop on the next request
 
+### Security
+
+- A client-sent RFC 7239 Forwarded header could spoof request.ip (rack-attack throttles, audit ip_address) and base_url in the generated app, since Rack prefers it over the X-Forwarded-For that Caddy manages: Rack::Request.forwarded_priority is now pinned to [:x_forwarded] and the Caddyfile strips the header with header_up -Forwarded
+
 ## [1.0.0] - 2026-12-04
 
 ### Added

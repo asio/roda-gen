@@ -797,6 +797,7 @@ Roda owns :route_csrf with csrf_failure: :empty_403 and the CSP through :content
 The consent flow ships no JavaScript (server-rendered banner, native popover, form POSTs), so the policy is a plain script-src 'self' without a nonce and pages stay cacheable, with consent_kit gated_bundles either list those domains in the policy or set emit_csp back to true and let consent_kit add the consented domains per request.
 The other static headers, Strict-Transport-Security (1 year with subdomains), X-Frame-Options DENY, X-Content-Type-Options nosniff, Referrer-Policy strict-origin-when-cross-origin and Permissions-Policy (camera, mic, geolocation, payment, usb denied), come from the header block in deploy/Caddyfile.
 request.ip is Rack's default walker (right to left over X-Forwarded-For with the trusted-proxy regex), :ip_from_header is NOT enabled since it returns the whole comma-separated header and breaks the audit_log inet cast, behind a CDN or LB set Caddy's trusted_proxies so the walker sees the client.
+Rack::Request.forwarded_priority is pinned to [:x_forwarded] in 45_security.rb and the Caddyfile strips the incoming header with header_up -Forwarded: Rack would otherwise prefer a client-sent RFC 7239 Forwarded header, which Caddy (like most proxies) never manages, letting anyone spoof request.ip and base_url.
 
     <form action="/orders" method="post">
       <%%== csrf_tag('/orders') %>

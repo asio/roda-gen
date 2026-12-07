@@ -19,6 +19,11 @@ class <%= @app.camel %>
   # No :ip_from_header, it returns the whole comma-separated XFF header and fails the inet
   # cast in AuditLog.record. Multi-proxy deploys (CDN, Caddy, app) set Caddy's trusted_proxies instead
 
+  # Rack prefers the RFC 7239 Forwarded header over X-Forwarded-For, but Caddy only manages
+  # X-Forwarded-*, so a client-sent Forwarded: for=/host= would spoof request.ip (rack-attack
+  # throttles, audit ip_address) and base_url
+  Rack::Request.forwarded_priority = [:x_forwarded]
+
   # Defence in depth on Rodauth's base_url, without it Host: attacker could trigger
   # a reset-password email whose link points at the attacker
   class HostAllowlist

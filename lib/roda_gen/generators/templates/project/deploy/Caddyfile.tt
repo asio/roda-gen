@@ -64,6 +64,9 @@ http://<%= @app.dash %>.example.com {
 			# public ranges if the edge is public (for instance Cloudflare)
 			trusted_proxies static private_ranges
 			header_up X-Real-IP {remote_host}
+			# Caddy never manages the RFC 7239 Forwarded header, a client-sent one
+			# would pass through verbatim
+			header_up -Forwarded
 		}
 	}
 }

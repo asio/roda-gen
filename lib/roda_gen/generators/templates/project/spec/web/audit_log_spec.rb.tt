@@ -88,7 +88,19 @@ RSpec.describe 'AuditHelper#log_audit' do
     expect(row[:metadata]).not_to have_key('impersonator_id')
   end
 
-  it 'merges metadata.impersonator_id when session["impersonating_as"] is set' do
+  # Rack's forwarded_priority is pinned to X-Forwarded-For in 45_security.rb, a client-sent
+  # RFC 7239 Forwarded header must not reach the throttles or the audit log
+  it 'ignores a client-sent Forwarded header for ip_address' do
+    get '/en/audit-test', {}, 'HTTP_FORWARDED' => 'for=203.0.113.9', 'REMOTE_ADDR' => '203.0.113.7'
+    expect(row_for_last_request[:ip_address].to_s).to eq('203.0.113.7')
+  end
+
+  it 'still resolves the client through X-Forwarded-For from a trusted proxy' do
+    get '/en/audit-test', {}, 'HTTP_X_FORWARDED_FOR' => '198.51.100.7', 'REMOTE_ADDR' => '127.0.0.1'
+    expect(row_for_last_request[:ip_address].to_s).to eq('198.51.100.7')
+  end
+
+  it 'merges metadata.impersonator_id when the become_account stash is set' do
     get '/en/audit-test', impersonator_id: '99'
     row = row_for_last_request
     expect(row[:actor_id]).to eq(7)
