@@ -18,6 +18,7 @@ All notable changes to roda-gen, Keep a Changelog shape (https://keepachangelog.
 - The generated audit log stored the live session cookie value in session_id (rack-session's public id), handing replayable credentials to anyone who can read the log: it now stores the one-way private_id, rows still correlate per session
 - The upload recipe served originals inline with the sniffed MIME type, publishing an uploaded HTML or SVG file as a same-origin page (stored XSS): originals now always serve as Content-Disposition attachment with nosniff and a sandbox CSP, only the app-generated thumb derivative serves inline
 
+- The push subscribe route stored any endpoint URL and the sender daemon POSTed to it server-side (blind SSRF, including Caddy's admin API on localhost:2019): PushSubscription.safe_endpoint? now requires https on the default port at a non-IP public hostname, checked at subscribe (422) and again in the daemon, which prunes offending rows
 - The per-email login throttle in the generated app read only form params, so a JSON credential spray (Rodauth's json feature) with rotating IPs was never throttled: the throttle now parses JSON bodies too, and POST /account/multifactor-disable joined the throttled auth paths
 - The generated app never rotated the session id at authentication (session fixation): the SID is renewed at after_login and at both impersonation switches, and the production session cookie carries the __Host- prefix
 

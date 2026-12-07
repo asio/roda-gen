@@ -35,6 +35,8 @@ module Daemons
     end
 
     def deliver(sub, message)
+      return prune_unsafe(sub) unless PushSubscription.safe_endpoint?(sub.endpoint)
+
       WebPush.payload_send(message:, endpoint: sub.endpoint, p256dh: sub.p256dh,
                            auth: sub.auth_key, vapid: <%= @app.camel %>::VAPID_OPTIONS)
       @logger.info("[#{tag}] pushed to subscription #{sub.id}")
@@ -42,6 +44,13 @@ module Daemons
       # 404/410/400, the browser dropped it, prune instead of retrying
       sub.destroy
       @logger.info("[#{tag}] pruned dead subscription #{sub.id}")
+    end
+
+    # The table is not a trust boundary, a row written past the route's check
+    # must still never reach WebPush
+    def prune_unsafe(sub)
+      sub.destroy
+      @logger.warn("[#{tag}] pruned unsafe endpoint on subscription #{sub.id}")
     end
   end
 end

@@ -38,6 +38,22 @@ RSpec.describe 'web push routes' do
     expect(PushSubscription.first(endpoint: endpoint).p256dh).to eq('refreshed')
   end
 
+  # The daemon POSTs server-side to the stored endpoint, so only https on the
+  # default port at a non-IP public hostname is accepted
+  %w[
+    http://localhost:2019/stop
+    https://push.example.com:8443/x
+    https://169.254.169.254/latest/meta-data
+    https://[::1]/x
+    https://localhost/x
+  ].each do |bad|
+    it "rejects the SSRF endpoint #{bad} (422)" do
+      sign_up_and_log_in
+      post '/push/subscribe', sub.merge('endpoint' => bad)
+      expect(last_response.status).to eq(422)
+    end
+  end
+
   it 'rejects a subscription missing required fields (422)' do
     sign_up_and_log_in
     post '/push/subscribe', sub.merge('endpoint' => '')

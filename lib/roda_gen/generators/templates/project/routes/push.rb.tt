@@ -9,7 +9,7 @@ class <%= @app.camel %>
       endpoint = r.params['endpoint'].to_s
       p256dh   = r.params['p256dh'].to_s
       auth     = r.params['auth'].to_s
-      r.halt(422) if [endpoint, p256dh, auth].any?(&:empty?)
+      r.halt(422) if [endpoint, p256dh, auth].any?(&:empty?) || !PushSubscription.safe_endpoint?(endpoint)
 
       PushSubscription.upsert(account_id: current_account.id, endpoint:, p256dh:, auth_key: auth)
       response.status = 204

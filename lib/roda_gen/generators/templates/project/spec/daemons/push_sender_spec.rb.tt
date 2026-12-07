@@ -4,7 +4,7 @@ require 'spec_helper'
 require_relative '../../lib/daemon/push_sender'
 
 RSpec.describe Daemons::PushSender do
-  let(:logger) { instance_double(Logger, info: nil) }
+  let(:logger) { instance_double(Logger, info: nil, warn: nil) }
   let(:daemon) { described_class.new(db: DB, logger: logger) }
 
   describe '#handle_send_push' do
@@ -35,6 +35,16 @@ RSpec.describe Daemons::PushSender do
       expect(WebPush).to have_received(:payload_send)
     end
 
+    it 'prunes an unsafe endpoint without calling WebPush' do
+      account = create_account_with_profile(language: 'en')
+      create_subscription(account, endpoint: 'http://localhost:2019/stop')
+      allow(WebPush).to receive(:payload_send)
+
+      expect { daemon.handle_send_push(account.id.to_s) }
+        .to change { PushSubscription.where(account_id: account.id).count }.from(1).to(0)
+      expect(WebPush).not_to have_received(:payload_send)
+    end
+
     it 'prunes a subscription the push service reports as gone' do
       account = create_account_with_profile(language: 'en')
       create_subscription(account)
@@ -46,8 +56,8 @@ RSpec.describe Daemons::PushSender do
         .to change { PushSubscription.where(account_id: account.id).count }.from(1).to(0)
     end
 
-    def create_subscription(account)
-      row = { account_id: account.id, endpoint: Faker::Internet.url,
+    def create_subscription(account, endpoint: "https://push.example.com/#{SecureRandom.hex(8)}")
+      row = { account_id: account.id, endpoint: endpoint,
               p256dh: SecureRandom.base64(32), auth_key: SecureRandom.base64(16) }
       PushSubscription.create(row)
       row
