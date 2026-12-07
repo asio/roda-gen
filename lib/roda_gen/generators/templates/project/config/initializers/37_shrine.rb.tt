@@ -2,6 +2,13 @@
 
 require 'shrine'
 require 'shrine/storage/file_system'
+require 'vips'
+
+# Derivatives feed libvips raw user bytes. The loaders vips itself marks untrusted
+# (PDF, SVG, the magick fallback, ...) have the CVE history, blocking them makes a
+# blocked format raise Vips::Error, which the upload recipe already answers with
+# "no thumb". Remove the line only for an app that must thumbnail those formats
+Vips.block_untrusted(true)
 
 # Outside public/, delivery goes through the authenticated serve_shrine_file route
 Shrine.storages = {

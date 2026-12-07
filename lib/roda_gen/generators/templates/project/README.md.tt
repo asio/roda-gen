@@ -328,6 +328,7 @@ The flow itself is generated:
 
 It creates models/document_uploader.rb and models/document.rb, a create_documents migration, routes/documents.rb with the direct-upload mount at /documents/cache and authenticated per-account serving with thumbnails, views/documents/index.erb with the drop zone and cached-upload replay, and spec/web/documents_spec.rb driving the whole flow. helpers/upload_serving.rb is shared by every upload resource and generated once, re-registering it is a no-op. Each resource gets its own table, route, views and spec, generate as many as the app needs, then rake db:up.
 Add a MIME allowlist to the generated uploader before accepting arbitrary uploads.
+Vips.block_untrusted(true) in config/initializers/37_shrine.rb keeps the loaders vips marks untrusted (PDF, SVG, the magick fallback) away from user bytes, a blocked format uploads fine and just gets no thumbnail.
 Originals always serve with Content-Disposition: attachment, nosniff and a sandbox CSP: an upload is user content, serving it inline would publish it as a same-origin page (stored XSS). Only the thumb derivative, the app's own Vips output, serves inline. Widening inline serving is a one-line, per-project decision in helpers/upload_serving.rb.
 
 Limits
