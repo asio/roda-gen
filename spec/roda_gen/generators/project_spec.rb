@@ -448,6 +448,7 @@ RSpec.describe RodaGen::Generators::Project do
         admin = File.read(File.join(root, 'routes/admin.rb'))
         expect(admin).to include("hash_branch('admin')")
         expect(admin).to include("require_privilege! 'accounts.impersonate'")
+        expect(admin).to include('rodauth.become_account(target)')
         expect(admin).to include("require_privilege! 'accounts.unlock'")
         expect(admin).to include("require_privilege! 'flags.read'")
         expect(admin).to include("require_privilege! 'flags.manage'")

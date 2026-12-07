@@ -6,10 +6,15 @@ RSpec.describe 'RBAC audit attribution in a request' do
   let(:app) do
     Class.new(<%= @app.camel %>) do
       route do |r|
-        # account_id param stands in for Rodauth's session
+        # account_id param stands in for Rodauth's session, as= mimics a
+        # become_account switch: account_id is the target, previous_account_id the admin
         r.is('grant') do
-          session['account_id'] = Integer(r.params['account_id'])
-          session['impersonating_as'] = Integer(r.params['as']) if r.params['as']
+          if (as = r.params['as'])
+            session['account_id']          = Integer(as)
+            session['previous_account_id'] = Integer(r.params['account_id'])
+          else
+            session['account_id'] = Integer(r.params['account_id'])
+          end
           AccountPrivilege.create(account_id: Integer(r.params['target']), privilege_id: 'flags.read')
           'granted'
         end

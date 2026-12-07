@@ -5,7 +5,7 @@ require 'rodauth'
 class <%= @app.camel %>
   plugin :rodauth do
     enable :create_account, :verify_account, :verify_account_grace_period,
-           :login, :logout, :remember,
+           :login, :logout, :remember, :become_account,
            :reset_password, :reset_password_notify,
            :change_password, :change_password_notify,
            :change_login, :verify_login_change,
@@ -327,8 +327,10 @@ require_relative '../../helpers/authorization_helper'
 
 # 51_locale_kit.rb's user_locale_resolver calls CurrentAccountHelper.lookup from middleware scope
 require_relative '../../helpers/current_account_helper'
+require_relative '../../helpers/impersonation_helper'
 
 class <%= @app.camel %>
   plugin AuthorizationHelper
   plugin CurrentAccountHelper
+  plugin ImpersonationHelper
 end

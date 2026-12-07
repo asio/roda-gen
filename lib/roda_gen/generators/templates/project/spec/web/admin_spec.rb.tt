@@ -36,12 +36,15 @@ RSpec.describe 'admin actions' do
       expect(last_response.status).to eq(403)
     end
 
+    # A shared unique surname keeps the query clear of Tess rows other examples
+    # leave behind, the route caps results at 10
     it 'returns matching non-locked accounts as JSON and excludes locked ones' do
       sign_in_admin
-      open_target   = make_account
-      locked_target = make_account(locked: true)
+      surname       = "Search#{SecureRandom.hex(3)}"
+      open_target   = make_account(last: surname)
+      locked_target = make_account(last: surname, locked: true)
 
-      get '/en/admin/accounts/search?q=Tess'
+      get "/en/admin/accounts/search?q=#{surname}"
       expect(last_response.status).to eq(200)
       ids = JSON.parse(last_response.body).map { |row| row['id'] }
       expect(ids).to include(open_target.id)
@@ -86,6 +89,73 @@ RSpec.describe 'admin actions' do
       expect(last_response.body).to include('action="/admin/stop-impersonating"')
     end
 
+    it 'switches Rodauth\'s own session to the target and stashes the admin' do
+      admin  = sign_in_admin
+      target = make_account
+      post '/admin/impersonate', 'account_id' => target.id, '_csrf' => data_csrf('admin-impersonate-search')
+
+      session = last_request.env['rack.session']
+      expect(session[:account_id]).to eq(target.id)
+      expect(session[:previous_account_id]).to eq(admin.id)
+    end
+
+    it 'refuses a target whose privileges exceed the impersonator' do
+      impersonator = sign_up_and_log_in
+      AccountPrivilege.create(account_id: impersonator.id, privilege_id: 'accounts.impersonate')
+      target = make_account
+      AccountPrivilege.create(account_id: target.id, privilege_id: 'flags.manage')
+
+      post '/admin/impersonate', 'account_id' => target.id, '_csrf' => data_csrf('admin-impersonate-search')
+
+      expect(last_response.status).to eq(403)
+      row = last_audit('admin.impersonate.start', actor_id: impersonator.id, status: :denied)
+      expect(row[:payload]['reason']).to eq('privileges')
+    end
+
+    it 'refuses impersonating yourself' do
+      admin = sign_in_admin
+      post '/admin/impersonate', 'account_id' => admin.id, '_csrf' => data_csrf('admin-impersonate-search')
+
+      expect(last_response.status).to eq(403)
+      row = last_audit('admin.impersonate.start', actor_id: admin.id, status: :denied)
+      expect(row[:payload]['reason']).to eq('self')
+    end
+
+    it 'refuses a closed account' do
+      sign_in_admin
+      target = make_account
+      Account.where(id: target.id).update(status_id: 3)
+
+      post '/admin/impersonate', 'account_id' => target.id, '_csrf' => data_csrf('admin-impersonate-search')
+
+      expect(last_response.status).to eq(403)
+      expect(last_audit('admin.impersonate.start', status: :denied)[:payload]['reason']).to eq('not_open')
+    end
+
+    it 'refuses a target with a second factor set up' do
+      sign_in_admin
+      target = make_account
+      DB[:account_otp_keys].insert(id: target.id, key: 'spec-otp-key')
+
+      post '/admin/impersonate', 'account_id' => target.id, '_csrf' => data_csrf('admin-impersonate-search')
+
+      expect(last_response.status).to eq(403)
+      expect(last_audit('admin.impersonate.start', status: :denied)[:payload]['reason']).to eq('two_factor')
+    end
+
+    it 'refuses nesting while already impersonating' do
+      sign_in_admin
+      peer  = make_account
+      other = make_account
+      AccountRole.create(account_id: peer.id, role_id: 'admin')
+      post '/admin/impersonate', 'account_id' => peer.id, '_csrf' => data_csrf('admin-impersonate-search')
+
+      post '/admin/impersonate', 'account_id' => other.id, '_csrf' => data_csrf('admin-impersonate-search')
+
+      expect(last_response.status).to eq(403)
+      expect(last_audit('admin.impersonate.start', status: :denied)[:payload]['reason']).to eq('nested')
+    end
+
     it '404s when the target account does not exist' do
       sign_in_admin
       post '/admin/impersonate', 'account_id' => 0, '_csrf' => data_csrf('admin-impersonate-search')
@@ -108,6 +178,20 @@ RSpec.describe 'admin actions' do
       get '/'
       follow_redirect! while last_response.redirect?
       expect(last_response.body).not_to include('action="/admin/stop-impersonating"')
+    end
+
+    it 'forces a stop when the impersonate grant is revoked mid-session' do
+      admin  = sign_in_admin
+      target = make_account
+      post '/admin/impersonate', 'account_id' => target.id, '_csrf' => data_csrf('admin-impersonate-search')
+
+      AccountRole.where(account_id: admin.id).delete
+      get '/'
+      follow_redirect! while last_response.redirect?
+
+      expect(last_response.body).not_to include('action="/admin/stop-impersonating"')
+      row = last_audit('admin.impersonate.stop', actor_id: admin.id)
+      expect(row[:payload]['reason']).to eq('grant_revoked')
     end
 
     # The stop form only renders while impersonating, so its CSRF token is out of reach here. An app

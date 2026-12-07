@@ -76,21 +76,26 @@ class <%= @app.camel %>
       end
     end
 
-    # Audit before setting the session key, current_account becomes the target once it is set
+    # Audit while current_account is still the admin, become_account switches
+    # Rodauth's own session value to the target
     r.post 'impersonate' do
       require_privilege! 'accounts.impersonate'
       target = admin_target!(r)
+      refuse_impersonation!(r, target, impersonation_refusal(target))
+
       audit_admin_action('admin.impersonate.start', target)
-      session['impersonating_as'] = target.id
+      rodauth.become_account(target)
+      request.env.delete('app.current_account')
       r.redirect '/'
     end
 
-    # current_account is the target while impersonating, resolve the admin before clearing the key
     r.post 'stop-impersonating' do
-      admin = impersonating? ? Account.with_pk(impersonator_account_id) : current_account
-      session.delete('impersonating_as')
-      log_audit(action: 'admin.impersonate.stop', actor_type: :admin,
-                actor_id: admin.id, actor_label: admin.email, status: :success)
+      if impersonating?
+        stop_impersonation!
+      else
+        log_audit(action: 'admin.impersonate.stop', actor_type: :admin,
+                  actor_id: current_account.id, actor_label: current_account.email, status: :success)
+      end
       r.redirect '/'
     end
   end
@@ -101,7 +106,7 @@ class <%= @app.camel %>
     target
   end
 
-  # current_account is the admin here, privilege-gated routes never run while impersonating
+  # Under an impersonated session log_audit adds metadata.impersonator_id by itself
   def audit_admin_action(action, target)
     log_audit(action: action, actor_type: :admin, actor_id: current_account.id,
               actor_label: current_account.email, status: :success,

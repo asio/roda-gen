@@ -19,8 +19,8 @@ RSpec.describe 'AuditHelper#log_audit' do
 
         r.is('audit-test') do
           if (admin = r.params['impersonator_id'])
-            session['account_id']       = Integer(admin)
-            session['impersonating_as'] = 7
+            session['account_id']          = 7
+            session['previous_account_id'] = Integer(admin)
           end
           log_audit(action: 'user.login', actor_type: :user, actor_id: 7)
           'ok'
@@ -28,8 +28,8 @@ RSpec.describe 'AuditHelper#log_audit' do
 
         r.is('audit-test-with-meta') do
           if (admin = r.params['impersonator_id'])
-            session['account_id']       = Integer(admin)
-            session['impersonating_as'] = 7
+            session['account_id']          = 7
+            session['previous_account_id'] = Integer(admin)
           end
           log_audit(action: 'user.login', actor_type: :user, actor_id: 7,
                     metadata: { reason: 'manual review' })

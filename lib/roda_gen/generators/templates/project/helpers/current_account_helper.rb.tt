@@ -2,23 +2,21 @@
 
 module CurrentAccountHelper
   # Memoised in env so locale_kit's middleware and the route helper share one read
-  # session['impersonating_as'] overrides account_id, Rodauth's own session value
-  # stays the admin's
+  # account_id is Rodauth's own session value, under impersonation become_account
+  # has already switched it to the target
   def self.lookup(env)
     env['app.current_account'] ||= begin
       session = env['rack.session']
-      id = session && (session['impersonating_as'] || session[:impersonating_as] ||
-                       session['account_id'] || session[:account_id])
+      id = session && (session['account_id'] || session[:account_id])
       # eager, not eager_graph, since eager_graph returns raw Hashes for this one_to_one
       id && Account.eager(:profile).where(id: id).first
     end
   end
 
+  # previous_account_id is rodauth-become_account's stash of the pre-switch identity
   def self.impersonator_id(env)
     session = env['rack.session']
-    return nil unless session && (session['impersonating_as'] || session[:impersonating_as])
-
-    session['account_id'] || session[:account_id]
+    session && (session['previous_account_id'] || session[:previous_account_id])
   end
 
   def self.impersonating?(env) = impersonator_id(env).present?

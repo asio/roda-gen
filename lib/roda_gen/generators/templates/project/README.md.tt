@@ -243,9 +243,11 @@ log_audit merges impersonator_id in by itself under an impersonated session, so 
     # normal session        metadata = {}
     # impersonated session  metadata = { impersonator_id: <admin id> }
 
-The session contract is one extra key, account_id stays the admin's id in both cases so Rodauth's view (and :active_sessions) is undisturbed, impersonating_as holds the target's id during impersonation.
-CurrentAccountHelper.lookup resolves impersonating_as first, so current_account is the target everywhere (route helpers, locale_kit's user_locale_resolver) while Rodauth still sees the admin in session_value, logout, password change and active_sessions act on the admin.
-The routes live in routes/admin.rb, POST /admin/impersonate behind require_privilege! 'accounts.impersonate' with an admin.impersonate.start row, POST /admin/stop-impersonating with admin.impersonate.stop.
+Impersonation rides on rodauth-become_account: POST /admin/impersonate calls rodauth.become_account(target), which switches Rodauth's own session value to the target and stashes the admin's id under previous_account_id, so every Rodauth flow (:active_sessions rows included) and every app route act on the target with one shared notion of identity.
+current_account simply follows Rodauth's session value, impersonating? and impersonator_account_id read the previous_account_id stash.
+The routes live in routes/admin.rb, POST /admin/impersonate behind require_privilege! 'accounts.impersonate' with an admin.impersonate.start row, POST /admin/stop-impersonating with admin.impersonate.stop, and a revoked grant forces the stop on the next request (admin.impersonate.stop with payload.reason grant_revoked).
+A start is refused with 403 and an admin.impersonate.start row at status denied (payload.reason names which check) when the target's privileges are not a subset of the impersonator's, the target is closed or unverified, the target has a second factor set up (Rodauth would hold the switched session at the target's 2FA prompt), the target is the impersonator, or a switch is already active (become_account keeps a single stash, nesting would lose the original admin).
+Password-gated Rodauth flows (change-password, change-login, close-account, otp-setup) prompt for the target's own password while impersonating, so credential changes on behalf of a user stay walled off.
 The navbar typeahead (views/_impersonate_picker.erb and assets/javascripts/admin.js) searches non-locked accounts through GET /admin/accounts/search and posts the chosen id, picker and banner render only for accounts.impersonate holders, the target id travels in the body so one route_csrf token covers each path.
 A VIRTUAL generated column impersonator_id projects metadata->>'impersonator_id', the partial index idx_audit_log_impersonator covers "everything done as user X by impersonator Y".
 
@@ -382,6 +384,7 @@ Configured in config/initializers/57_rodauth.rb:
 * Argon2 hashing
 * OTP/TOTP with lockout, unlock and recovery codes
 * Passkeys (webauthn, webauthn_login, webauthn_autofill, webauthn_modify_email)
+* Impersonation through rodauth-become_account, see the audit log section for the rules
 * Internal requests, JSON responses
 * i18n through rodauth-i18n
 

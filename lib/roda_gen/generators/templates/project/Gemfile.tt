@@ -58,6 +58,7 @@ gem 'web-push'
 gem 'argon2'
 gem 'bcrypt' # Rodauth's base feature requires it at post_configure
 gem 'rodauth'
+gem 'rodauth-become_account'
 gem 'rodauth-i18n'
 gem 'rodauth-model'
 gem 'rotp'

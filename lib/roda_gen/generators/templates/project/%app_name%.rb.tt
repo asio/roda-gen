@@ -26,6 +26,8 @@ class <%= @app.camel %>
     unless env.fetch('app.sessionless') { SessionlessPaths.match?(r.path_info) }
       rodauth.check_active_session
       rodauth.check_session_expiration
+      # A grant revoked mid-impersonation must not keep the session acting as the target
+      enforce_impersonation_grant! if impersonating?
     end
 
     # Rodauth's route_hash matches unprefixed paths, so /account/login loops without r.on
