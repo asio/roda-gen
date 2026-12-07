@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require 'json'
 require 'rack/attack'
 require 'active_support/notifications'
 require 'active_support/cache/redis_cache_store'
@@ -49,6 +50,7 @@ AUTH_POST_PATHS = %w[
   /account/webauthn-auth
   /account/webauthn-setup
   /account/webauthn-remove
+  /account/multifactor-disable
 ].freeze
 
 # Rack::Attack sits outside LocaleKit, so /sv/account/login would miss AUTH_POST_PATHS unstripped
@@ -58,6 +60,22 @@ class << Rack::Attack
 
     AUTH_POST_PATHS.include?(LocaleKit.strip_locale_prefix(req.path))
   end
+
+  # Rodauth's json feature takes logins as JSON bodies and req.params never parses
+  # those, a JSON credential spray would miss the per-email counter. The read cap
+  # bounds pre-throttle work, the rewind hands the body back to the app untouched
+  def auth_login_param(req)
+    login = if req.media_type == 'application/json'
+              body = req.body&.read(16_384)
+              req.body&.rewind
+              JSON.parse(body.to_s)['login']
+            else
+              req.params['login']
+            end
+    login.to_s.downcase.strip unless login.to_s.empty?
+  rescue JSON::ParserError
+    nil
+  end
 end
 
 Rack::Attack.throttle('auth-post/ip', limit: 5, period: 20) do |req|
@@ -66,10 +84,7 @@ end
 
 # Per-email throttle defeats IP rotation against a single account
 Rack::Attack.throttle('auth-post/email', limit: 6, period: 60) do |req|
-  next unless Rack::Attack.auth_post?(req)
-
-  email = req.params['login']
-  email.to_s.downcase.strip if email && !email.empty?
+  Rack::Attack.auth_login_param(req) if Rack::Attack.auth_post?(req)
 end
 
 # RateLimit-* headers per https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/

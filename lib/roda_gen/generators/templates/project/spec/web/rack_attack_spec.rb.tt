@@ -79,7 +79,36 @@ RSpec.describe 'Rack::Attack auth-throttle matcher' do
                                                /account/webauthn-auth
                                                /account/webauthn-setup
                                                /account/webauthn-remove
+                                               /account/multifactor-disable
                                              ])
+    end
+  end
+
+  describe '.auth_login_param' do
+    def json_request(body)
+      env = Rack::MockRequest.env_for('/account/login', method: 'POST',
+                                                        'CONTENT_TYPE' => 'application/json', input: body)
+      Rack::Attack::Request.new(env)
+    end
+
+    it 'reads and normalises the login from a form body' do
+      env = Rack::MockRequest.env_for('/account/login', method: 'POST', params: { 'login' => ' User@X.se ' })
+      expect(Rack::Attack.auth_login_param(Rack::Attack::Request.new(env))).to eq('user@x.se')
+    end
+
+    it 'reads the login from a JSON body and rewinds it for the app' do
+      request = json_request('{"login":"User@X.se","password":"p"}')
+      expect(Rack::Attack.auth_login_param(request)).to eq('user@x.se')
+      expect(request.body.read).to include('User@X.se')
+    end
+
+    it 'answers nil for malformed JSON' do
+      expect(Rack::Attack.auth_login_param(json_request('{nope'))).to be_nil
+    end
+
+    it 'answers nil when no login is present' do
+      env = Rack::MockRequest.env_for('/account/login', method: 'POST')
+      expect(Rack::Attack.auth_login_param(Rack::Attack::Request.new(env))).to be_nil
     end
   end
 end
