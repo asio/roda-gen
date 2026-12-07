@@ -15,6 +15,7 @@ All notable changes to roda-gen, Keep a Changelog shape (https://keepachangelog.
 ### Security
 
 - A client-sent RFC 7239 Forwarded header could spoof request.ip (rack-attack throttles, audit ip_address) and base_url in the generated app, since Rack prefers it over the X-Forwarded-For that Caddy manages: Rack::Request.forwarded_priority is now pinned to [:x_forwarded] and the Caddyfile strips the header with header_up -Forwarded
+- The generated audit log stored the live session cookie value in session_id (rack-session's public id), handing replayable credentials to anyone who can read the log: it now stores the one-way private_id, rows still correlate per session
 
 ## [1.0.0] - 2026-12-04
 

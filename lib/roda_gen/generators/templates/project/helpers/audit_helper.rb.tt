@@ -13,7 +13,7 @@ module AuditHelper
         actor_id:    account&.id,
         actor_label: account&.email,
         request_id:  request.env['HTTP_X_REQUEST_ID'],
-        session_id:  session['session_id'],
+        session_id:  audit_session_id,
         ip_address:  request.ip
       }
       context[:metadata] = { impersonator_id: impersonator_account_id } if impersonating?
@@ -24,7 +24,7 @@ module AuditHelper
     # an Exception is serialised with class, message, backtrace and cause chain
     def log_audit(**kwargs)
       kwargs[:request_id] ||= request.env['HTTP_X_REQUEST_ID']
-      kwargs[:session_id] ||= session['session_id']
+      kwargs[:session_id] ||= audit_session_id
       kwargs[:ip_address] ||= request.ip
 
       if kwargs[:actor_label].blank? && kwargs[:actor_type] == :user && current_account
@@ -41,6 +41,14 @@ module AuditHelper
     end
 
     private
+
+    # session['session_id'] is the public id, the literal cookie value, and an
+    # append-only log must never store a replayable credential. The throwaway read
+    # also loads the session, a first request has no id until the store generates one
+    def audit_session_id
+      session['session_id']
+      session.id&.private_id
+    end
 
     def serialize_audit_error(value, depth: 3)
       case value

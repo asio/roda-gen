@@ -201,7 +201,8 @@ Single-user dev: point both URLs at your own superuser, role creation becomes a 
 Append-only trail under the audit_log PostgreSQL schema, one row per security-relevant event (login, password change, role grant, impersonation, data export, ...) keyed by uuidv7() and partitioned by quarter, or by month or year through AuditLog::PARTITION_CADENCE.
 Requires PostgreSQL 18 or later (uuidv7(), VIRTUAL generated columns).
 
-Two APIs with the same kwargs, AuditLog.record works anywhere (rake, daemons, routes), log_audit is the route convenience that fills in request_id, session_id and ip_address, mixed in by config/initializers/55_audit_log.rb:
+Two APIs with the same kwargs, AuditLog.record works anywhere (rake, daemons, routes), log_audit is the route convenience that fills in request_id, session_id and ip_address, mixed in by config/initializers/55_audit_log.rb.
+session_id stores rack-session's private_id (the one-way SHA-256 form, "2::..."), never the cookie value, so rows still correlate per session but an audit reader holds no replayable credential:
 
     r.post 'login' do
       user = User.authenticate(r.params['email'], r.params['password'])

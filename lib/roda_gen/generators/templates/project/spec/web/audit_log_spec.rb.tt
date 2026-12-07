@@ -90,6 +90,17 @@ RSpec.describe 'AuditHelper#log_audit' do
 
   # Rack's forwarded_priority is pinned to X-Forwarded-For in 45_security.rb, a client-sent
   # RFC 7239 Forwarded header must not reach the throttles or the audit log
+  # The impersonator_id param makes the route write to the session, a session
+  # nothing writes to is never committed and sets no cookie
+  it 'stores the hashed private session id, never the cookie value' do
+    get '/en/audit-test', impersonator_id: '99'
+    sid = last_response.headers['Set-Cookie'][/_<%= @app.snake %>\.sid=([^;]+)/, 1]
+    row = row_for_last_request
+
+    expect(row[:session_id]).to eq(Rack::Session::SessionId.new(sid).private_id)
+    expect(row[:session_id]).not_to include(sid)
+  end
+
   it 'ignores a client-sent Forwarded header for ip_address' do
     get '/en/audit-test', {}, 'HTTP_FORWARDED' => 'for=203.0.113.9', 'REMOTE_ADDR' => '203.0.113.7'
     expect(row_for_last_request[:ip_address].to_s).to eq('203.0.113.7')
