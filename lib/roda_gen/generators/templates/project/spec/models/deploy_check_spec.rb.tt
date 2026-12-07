@@ -46,6 +46,29 @@ RSpec.describe Deploy::Check do
     end
   end
 
+  describe '.secrets!' do
+    def stub_secrets(argon2: SecureRandom.hex(32), priv: SecureRandom.base64(32))
+      rodauth  = Struct.new(:hmac_secret, :argon2_secret).new(SecureRandom.hex(32), argon2)
+      web_push = Struct.new(:public_key, :private_key).new(SecureRandom.base64(48), priv)
+      stub_const('<%= @app.camel %>Config', Struct.new(:rodauth, :web_push).new(rodauth, web_push))
+    end
+
+    it 'passes with installed secrets' do
+      stub_secrets
+      expect { described_class.secrets! }.not_to raise_error
+    end
+
+    it 'raises naming a missing secret' do
+      stub_secrets(argon2: nil)
+      expect { described_class.secrets! }.to raise_error(/rodauth\.argon2_secret/)
+    end
+
+    it 'raises on a leftover replace_me placeholder' do
+      stub_secrets(priv: 'replace_me_with_vapid_private_key')
+      expect { described_class.secrets! }.to raise_error(/web_push\.private_key/)
+    end
+  end
+
   describe '.database_url!' do
     it 'passes for a connectable URL' do
       expect { described_class.database_url!(<%= @app.camel %>Config.database.url) }.not_to raise_error

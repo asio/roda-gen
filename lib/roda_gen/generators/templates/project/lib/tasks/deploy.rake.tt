@@ -2,7 +2,7 @@
 
 # ExecStartPre gate on the puma unit, a failing check aborts the start
 namespace :deploy do
-  desc 'Pre-flight production checks: settings placeholders, DB/Redis connectivity, SMTP, partitions, assets'
+  desc 'Pre-flight production checks: settings placeholders, secrets, DB/Redis connectivity, SMTP, partitions, assets'
   task :check do
     if ENV['SKIP_DEPLOY_CHECKS'] == '1'
       puts '→ SKIP_DEPLOY_CHECKS=1 set; skipping all deploy:check guards'
@@ -22,6 +22,7 @@ namespace :deploy do
     end
 
     run_check.call('settings.placeholders') { Deploy::Check.settings_placeholders! }
+    run_check.call('secrets')               { Deploy::Check.secrets! }
     run_check.call('database.web')          { Deploy::Check.database_url!(<%= @app.camel %>Config.database.url) }
     run_check.call('database.app')          { Deploy::Check.database_url!(<%= @app.camel %>Config.database.app_url) }
     run_check.call('redis')                 { Deploy::Check.redis! }

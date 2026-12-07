@@ -2,6 +2,13 @@
 
 require 'rodauth'
 
+# A nil argon2_secret peppers nothing and hashes still verify, so unlike
+# hmac_secret (require_hmac_secret) nothing downstream would ever notice
+argon2_secret = <%= @app.camel %>Config.rodauth.argon2_secret.to_s
+if argon2_secret.length < 32 || argon2_secret.include?('replace_me')
+  raise 'rodauth.argon2_secret is missing or unfilled, run `rake secrets:install`'
+end
+
 class <%= @app.camel %>
   plugin :rodauth do
     enable :create_account, :verify_account, :verify_account_grace_period,

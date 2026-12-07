@@ -141,6 +141,7 @@ rotate overwrites consent.signing_key, consent.ip_hash_salt and the VAPID keypai
 bundle exec rake deploy:check runs every guard the Puma unit needs before it binds its socket, the unit's ExecStartPre calls it and a failure aborts the start with the reasons in journalctl -u <%= @app.snake %>.
 
     settings.placeholders   no [ORG NR] / [EMAIL] / [STREET] markers left under <%= @app.camel %>Config.site.{company,address,contact,regulator}
+    secrets                 rodauth.{hmac,argon2}_secret and web_push.{public,private}_key present, 32+ chars, no replace_me placeholders
     database.web            <%= @app.camel %>Config.database.url connects and SELECT 1 returns
     database.app            same for <%= @app.camel %>Config.database.app_url
     redis                   PING on the REDIS pool returns PONG

@@ -5,6 +5,8 @@ module Deploy
   module Check
     LEGAL_PLACEHOLDER    = /\A\[.+\]\z/
     SMTP_REQUIRED_FIELDS = %i[address user_name password].freeze
+    SECRET_MIN_LENGTH    = 32
+    SECRET_PLACEHOLDER   = /replace_me/
 
     module_function
 
@@ -87,6 +89,24 @@ module Deploy
 
     # Roda :assets fingerprints on boot but does not compile, a missing file leaves
     # the layout linking to a 404
+    # A nil argon2_secret peppers nothing and hashes still verify, a leftover
+    # replace_me is a publicly known secret — both must stop the deploy
+    def secrets!
+      offenders = secret_offenders(
+        'rodauth.hmac_secret'   => <%= @app.camel %>Config.rodauth.hmac_secret,
+        'rodauth.argon2_secret' => <%= @app.camel %>Config.rodauth.argon2_secret,
+        'web_push.public_key'   => <%= @app.camel %>Config.web_push.public_key,
+        'web_push.private_key'  => <%= @app.camel %>Config.web_push.private_key
+      )
+      raise "secrets missing or unfilled: #{offenders.join(', ')} (run `rake secrets:install`)" unless offenders.empty?
+    end
+
+    def secret_offenders(pairs)
+      pairs.filter_map do |name, value|
+        name if value.to_s.length < SECRET_MIN_LENGTH || value.to_s.match?(SECRET_PLACEHOLDER)
+      end
+    end
+
     def assets_tailwind!
       pattern = File.expand_path('../assets/stylesheets/.compiled/*.css', __dir__)
       compiled = Dir[pattern].select { File.size(it).positive? }
