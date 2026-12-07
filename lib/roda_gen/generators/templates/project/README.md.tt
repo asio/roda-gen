@@ -776,7 +776,9 @@ The matched extension is stripped from the routed path but env['PATH_INFO'] and 
 
 ### Sessions
 
-Rack::Session::Redis in config/initializers/44_sessions.rb, the Redis connection in 20_redis.rb, the cookie _<%= @app.snake %>.sid carries only the id and the payload lives in Redis with a 7 day TTL:
+Rack::Session::Redis in config/initializers/44_sessions.rb, the Redis connection in 20_redis.rb, the cookie carries only the id and the payload lives in Redis with a 7 day TTL.
+The cookie is __Host-<%= @app.snake %>.sid in production (the prefix pins it to the exact secure origin, so no subdomain can plant one) and _<%= @app.snake %>.sid in dev and test, where http rules the prefix out.
+The session id rotates at every authentication (after_login sets rack.session.options renew, the old Redis entry is deleted) and at both impersonation switches, so a fixated pre-login id never becomes an authenticated one:
 
     session[:user_id] = user.id
     session.clear

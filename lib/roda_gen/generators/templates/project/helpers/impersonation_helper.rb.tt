@@ -35,6 +35,12 @@ module ImpersonationHelper
       request.halt(response.finish)
     end
 
+    def start_impersonation!(target)
+      rodauth.become_account(target)
+      rotate_session_id!
+      request.env.delete('app.current_account')
+    end
+
     def stop_impersonation!(reason: nil)
       target = current_account
       admin  = Account.with_pk(impersonator_account_id)
@@ -53,6 +59,12 @@ module ImpersonationHelper
       stop_impersonation!(reason: 'grant_revoked')
     end
 
+    # An identity switch rotates the SID like login does, a fixated id must not
+    # survive an elevation boundary
+    def rotate_session_id!
+      request.env['rack.session.options'][:renew] = true
+    end
+
     private
 
     # The stash goes before the switch back, clear_session would otherwise restore it,
@@ -61,6 +73,7 @@ module ImpersonationHelper
       drop_impersonation_stash
       admin&.status_id == 2 ? rodauth.become_account(admin) : rodauth.clear_session
       drop_impersonation_stash
+      rotate_session_id!
       request.env.delete('app.current_account')
     end
 

@@ -32,7 +32,8 @@ class <%= @app.camel %>
       r.get 'locked' do
         require_privilege! 'accounts.unlock'
         admin_account_rows(
-          Account.where(Sequel[:accounts][:id] => DB[:account_lockouts].select(:id)).limit(50)
+          Account.where(Sequel[:accounts][:id] => DB[:account_lockouts].select(:id))
+                 .reverse(Sequel[:accounts][:id]).limit(50)
         )
       end
 
@@ -84,8 +85,7 @@ class <%= @app.camel %>
       refuse_impersonation!(r, target, impersonation_refusal(target))
 
       audit_admin_action('admin.impersonate.start', target)
-      rodauth.become_account(target)
-      request.env.delete('app.current_account')
+      start_impersonation!(target)
       r.redirect '/'
     end
 

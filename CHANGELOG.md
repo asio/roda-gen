@@ -18,6 +18,8 @@ All notable changes to roda-gen, Keep a Changelog shape (https://keepachangelog.
 - The generated audit log stored the live session cookie value in session_id (rack-session's public id), handing replayable credentials to anyone who can read the log: it now stores the one-way private_id, rows still correlate per session
 - The upload recipe served originals inline with the sniffed MIME type, publishing an uploaded HTML or SVG file as a same-origin page (stored XSS): originals now always serve as Content-Disposition attachment with nosniff and a sandbox CSP, only the app-generated thumb derivative serves inline
 
+- The generated app never rotated the session id at authentication (session fixation): the SID is renewed at after_login and at both impersonation switches, and the production session cookie carries the __Host- prefix
+
 ### Fixed
 
 - The Caddyfile never handled X-Accel-Redirect, so every production upload download was an empty response leaking the storage path in the header: an intercept block (Caddy 2.8+) now serves the file with the app's headers and strips the header, verified against caddy 2.11

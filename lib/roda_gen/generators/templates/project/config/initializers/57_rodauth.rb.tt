@@ -168,6 +168,10 @@ class <%= @app.camel %>
     end
 
     after_login do
+      # A fresh SID at every authentication, a fixated pre-login session id must
+      # not become an authenticated one
+      request.env['rack.session.options'][:renew] = true
+
       # remember_login does not fire after_remember, so audit inline
       if param_or_nil('remember')
         remember_login

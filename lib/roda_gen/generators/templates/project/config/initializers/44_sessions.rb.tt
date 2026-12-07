@@ -53,9 +53,11 @@ class <%= @app.camel %>
     end
   end
 
+  # __Host- pins the cookie to the exact secure origin (no subdomain cookie-tossing),
+  # browsers only accept the prefix over https so dev keeps the plain name
   use ConditionalRedisSession,
       redis_server: REDIS_OPTIONS,
-      key:          '_<%= @app.snake %>.sid',
+      key:          production? ? '__Host-<%= @app.snake %>.sid' : '_<%= @app.snake %>.sid',
       expire_after: 60 * 60 * 24 * 7,
       secure:       production?,
       same_site:    :lax

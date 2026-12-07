@@ -99,6 +99,16 @@ RSpec.describe 'admin actions' do
       expect(session[:previous_account_id]).to eq(admin.id)
     end
 
+    it 'rotates the session id across the switch' do
+      sign_in_admin
+      target = make_account
+      token  = data_csrf('admin-impersonate-search')
+      before = rack_mock_session.cookie_jar['_<%= @app.snake %>.sid']
+      post '/admin/impersonate', 'account_id' => target.id, '_csrf' => token
+
+      expect(rack_mock_session.cookie_jar['_<%= @app.snake %>.sid']).not_to eq(before)
+    end
+
     it 'refuses a target whose privileges exceed the impersonator' do
       impersonator = sign_up_and_log_in
       AccountPrivilege.create(account_id: impersonator.id, privilege_id: 'accounts.impersonate')
