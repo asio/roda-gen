@@ -36,7 +36,7 @@ Once Gemfile.lock is committed the gem versions are pinned and bundle update <ge
 * consent_kit for EU cookie consent and its audit trail, CSP stays app-owned in config/initializers/45_security.rb so consent_kit runs with emit_csp false
 * Roda :mailer and the mail gem, Office365 SMTP defaults
 * RSpec for model, web and daemon specs on rack-test, Capybara and Playwright for browser specs, axe-core for WCAG checks, one shared test DB bounced and seeded per rake test:* run
-* Logger.new($stdout) wrapped in FilteredLogger, which redacts SENSITIVE_PARAMS keys, the same logger for web, daemons and the kits, no per-request line since Caddy's access log covers prod, journald captures everything
+* Logger.new($stdout) wrapped in FilteredLogger, which redacts SENSITIVE_PARAMS keys, the same logger for web, daemons and the kits, no per-request line since Caddy's access log covers prod (its filter format redacts the ?key= rodauth tokens ride in), journald captures everything
 * Daemons as plain Ruby subclasses of Daemons::Base under lib/daemon/, started by bin/<name>, systemd does the daemonizing, sequel-listen_job wraps PG LISTEN/NOTIFY
 
 ## Project layout

@@ -50,7 +50,16 @@ http://<%= @app.dash %>.example.com {
 		output file /var/log/caddy/<%= @app.snake %>-access.log {
 			roll_disabled
 		}
-		format json
+		# Rodauth's email links carry the credential in ?key=..., the access log
+		# must not hold live reset/verify tokens for its 14 day retention
+		format filter {
+			wrap json
+			fields {
+				request>uri query {
+					replace key REDACTED
+				}
+			}
+		}
 	}
 
 	# serve_shrine_file authorises in the app and answers with a bodyless
