@@ -19,4 +19,15 @@ RSpec.describe 'session rotation at authentication' do
     follow_redirect! while last_response.redirect?
     expect(last_request.path).to end_with('/account/login')
   end
+
+  # Closing outside Rodauth (admin tooling, SQL) removes no session rows, the
+  # prelude guard has to end the session instead
+  it 'ends a live session whose account was closed behind Rodauth\'s back' do
+    account = sign_up_and_log_in
+    Account.where(id: account.id).update(status_id: 3)
+
+    get '/account/profile'
+    follow_redirect! while last_response.redirect?
+    expect(last_request.path).to end_with('/account/login')
+  end
 end

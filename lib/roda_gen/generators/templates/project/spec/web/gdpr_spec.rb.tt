@@ -36,6 +36,15 @@ RSpec.describe '/account/gdpr' do
       expect(last_request.path).to include('login')
     end
 
+    it 'revokes every device session at erasure, not only the current one' do
+      get '/account/gdpr'
+      follow_redirect! while last_response.redirect?
+      token = last_response.body.scan(/name="_csrf"\s+value="([^"]+)"/).flatten[1]
+
+      expect { post '/account/gdpr/erase', 'confirm' => '1', '_csrf' => token }
+        .to change { DB[:account_active_session_keys].where(account_id: account.id).count }.to(0)
+    end
+
     it 'rejects an erasure without the confirmation checkbox' do
       get '/account/gdpr'
       follow_redirect! while last_response.redirect?

@@ -8,8 +8,9 @@ module CurrentAccountHelper
     env['app.current_account'] ||= begin
       session = env['rack.session']
       id = session && (session['account_id'] || session[:account_id])
-      # eager, not eager_graph, since eager_graph returns raw Hashes for this one_to_one
-      id && Account.eager(:profile).where(id: id).first
+      # eager, not eager_graph, since eager_graph returns raw Hashes for this one_to_one.
+      # A closed account never resolves, whatever session rows still point at it
+      id && Account.eager(:profile).where(id: id).exclude(status_id: 3).first
     end
   end
 

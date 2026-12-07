@@ -28,6 +28,12 @@ class <%= @app.camel %>
       rodauth.check_session_expiration
       # A grant revoked mid-impersonation must not keep the session acting as the target
       enforce_impersonation_grant! if impersonating?
+      # current_account refuses closed accounts, a session Rodauth still honors
+      # for one must end instead of rendering with no account loaded
+      if rodauth.logged_in? && current_account.nil?
+        rodauth.clear_session
+        r.redirect rodauth.login_path
+      end
     end
 
     # Rodauth's route_hash matches unprefixed paths, so /account/login loops without r.on

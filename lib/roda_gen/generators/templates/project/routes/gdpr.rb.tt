@@ -21,6 +21,8 @@ class <%= @app.camel %>
       log_audit(action: 'user.data.erase', actor_type: :user, actor_id: account.id)
       account.update(status_id: 3)
       GdprRequest.enqueue(account.id, :erase)
+      # Every device, not just this one — the worker's purge is only the backstop
+      rodauth.remove_all_active_sessions
       rodauth.clear_session
       r.redirect '/data-erased'
     end
