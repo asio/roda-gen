@@ -16,6 +16,12 @@ All notable changes to roda-gen, Keep a Changelog shape (https://keepachangelog.
 
 - A client-sent RFC 7239 Forwarded header could spoof request.ip (rack-attack throttles, audit ip_address) and base_url in the generated app, since Rack prefers it over the X-Forwarded-For that Caddy manages: Rack::Request.forwarded_priority is now pinned to [:x_forwarded] and the Caddyfile strips the header with header_up -Forwarded
 - The generated audit log stored the live session cookie value in session_id (rack-session's public id), handing replayable credentials to anyone who can read the log: it now stores the one-way private_id, rows still correlate per session
+- The upload recipe served originals inline with the sniffed MIME type, publishing an uploaded HTML or SVG file as a same-origin page (stored XSS): originals now always serve as Content-Disposition attachment with nosniff and a sandbox CSP, only the app-generated thumb derivative serves inline
+
+### Fixed
+
+- The Caddyfile never handled X-Accel-Redirect, so every production upload download was an empty response leaking the storage path in the header: an intercept block (Caddy 2.8+) now serves the file with the app's headers and strips the header, verified against caddy 2.11
+- Two Caddyfile directives that caddy rejects: roll_disable is spelled roll_disabled, and reverse_proxy's trusted_proxies takes ranges directly, the static keyword belongs to the global option
 
 ## [1.0.0] - 2026-12-04
 

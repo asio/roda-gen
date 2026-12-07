@@ -41,6 +41,30 @@ RSpec.describe '/<%= @plural %> routes' do
     expect(last_response.body).to eq('hello world')
   end
 
+  # An original served inline would publish user content as a same-origin page (stored XSS)
+  it 'serves an uploaded HTML file as a download, never a page' do
+    sign_up_and_log_in
+    form_token, zone_token = index_csrf_tokens
+    cached = direct_upload(zone_token, body: '<script>alert(1)</script>', name: 'evil.html')
+    post '/en/<%= @plural %>', 'files' => [cached.body], '_csrf' => form_token
+
+    get "/en/<%= @plural %>/#{<%= @resource.camel %>.last.id}"
+    expect(last_response.headers['Content-Disposition']).to start_with('attachment')
+    expect(last_response.headers['X-Content-Type-Options']).to eq('nosniff')
+    expect(last_response.headers['Content-Security-Policy']).to eq('sandbox')
+  end
+
+  it 'serves the thumb derivative inline, it is the app\'s own Vips output' do
+    sign_up_and_log_in
+    form_token, zone_token = index_csrf_tokens
+    cached = direct_upload(zone_token, body: Vips::Image.black(1, 1).write_to_buffer('.png'), name: 'dot.png')
+    post '/en/<%= @plural %>', 'files' => [cached.body], '_csrf' => form_token
+
+    get "/en/<%= @plural %>/#{<%= @resource.camel %>.last.id}/thumb"
+    expect(last_response.status).to eq(200)
+    expect(last_response.headers['Content-Disposition']).to start_with('inline')
+  end
+
   it 'hides files from other accounts' do
     sign_up_and_log_in
     _form_token, zone_token = index_csrf_tokens

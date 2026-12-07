@@ -48,9 +48,25 @@ http://<%= @app.dash %>.example.com {
 	# logrotate owns rotation (deploy/logrotate/<%= @app.snake %>-caddy), Caddy's own roller only triggers on size
 	log {
 		output file /var/log/caddy/<%= @app.snake %>-access.log {
-			roll_disable
+			roll_disabled
 		}
 		format json
+	}
+
+	# serve_shrine_file authorises in the app and answers with a bodyless
+	# X-Accel-Redirect, intercept (Caddy 2.8+) then serves the bytes so no Puma
+	# worker streams a file. The app's Content-Type, Content-Disposition, nosniff
+	# and CSP headers pass through. The header's /upload/... path is the storage
+	# directory under the app root, hence root without /public
+	intercept {
+		@accel header X-Accel-Redirect *
+		handle_response @accel {
+			root /var/www/<%= @app.snake %>
+			rewrite {resp.header.X-Accel-Redirect}
+			method GET
+			header -X-Accel-Redirect
+			file_server
+		}
 	}
 
 	@public_file file
@@ -62,7 +78,7 @@ http://<%= @app.dash %>.example.com {
 		reverse_proxy unix//var/www/<%= @app.snake %>/tmp/puma.sock {
 			# private_ranges trusts an LB on a private network, swap in the CDN's
 			# public ranges if the edge is public (for instance Cloudflare)
-			trusted_proxies static private_ranges
+			trusted_proxies private_ranges
 			header_up X-Real-IP {remote_host}
 			# Caddy never manages the RFC 7239 Forwarded header, a client-sent one
 			# would pass through verbatim
