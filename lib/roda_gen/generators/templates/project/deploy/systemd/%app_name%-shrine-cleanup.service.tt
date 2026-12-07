@@ -14,8 +14,34 @@ ExecStart=/usr/local/bin/bundle exec bin/shrine_clean_cache
 StandardOutput=journal
 StandardError=journal
 
-# Hardening
+# Hardening — paths assume the /var/www/<%= @app.snake %> layout. A home-directory
+# deploy needs ProtectHome=false (ProtectSystem=strict keeps the code read-only
+# there too) and both app ReadWritePaths pointed at its tree
 NoNewPrivileges=true
 PrivateTmp=true
-ProtectSystem=full
+PrivateDevices=true
+ProtectSystem=strict
+# tmp holds puma.sock, upload is Shrine's storage; - tolerates a boot before
+# the directory exists
+ReadWritePaths=-/var/www/<%= @app.snake %>/tmp
+ReadWritePaths=-/var/www/<%= @app.snake %>/upload
+# Production Redis listens on a unix socket under /run/redis
+ReadWritePaths=-/run/redis
 ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+SystemCallArchitectures=native
+# MemoryDenyWriteExecute stays off, YJIT rewrites its own code pages at runtime

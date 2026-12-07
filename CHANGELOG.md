@@ -25,6 +25,7 @@ All notable changes to roda-gen, Keep a Changelog shape (https://keepachangelog.
 - The push subscribe route stored any endpoint URL and the sender daemon POSTed to it server-side (blind SSRF, including Caddy's admin API on localhost:2019): PushSubscription.safe_endpoint? now requires https on the default port at a non-IP public hostname, checked at subscribe (422) and again in the daemon, which prunes offending rows
 - The per-email login throttle in the generated app read only form params, so a JSON credential spray (Rodauth's json feature) with rotating IPs was never throttled: the throttle now parses JSON bodies too, and POST /account/multifactor-disable joined the throttled auth paths
 - The generated app never rotated the session id at authentication (session fixation): the SID is renewed at after_login and at both impersonation switches, and the production session cookie carries the __Host- prefix
+- The systemd units ran with minimal sandboxing (ProtectSystem=full and little else): all five now share a hardened block with ProtectSystem=strict plus ReadWritePaths carve-outs for tmp, upload and the Redis socket, kernel/namespace/syscall restrictions (SystemCallFilter=@system-service, CapabilityBoundingSet=), MemoryDenyWriteExecute deliberately off for YJIT, and the Puma unit's directory setup moved outside the sandbox
 
 ### Fixed
 

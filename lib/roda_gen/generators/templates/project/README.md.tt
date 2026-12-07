@@ -117,6 +117,8 @@ Daemons, dev: bin/dev runs push_sender and gdpr_worker through Procfile.dev (rod
 
 Daemons, prod: one systemd unit per daemon, copy deploy/systemd/<%= @app.snake %>-push-sender.service for a long-running one or <%= @app.snake %>-audit-partition.{service,timer} for a cron-like one and swap ExecStart to bundle exec bin/<name>.
 
+Every unit ships the same hardening block: ProtectSystem=strict mounts the whole filesystem read-only with ReadWritePaths carve-outs for tmp (puma.sock), upload (Shrine's storage) and /run/redis (the production Redis socket), plus the kernel/namespace/syscall restrictions (SystemCallFilter=@system-service, CapabilityBoundingSet=, RestrictAddressFamilies and friends). MemoryDenyWriteExecute is deliberately off since YJIT rewrites its own code pages. The paths assume /var/www/<%= @app.snake %>; a home-directory deploy keeps the block but sets ProtectHome=false and points both app ReadWritePaths at its own tree — strict already leaves the code read-only there. Compare with systemd-analyze security <%= @app.snake %> on the host.
+
 Console, boots config/console.rb with DB, models, <%= @app.camel %>Mailer, routes and helpers:
 
     bundle exec rake irb

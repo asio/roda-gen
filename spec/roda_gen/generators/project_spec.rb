@@ -329,6 +329,22 @@ RSpec.describe RodaGen::Generators::Project do
       end
     end
 
+    it 'hardens every systemd service unit' do
+      generate('tmpapp') do |root|
+        Dir[File.join(root, 'deploy/systemd/*.service')].each do |unit|
+          service = File.read(unit)
+          expect(service).to include('ProtectSystem=strict')
+          expect(service).to include('ReadWritePaths=-/var/www/tmpapp/upload')
+          expect(service).to include('SystemCallFilter=@system-service')
+          # The comment names it, only the directive itself must stay absent
+          expect(service).not_to match(/^MemoryDenyWriteExecute/)
+        end
+
+        puma = File.read(File.join(root, 'deploy/systemd/tmpapp.service'))
+        expect(puma).to include('ExecStartPre=+/usr/bin/install')
+      end
+    end
+
     it 'README lists PG DB extensions loaded by config/database.rb' do
       generate('tmpapp') do |root|
         readme = File.read(File.join(root, 'README.md'))

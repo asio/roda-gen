@@ -33,7 +33,7 @@ What remains is manual judgment. Generate a project (`bin/roda generate project 
 
     privilege? answers true then false, the grant wrote an rbac.account_role.grant row with actor_type system
     the AuditLog call raises ArgumentError with an AuditAction.create snippet
-    an impersonated session (session['impersonating_as'] set) writes metadata.impersonator_id
+    an impersonated session (session['previous_account_id'] set by rodauth-become_account) writes metadata.impersonator_id
 
 4. Uploads
 
@@ -49,3 +49,5 @@ What remains is manual judgment. Generate a project (`bin/roda generate project 
 
     X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy and HSTS come from the Caddy header block, not from Puma
     session cookie Secure in production
+    all five units start under the hardened block (systemd cannot be exercised on the macOS dev machine): an upload lands in upload/, a push notification sends, the oneshot timers run green, systemd-analyze security <app> reports the expected score
+    a /home/<app>/<app> deploy has ProtectHome=false and both app ReadWritePaths pointed at its tree, or the units fail at start
