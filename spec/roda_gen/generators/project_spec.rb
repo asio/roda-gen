@@ -304,8 +304,8 @@ RSpec.describe RodaGen::Generators::Project do
       generate('tmpapp') do |root|
         setup = File.read(File.join(root, 'bin/setup'))
         expect(setup).to include('CREATE ROLE')
-        expect(setup).to match(/createdb .*\$owner_args/)
-        expect(setup).to include('-O ${app_user}')
+        expect(setup).to match(/createdb .*\$\{owner_args\[@\]/)
+        expect(setup).to include('owner_args=(-O "$app_user")')
       end
     end
 

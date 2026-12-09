@@ -140,6 +140,15 @@ if command -v createdb >/dev/null 2>&1; then
   IFS=$'\t' read -r app_user app_pass <<<"$(read_cred database.app_url)" || true
   IFS=$'\t' read -r web_user web_pass <<<"$(read_cred database.url)"     || true
 
+  # Role names splice into SQL and createdb arguments, so they stay machine
+  # identifiers — refuse anything else instead of escaping it
+  for name in "${app_user:-}" "${web_user:-}"; do
+    if [ -n "$name" ] && ! [[ "$name" =~ ^[a-z_][a-z0-9_]*$ ]]; then
+      echo "→ role name ${name} in config/settings must match ^[a-z_][a-z0-9_]*$" >&2
+      exit 1
+    fi
+  done
+
   # -X skips ~/.psqlrc so personal settings (\timing) can't pollute the tested output
   role_exists() { [ "$(psql -X -tAc "SELECT 1 FROM pg_roles WHERE rolname = '$1'" postgres 2>/dev/null)" = 1 ]; }
 
@@ -148,7 +157,11 @@ if command -v createdb >/dev/null 2>&1; then
     [ -n "$name" ] || return 0
     if role_exists "$name"; then
       echo "→ role ${name} already exists"
-    elif psql -X -qc "CREATE ROLE \"${name}\" LOGIN PASSWORD '${pass}'" postgres >/dev/null 2>&1; then
+    # The statement goes over stdin, a psql -c would put the password in argv
+    elif psql -X -q postgres >/dev/null 2>&1 <<SQL
+CREATE ROLE "${name}" LOGIN PASSWORD '${pass}';
+SQL
+    then
       echo "→ created role ${name}"
     else
       echo "→ could not create role ${name} (superuser needed?) — create it yourself, see README"
@@ -157,13 +170,14 @@ if command -v createdb >/dev/null 2>&1; then
   pg_create_role "${app_user:-}" "${app_pass:-}"
   pg_create_role "${web_user:-}" "${web_pass:-}"
 
-  owner_args=""
+  owner_args=()
   if [ -n "${app_user:-}" ] && role_exists "$app_user"; then
-    owner_args="-O ${app_user}"
+    owner_args=(-O "$app_user")
   fi
   # Test DB is created by rake test:db
   db="<%= @app.snake %>_development"
-  if createdb_err=$(createdb -E "$PG_ENCODING" -T template0 --locale="$PG_LOCALE" $owner_args "$db" 2>&1); then
+  # ${arr[@]+...} keeps set -u happy on an empty array under macOS bash 3.2
+  if createdb_err=$(createdb -E "$PG_ENCODING" -T template0 --locale="$PG_LOCALE" ${owner_args[@]+"${owner_args[@]}"} "$db" 2>&1); then
     echo "→ created $db ($PG_ENCODING / $PG_LOCALE)${owner_args:+, owner ${app_user}}"
   elif [[ "$createdb_err" == *"already exists"* ]]; then
     echo "→ $db already exists (skipping createdb)"
