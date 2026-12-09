@@ -17,7 +17,10 @@ class <%= @app.camel %>
 
       r.post do
         # files[] is cached-file JSON from upload.js or raw multipart files from the <noscript> input
-        @pending = (r.params['files'] || []).map { |file| <%= @resource.camel %>.new(account_id: current_account.id, file: file) }
+        files = Array(r.params['files'])
+        # A cache id names its uploader, another session's cached file must not attach
+        r.halt(422) unless files.all? { |file| UploadServing.cache_owned?(file, current_account.id) }
+        @pending = files.map { |file| <%= @resource.camel %>.new(account_id: current_account.id, file: file) }
         failed   = @pending.reject(&:valid?)
         if failed.empty?
           DB.transaction do

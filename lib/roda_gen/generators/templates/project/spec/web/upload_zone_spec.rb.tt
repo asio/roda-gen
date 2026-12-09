@@ -17,11 +17,19 @@ RSpec.describe 'direct upload drop zone' do
         {
           max_size:       Settings.for_system('file_upload_max_size').to_i,
           upload_context: lambda do |request|
-            path = request.params['relative_path'].to_s
-            keep = path.length.between?(1, 512) && !path.start_with?('/') && !path.split('/').include?('..')
-            keep ? { metadata: { 'relative_path' => path } } : {}
+            context = { location: minted_location(request) }
+            path    = request.params['relative_path'].to_s
+            keep    = path.length.between?(1, 512) && !path.start_with?('/') && !path.split('/').include?('..')
+            context[:metadata] = { 'relative_path' => path } if keep
+            context
           end
         }
+      end
+
+      def minted_location(request)
+        account = CurrentAccountHelper.lookup(request.env)
+        ext     = File.extname(request.params['file'][:filename].to_s)[/\A\.[A-Za-z0-9]{1,10}\z/].to_s
+        "#{account.id}/#{SecureRandom.hex(30)}#{ext}"
       end
     end.freeze.app
   end
@@ -62,10 +70,11 @@ RSpec.describe 'direct upload drop zone' do
       expect(html).to include(I18n.t('upload.drop_here', locale: :en))
     end
 
-    it 'stores the file in the cache and returns the cached-file JSON' do
+    it 'stores the file in the cache under the uploader\'s account id' do
       json = upload('hello', name: 'hello.txt')
       expect(last_response.status).to eq(200)
       expect(json['storage']).to eq('cache')
+      expect(json['id']).to start_with("#{Account.last.id}/")
       expect(cache.exists?(json['id'])).to be(true)
     end
 

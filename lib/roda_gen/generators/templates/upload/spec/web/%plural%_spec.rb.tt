@@ -28,7 +28,7 @@ RSpec.describe '/<%= @plural %> routes' do
     form_token, zone_token = index_csrf_tokens
 
     cached = direct_upload(zone_token)
-    expect(cached.status).to eq(200)
+    expect(JSON.parse(cached.body)['id']).to start_with("#{Account.last.id}/")
 
     post '/en/<%= @plural %>', 'files' => [cached.body], '_csrf' => form_token
     expect(last_response.status).to eq(302)
@@ -102,6 +102,20 @@ RSpec.describe '/<%= @plural %> routes' do
     expect(record.file.original_filename).to eq('pic.svg')
     get "/en/<%= @plural %>/#{record.id}/thumb"
     expect(last_response.status).to eq(404)
+  end
+
+  # The cache location carries the uploader's account id, so a leaked id
+  # answers 422 for everyone else
+  it 'refuses to attach another account\'s cached file' do
+    sign_up_and_log_in
+    _form_token, zone_token = index_csrf_tokens
+    stolen = direct_upload(zone_token).body
+
+    sign_up_and_log_in
+    form_token, = index_csrf_tokens
+    expect { post '/en/<%= @plural %>', 'files' => [stolen], '_csrf' => form_token }
+      .not_to change(<%= @resource.camel %>, :count)
+    expect(last_response.status).to eq(422)
   end
 
   it 'hides files from other accounts' do

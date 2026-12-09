@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require 'json'
+require 'securerandom'
+
 # Shared plumbing for every `roda g upload` resource. Each generated
 # routes file registers it with `plugin UploadServing`; re-registering
 # is a no-op, so any number of upload resources share one copy.
@@ -10,15 +13,39 @@ module UploadServing
     path.length.between?(1, 512) && !path.start_with?('/') && !path.split('/').include?('..')
   end
 
+  # files[] holds cached-file JSON from upload.js or raw multipart entries from
+  # the <noscript> input; only the JSON names a pre-existing cache id, and that
+  # id must carry the account prefix the endpoint minted
+  def self.cache_owned?(entry, account_id)
+    return true if !entry.is_a?(String) || entry.empty?
+
+    JSON.parse(entry)['id'].to_s.start_with?("#{account_id}/")
+  rescue JSON::ParserError
+    false
+  end
+
+  # The account prefix is what cache_owned? checks, the random part is the
+  # unguessability Shrine's default location gives, the extension survives
+  # sanitised so metadata extraction keeps working
+  def self.minted_location(request)
+    account = CurrentAccountHelper.lookup(request.env)
+    ext     = File.extname(request.params['file'][:filename].to_s)[/\A\.[A-Za-z0-9]{1,10}\z/].to_s
+    "#{account.id}/#{SecureRandom.hex(30)}#{ext}"
+  end
+
   module InstanceMethods
     # Cap from file_upload_max_size, Shrine answers 413 above it, a folder
-    # drop's path is kept as metadata once sanitised
+    # drop's path is kept as metadata once sanitised. The cache location is
+    # minted under the uploader's account id so a leaked id never attaches
+    # for anyone else
     def direct_upload_options
       {
         max_size:       Settings.for_system('file_upload_max_size').to_i,
         upload_context: lambda do |request|
-          path = request.params['relative_path'].to_s
-          UploadServing.safe_relative_path?(path) ? { metadata: { 'relative_path' => path } } : {}
+          context = { location: UploadServing.minted_location(request) }
+          path    = request.params['relative_path'].to_s
+          context[:metadata] = { 'relative_path' => path } if UploadServing.safe_relative_path?(path)
+          context
         end
       }
     end
