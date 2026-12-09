@@ -65,6 +65,31 @@ RSpec.describe '/<%= @plural %> routes' do
     expect(last_response.headers['Content-Disposition']).to start_with('inline')
   end
 
+  # The cached-file JSON rides back through hidden form fields, so the client
+  # owns it at submit time
+  it 'drops forged metadata keys and a tampered relative_path at assign' do
+    sign_up_and_log_in
+    form_token, zone_token = index_csrf_tokens
+    cached = JSON.parse(direct_upload(zone_token).body)
+    cached['metadata'].merge!('admin' => true, 'relative_path' => '../../etc/passwd')
+
+    post '/en/<%= @plural %>', 'files' => [JSON.generate(cached)], '_csrf' => form_token
+    expect(last_response.status).to eq(302)
+
+    metadata = <%= @resource.camel %>.last.file.metadata
+    expect(metadata.keys).to match_array(%w[filename size mime_type])
+  end
+
+  it 'keeps a sane relative_path through the replay' do
+    sign_up_and_log_in
+    form_token, zone_token = index_csrf_tokens
+    file = Rack::Test::UploadedFile.new(StringIO.new('x'), 'text/plain', original_filename: 'a.txt')
+    post '/en/<%= @plural %>/cache', 'file' => file, 'relative_path' => 'photos/2026/a.txt', '_csrf' => zone_token
+
+    post '/en/<%= @plural %>', 'files' => [last_response.body], '_csrf' => form_token
+    expect(<%= @resource.camel %>.last.file.metadata['relative_path']).to eq('photos/2026/a.txt')
+  end
+
   # Vips.block_untrusted (37_shrine.rb) keeps CVE-prone loaders away from user
   # bytes, a blocked format uploads fine and just gets no thumb
   it 'uploads an SVG without running it through Vips' do

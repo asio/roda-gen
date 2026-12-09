@@ -335,6 +335,7 @@ It creates models/document_uploader.rb and models/document.rb, a create_document
 Add a MIME allowlist to the generated uploader before accepting arbitrary uploads.
 Vips.block_untrusted(true) in config/initializers/37_shrine.rb keeps the loaders vips marks untrusted (PDF, SVG, the magick fallback) away from user bytes, a blocked format uploads fine and just gets no thumbnail.
 Originals always serve with Content-Disposition: attachment, nosniff and a sandbox CSP: an upload is user content, serving it inline would publish it as a same-origin page (stored XSS). Only the thumb derivative, the app's own Vips output, serves inline. Widening inline serving is a one-line, per-project decision in helpers/upload_serving.rb.
+The cached-file JSON replays through hidden form fields, so the uploader whitelists metadata at assign (METADATA_KEYS in the generated uploader) and relative_path re-passes UploadServing.safe_relative_path? — add a key to the whitelist when your app stores more.
 
 Limits
 

@@ -4,6 +4,12 @@
 # routes file registers it with `plugin UploadServing`; re-registering
 # is a no-op, so any number of upload resources share one copy.
 module UploadServing
+  # Checked at the upload endpoint and again at assign, since the cached-file
+  # JSON replays through the form and hidden fields are client data
+  def self.safe_relative_path?(path)
+    path.length.between?(1, 512) && !path.start_with?('/') && !path.split('/').include?('..')
+  end
+
   module InstanceMethods
     # Cap from file_upload_max_size, Shrine answers 413 above it, a folder
     # drop's path is kept as metadata once sanitised
@@ -12,8 +18,7 @@ module UploadServing
         max_size:       Settings.for_system('file_upload_max_size').to_i,
         upload_context: lambda do |request|
           path = request.params['relative_path'].to_s
-          keep = path.length.between?(1, 512) && !path.start_with?('/') && !path.split('/').include?('..')
-          keep ? { metadata: { 'relative_path' => path } } : {}
+          UploadServing.safe_relative_path?(path) ? { metadata: { 'relative_path' => path } } : {}
         end
       }
     end

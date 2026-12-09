@@ -16,4 +16,24 @@ class <%= @resource.camel %>Uploader < Shrine
   rescue ::Vips::Error
     {}
   end
+
+  # The cached-file JSON replays through the form, so every metadata key is
+  # client data at assign time. restore_cached_data re-derives size and
+  # mime_type from the bytes, the rest is whitelisted and relative_path
+  # re-passes the endpoint's check
+  METADATA_KEYS = %w[filename size mime_type relative_path].freeze
+
+  class Attacher
+    def assign(value, **options)
+      super.tap do
+        next unless file
+
+        metadata = file.metadata
+        metadata.keep_if { |key, _| METADATA_KEYS.include?(key) }
+        if (path = metadata['relative_path']) && !UploadServing.safe_relative_path?(path.to_s)
+          metadata.delete('relative_path')
+        end
+      end
+    end
+  end
 end
