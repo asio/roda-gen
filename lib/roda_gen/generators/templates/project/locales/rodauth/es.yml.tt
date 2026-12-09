@@ -8,3 +8,6 @@ es:
     webauthn_authenticator_added_email_subject: Autenticador WebAuthn añadido
     webauthn_authenticator_removed_email_subject: Autenticador WebAuthn eliminado
     webauthn_invalid_webauthn_id_message: no se encontró ninguna clave WebAuthn con ese id
+    # One text for unknown, wrong-password and unverified logins (enumeration)
+    no_matching_login_message: login o contraseña no válidos
+    unverified_account_message: login o contraseña no válidos

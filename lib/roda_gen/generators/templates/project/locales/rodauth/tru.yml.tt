@@ -76,7 +76,7 @@ tru:
     new_password_label: ܡܠܬܐ ܚܕܬܐ ܕܛܘܫܝܬܐ
     no_current_sms_code_error_flash: ܠܝܬ ܪܡܙܐ ܕ SMS ܡܚܕܐ ܠܚܘܫܒܢܐ ܗܢܐ
     no_matching_email_auth_key_error_flash: 'ܦܠܛܐ ܒܥܠܘܠܐ: ܩܠܝܕܐ ܕܫܘܪܪܐ ܕܐܓܪܬܐ ܠܐ ܫܪܝܪ'
-    no_matching_login_message: ܠܝܬ ܥܠܘܠܐ ܡܫܘܝܐ
+    no_matching_login_message: ܥܠܘܠܐ ܐܘ ܡܠܬܐ ܕܛܘܫܝܬܐ ܠܐ ܫܪܝܪܐ
     no_matching_reset_password_key_error_flash: 'ܦܠܛܐ ܒܚܕܬܘܬܐ ܕܡܠܬܐ ܕܛܘܫܝܬܐ: ܩܠܝܕܐ ܠܐ ܫܪܝܪ ܐܘ ܕܥܒܪ ܙܒܢܗ'
     no_matching_unlock_account_key_error_flash: 'ܦܠܛܐ ܒܫܪܝܬܐ ܕܚܘܫܒܢܐ: ܩܠܝܕܐ ܠܐ ܫܪܝܪ ܐܘ ܕܥܒܪ ܙܒܢܗ'
     no_matching_verify_account_key_error_flash: 'ܦܠܛܐ ܒܫܘܪܪܐ ܕܚܘܫܒܢܐ: ܩܠܝܕܐ ܕܫܘܪܪܐ ܠܐ ܫܪܝܪ'
@@ -227,7 +227,7 @@ tru:
     unlock_account_request_explanatory_text: "<p>ܚܘܫܒܢܐ ܗܢܐ ܦܐܫ ܐܚܝܕ ܡܚܕܐ. ܡܨܝܬ ܠܡܛܠܒܘ ܫܪܝܬܗ:</p>"
     unlock_account_request_notice_flash: ܐܓܪܬܐ ܐܫܬܕܪܬ ܒܚܕ ܪܒܛܐ ܠܫܪܝܬܐ ܕܚܘܫܒܢܟ
     unlock_account_request_page_title: ܛܠܘܒ ܫܪܝܬܐ ܕܚܘܫܒܢܐ
-    unverified_account_message: ܚܘܫܒܢܐ ܠܐ ܫܘܪܪܐ، ܫܘܪܪ ܡܢ ܩܕܡ ܕܥܠܘܠܐ
+    unverified_account_message: ܥܠܘܠܐ ܐܘ ܡܠܬܐ ܕܛܘܫܝܬܐ ܠܐ ܫܪܝܪܐ
     unverified_change_login_error_flash: ܫܘܪܪ ܚܘܫܒܢܐ ܗܢܐ ܡܢ ܩܕܡ ܫܘܚܠܦܐ ܕܥܠܘܠܐ
     verify_account_button: ܫܘܪܪ ܚܘܫܒܢܐ
     verify_account_email_recently_sent_error_flash: ܐܓܪܬܐ ܐܫܬܕܪܬ ܡܢ ܩܕܡ ܙܒܢܐ ܙܥܘܪܐ ܒܚܕ ܪܒܛܐ ܠܫܘܪܪܐ ܕܚܘܫܒܢܟ

@@ -384,6 +384,13 @@ Configured in config/initializers/57_rodauth.rb:
 
 The JWT features (jwt, jwt_cors, jwt_refresh) are commented out in the initializer, uncomment and add rodauth.jwt_secret to config/settings/<env>.local.yml.
 
+### Account enumeration
+
+The login form answers unknown emails, wrong passwords and unverified accounts with the same "invalid login or password" (the texts live in locales/rodauth/), an unknown email pays a dummy argon2 hash so the miss costs the same time, JSON clients get the error on the login field in all cases, and the resend-verification link below the form shows unconditionally instead of only when the submitted email maps to an unverified account.
+/account/reset-password-request and /account/verify-account-resend claim "email sent" for every address — missing, unverified, already verified and recently-sent all answer exactly like the genuine case, only the genuine case sends mail.
+The audit log keeps the truth: every failed login writes a user.login failure row with payload.reason no_matching_login (submitted email in actor_label, no actor_id), unverified or invalid_password.
+Residual and accepted: create-account still says when an email is taken (avoiding that means redesigning signup around a check-your-inbox flow), the two-phase login only shows phase two for existing verified accounts, and a locked account answers with the lockout page — the rack-attack throttles are the mitigation for all three.
+
 ### Passkeys
 
 A passkey registered on /account/webauthn-setup works both as a second factor and as a passwordless login.

@@ -130,6 +130,90 @@ class <%= @app.camel %>
     verify_account_redirect { login_path }
     reset_password_redirect { login_path }
 
+    # Unknown, wrong-password and unverified logins must be indistinguishable
+    # (account enumeration). The texts live in locales/rodauth/*.yml, the resend
+    # link stays unconditional in _login_form_footer_links below, and the flow
+    # shape of multi-phase login still reveals verified accounts — the throttles
+    # in 25_rack_attack.rb are the mitigation for that
+    auth_class_eval do
+      # Must run before verify_account's before_login_attempt, which halts
+      # with its own "awaiting verification" resend view. The user-facing error
+      # is blinded, the audit trail keeps the truth
+      def before_login_attempt
+        unless open_account?
+          scope.log_audit(
+            action:      :'user.login',
+            actor_type:  :user,
+            actor_id:    account[:id],
+            actor_label: account[:email],
+            status:      :failure,
+            payload:     { reason: 'unverified' }
+          )
+          throw_error_reason(:no_matching_login, no_matching_login_error_status,
+                             login_param, no_matching_login_message)
+        end
+        super
+      end
+
+      # JSON clients see the erroring field name, wrong-password at login must
+      # not name a different field than an unknown email. HTML keeps the
+      # password field: phase two renders no login input to attach an error to,
+      # and it is only reachable for an account that exists
+      def throw_error_reason(reason, status, field, message)
+        if current_route == :login && reason == :invalid_password
+          field   = login_param if use_json?
+          message = no_matching_login_message
+        end
+        super
+      end
+
+      # verify_account appends the resend link only when the submitted email
+      # maps to an unverified account, which answers the question by itself
+      def _login_form_footer_links
+        links = super
+        links.delete_if { |_, path, _| path == verify_account_resend_path }
+        links << [30, verify_account_resend_path, verify_account_resend_link_text]
+        links
+      end
+    end
+
+    # No account row exists, so the submitted email rides in actor_label
+    after_no_matching_login do
+      scope.log_audit(
+        action:      :'user.login',
+        actor_type:  :user,
+        actor_label: param(login_param),
+        status:      :failure,
+        payload:     { reason: 'no_matching_login' }
+      )
+      # An unknown email skips the hash and answers measurably faster than a
+      # wrong password. Multi-phase phase one carries no password and hashes
+      # nothing on either path, so only hash when a password was submitted
+      Argon2::Password.create(param(password_param).to_s) if param_or_nil(password_param)
+    end
+
+    # One answer for every address: missing, unverified and recently-sent all
+    # respond exactly like sent. An empty login still gets the normal error
+    before_reset_password_request_route do
+      login = param_or_nil(login_param)
+      if request.post? && login &&
+         (!account_from_login(login) || !open_account? || reset_password_email_recently_sent?)
+        set_notice_flash reset_password_email_sent_notice_flash
+        redirect reset_password_email_sent_redirect
+      end
+    end
+
+    # Same blinding for the verification resend form
+    before_verify_account_resend_route do
+      login = param_or_nil(login_param)
+      if request.post? && login &&
+         (!account_from_login(login) || !allow_resending_verify_account_email? ||
+          verify_account_email_recently_sent?)
+        set_notice_flash verify_account_email_sent_notice_flash
+        redirect verify_account_email_sent_redirect
+      end
+    end
+
     before_create_account do
       %w[first_name last_name address postal_code city country
          language time_zone mobile_number personal_identity_number].each do |field|
@@ -203,7 +287,7 @@ class <%= @app.camel %>
         :'user.login',
         {},
         status:  :failure,
-        payload: { attempts:, lockout_threshold: max_invalid_logins }
+        payload: { reason: 'invalid_password', attempts:, lockout_threshold: max_invalid_logins }
       )
     end
     # after_logout has nil session_value and account

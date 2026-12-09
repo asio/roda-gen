@@ -4,3 +4,6 @@ it:
     verify_account_email_subject: Benvenuto — verifica il tuo account
     reset_password_email_subject: Reimposta la tua password
     webauthn_last_use_label: Ultimo utilizzo
+    # One text for unknown, wrong-password and unverified logins (enumeration)
+    no_matching_login_message: login o password non validi
+    unverified_account_message: login o password non validi

@@ -5,3 +5,6 @@ en:
     verify_account_email_subject: Welcome — verify your account
     reset_password_email_subject: Reset your password
     webauthn_last_use_label: Last use
+    # One text for unknown, wrong-password and unverified logins (enumeration)
+    no_matching_login_message: invalid login or password
+    unverified_account_message: invalid login or password

@@ -76,7 +76,7 @@ sv:
     new_password_label: Nytt lösenord
     no_current_sms_code_error_flash: Ingen aktuell SMS-kod finns för det här kontot
     no_matching_email_auth_key_error_flash: 'Ett fel uppstod vid inloggning: ogiltig autentiseringsnyckel för e-post'
-    no_matching_login_message: ingen matchande inloggning
+    no_matching_login_message: fel e-postadress eller lösenord
     no_matching_reset_password_key_error_flash: 'Ett fel uppstod vid återställning av lösenord: ogiltig eller utgången återställningsnyckel'
     no_matching_unlock_account_key_error_flash: 'Ett fel uppstod vid upplåsning av kontot: ogiltig eller utgången upplåsningsnyckel'
     no_matching_verify_account_key_error_flash: 'Ett fel uppstod vid verifiering av kontot: ogiltig verifieringsnyckel'
@@ -227,7 +227,7 @@ sv:
     unlock_account_request_explanatory_text: "<p>Det här kontot är för närvarande spärrat. Du kan begära att kontot låses upp:</p>"
     unlock_account_request_notice_flash: Ett e-postmeddelande har skickats med en länk för att låsa upp ditt konto
     unlock_account_request_page_title: Begär kontoupplåsning
-    unverified_account_message: overifierat konto, verifiera kontot innan du loggar in
+    unverified_account_message: fel e-postadress eller lösenord
     unverified_change_login_error_flash: Verifiera det här kontot innan du byter e-postadress
     verify_account_button: Verifiera konto
     verify_account_email_recently_sent_error_flash: Ett e-postmeddelande har nyligen skickats med en länk för att verifiera ditt konto
