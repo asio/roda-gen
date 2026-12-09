@@ -17,6 +17,16 @@ class <%= @app.camel %>
     r.post('erase') do
       r.redirect '/account/gdpr' unless r.params['confirm'] == '1'
 
+      # password_grace_period waives require_password_authentication for ten
+      # minutes after any password entry, erasure re-checks at the submit itself
+      rodauth.account_from_session
+      unless rodauth.password_match?(r.params['password'].to_s)
+        log_audit(action: 'user.data.erase', actor_type: :user, actor_id: current_account.id,
+                  status: :failure, payload: { reason: 'invalid_password' })
+        flash[:error] = t('gdpr.erase.wrong_password')
+        r.redirect '/account/gdpr'
+      end
+
       account = current_account
       log_audit(action: 'user.data.erase', actor_type: :user, actor_id: account.id)
       account.update(status_id: 3)

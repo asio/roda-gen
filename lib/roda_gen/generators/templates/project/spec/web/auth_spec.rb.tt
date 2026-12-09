@@ -179,6 +179,14 @@ RSpec.describe 'Rodauth web flow' do
       post_csrf('/account/close-account', 'password' => password)
       expect(Account.first(email: email).status_id).to eq(3)
     end
+
+    # The login just above put the session inside password_grace_period, the
+    # close_account_requires_password? { true } override must still demand it
+    it 'refuses a wrong password even within the grace period' do
+      post_csrf('/account/close-account', 'password' => 'wrong horse wrong battery')
+      expect(last_response.status).to eq(401)
+      expect(Account.first(email: email).status_id).not_to eq(3)
+    end
   end
 
   describe '#account_expired? override' do

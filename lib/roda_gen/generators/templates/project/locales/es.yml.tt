@@ -273,6 +273,7 @@ es:
       warning: Esto no se puede deshacer. Tu cuenta se cierra de inmediato; algunos registros se conservan de forma seudonimizada solo durante el tiempo que exige la ley.
       confirm_label: Entiendo que esto es permanente.
       button: Eliminar mi cuenta
+      wrong_password: Contraseña incorrecta — su cuenta no se ha eliminado.
     erased_page:
       heading: Tu cuenta ha sido eliminada
       body: Tu cuenta está cerrada y tus datos personales se están eliminando. Te hemos enviado una confirmación por correo electrónico.

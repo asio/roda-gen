@@ -22,6 +22,11 @@
         <input type="checkbox" name="confirm" value="1" class="checkbox" required>
         <span><%%= t('gdpr.erase.confirm_label') %></span>
       </label>
+      <label class="block">
+        <span class="block mb-1 text-sm font-medium"><%%= rodauth.password_label %></span>
+        <input type="password" name="password"
+               class="input w-full" required autocomplete="current-password">
+      </label>
       <button type="submit" class="btn btn-error"><%%= t('gdpr.erase.button') %></button>
     </fieldset>
   </form>

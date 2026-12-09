@@ -272,6 +272,7 @@ it:
       warning: Questa operazione non può essere annullata. Il tuo account viene chiuso immediatamente; alcuni dati vengono conservati in forma pseudonimizzata solo per il tempo richiesto dalla legge.
       confirm_label: Capisco che questa operazione è definitiva.
       button: Elimina il mio account
+      wrong_password: Password errata — il tuo account non è stato eliminato.
     erased_page:
       heading: Il tuo account è stato eliminato
       body: Il tuo account è chiuso e i tuoi dati personali sono in fase di eliminazione. Ti abbiamo inviato una conferma via e-mail.

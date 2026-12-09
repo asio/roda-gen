@@ -266,6 +266,7 @@ en:
       warning: This can’t be undone. Your account is closed immediately; some records are kept in pseudonymized form only as long as the law requires.
       confirm_label: I understand this is permanent.
       button: Erase my account
+      wrong_password: Wrong password — your account was not erased.
     erased_page:
       heading: Your account has been erased
       body: Your account is closed and your personal data is being erased. We’ve emailed you a confirmation.

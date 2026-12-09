@@ -272,6 +272,7 @@ de:
       warning: Dies kann nicht rückgängig gemacht werden. Ihr Konto wird sofort geschlossen; einige Daten werden in pseudonymisierter Form nur so lange aufbewahrt, wie es das Gesetz verlangt.
       confirm_label: Ich verstehe, dass dies endgültig ist.
       button: Mein Konto löschen
+      wrong_password: Falsches Passwort — Ihr Konto wurde nicht gelöscht.
     erased_page:
       heading: Ihr Konto wurde gelöscht
       body: Ihr Konto ist geschlossen und Ihre personenbezogenen Daten werden gelöscht. Wir haben Ihnen eine Bestätigung per E-Mail gesendet.

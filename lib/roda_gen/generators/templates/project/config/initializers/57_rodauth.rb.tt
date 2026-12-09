@@ -103,7 +103,8 @@ class <%= @app.camel %>
     password_grace_period { Settings.for_system('password_grace_period').to_i }
 
     # Always, regardless of password_grace_period
-    change_login_requires_password? { true }
+    change_login_requires_password?  { true }
+    close_account_requires_password? { true }
 
     # Straight to /otp-auth only when TOTP is the sole method. The selector handles
     # webauthn-and-OTP accounts, and the OTP-removed-but-recovery-codes-remain case,

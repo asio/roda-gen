@@ -265,6 +265,7 @@ sv:
       warning: Detta kan inte ångras. Ditt konto stängs omedelbart; vissa uppgifter behålls i pseudonymiserad form endast så länge lagen kräver.
       confirm_label: Jag förstår att detta är permanent.
       button: Radera mitt konto
+      wrong_password: Fel lösenord — ditt konto raderades inte.
     erased_page:
       heading: Ditt konto har raderats
       body: Ditt konto är stängt och dina personuppgifter håller på att raderas. Vi har mejlat dig en bekräftelse.

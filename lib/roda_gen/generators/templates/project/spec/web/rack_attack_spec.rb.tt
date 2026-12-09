@@ -80,6 +80,7 @@ RSpec.describe 'Rack::Attack auth-throttle matcher' do
                                                /account/webauthn-setup
                                                /account/webauthn-remove
                                                /account/multifactor-disable
+                                               /account/gdpr/erase
                                              ])
     end
   end

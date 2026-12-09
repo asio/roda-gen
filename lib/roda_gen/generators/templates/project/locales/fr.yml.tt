@@ -276,6 +276,7 @@ fr:
       warning: Cette action est irréversible. Votre compte est fermé immédiatement ; certaines données sont conservées sous forme pseudonymisée uniquement aussi longtemps que la loi l’exige.
       confirm_label: Je comprends que cette action est définitive.
       button: Effacer mon compte
+      wrong_password: Mot de passe incorrect — votre compte n’a pas été supprimé.
     erased_page:
       heading: Votre compte a été effacé
       body: Votre compte est fermé et vos données personnelles sont en cours d’effacement. Nous vous avons envoyé une confirmation par e-mail.
