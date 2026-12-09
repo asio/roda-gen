@@ -39,10 +39,10 @@ RSpec.describe 'WebAuthn (passkeys)' do
 
   # The webauthn-auth form carries its own _csrf, challenge and hmac, bound to
   # /account/webauthn-login — not the password form's
-  def submit_passkey_login(body, assertion: nil)
+  def submit_passkey_login(body, assertion: nil, user_verified: true)
     form      = body[%r{<form[^>]*id="webauthn-auth-form".*?</form>}m]
     challenge = field(form, 'webauthn_auth_challenge')
-    assertion ||= fake_client.get(challenge: challenge, user_verified: true).to_json
+    assertion ||= fake_client.get(challenge: challenge, user_verified: user_verified).to_json
     post '/account/webauthn-login',
          '_csrf'                        => field(form, '_csrf'),
          'login'                        => email,
@@ -67,6 +67,37 @@ RSpec.describe 'WebAuthn (passkeys)' do
 
   def account
     @account ||= Account.first(email: email)
+  end
+
+  def setup_otp
+    get '/account/otp-setup'
+    follow_redirect! while last_response.redirect?
+    body   = last_response.body
+    secret = field(body, 'otp_secret')
+    post last_request.path,
+         '_csrf'          => field(body, '_csrf'),
+         'otp_secret'     => secret,
+         'otp_raw_secret' => field(body, 'otp_raw_secret'),
+         'otp'            => ROTP::TOTP.new(secret, interval: 1).now,
+         'password'       => password
+    secret
+  end
+
+  def submit_otp_auth(secret)
+    sleep 1.2 # past otp_interval so the last_use guard doesn't reject
+    get '/account/otp-auth'
+    follow_redirect! while last_response.redirect?
+    post last_request.path,
+         '_csrf' => field(last_response.body, '_csrf'),
+         'otp'   => ROTP::TOTP.new(secret, interval: 1).now
+  end
+
+  def login_success_count
+    ADMIN_DB[Sequel[:audit_log][:audit_log]].where(
+      action_id: AuditAction.id_for!('user.login'),
+      actor_id:  account.id,
+      status_id: AuditStatus.id_for!(:success)
+    ).count
   end
 
   before do
@@ -111,6 +142,32 @@ RSpec.describe 'WebAuthn (passkeys)' do
 
     expect(last_audit('user.webauthn.auth', actor_label: email)).not_to be_nil
     expect(last_audit('user.login', actor_label: email)).not_to be_nil
+  end
+
+  # A non-UV assertion (plain security key, no PIN or biometric) proves
+  # possession only
+  it 'completes a non-UV passkey login on a passkey-only account and marks the audit row' do
+    register_passkey
+    post_csrf('/account/logout')
+
+    submit_passkey_login(passkey_login_page, user_verified: false)
+    expect(last_response).to be_redirect
+
+    row = last_audit('user.login', actor_label: email)
+    expect(row[:payload].to_h).to eq('user_verified' => false)
+  end
+
+  it 'demands the second factor after a non-UV passkey login when OTP is enrolled' do
+    register_passkey
+    secret = setup_otp
+    post_csrf('/account/logout')
+
+    before_count = login_success_count
+    submit_passkey_login(passkey_login_page, user_verified: false)
+    expect(login_success_count).to eq(before_count)
+
+    submit_otp_auth(secret)
+    expect(login_success_count).to eq(before_count + 1)
   end
 
   it 'audits a rejected assertion as user.webauthn.auth with status failure' do

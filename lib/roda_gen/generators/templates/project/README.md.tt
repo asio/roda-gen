@@ -401,6 +401,7 @@ Residual and accepted: create-account still says when an email is taken (avoidin
 A passkey registered on /account/webauthn-setup works both as a second factor and as a passwordless login.
 webauthn_login makes the login two-phase, the first page asks for the email alone and the second offers the password form and, when the account has a passkey, the passkey form side by side, webauthn_autofill additionally lets the browser offer the passkey in the email field's autofill dropdown without typing anything.
 A user-verified passkey (Face ID, fingerprint, device PIN) marks the session two-factor-authenticated on login, a password login on an account with a passkey still goes through the second factor.
+A passkey assertion without user verification is possession only: when the account has OTP or recovery codes the login gets the same second-factor prompt as a password login, a passkey-only account completes on possession and its user.login audit row carries user_verified: false.
 The browser JavaScript is rodauth's own, served from /account/webauthn-*-js on the same origin, so the script-src 'self' policy holds.
 Keys live in account_webauthn_user_ids and account_webauthn_keys and are erased with the rest of the credentials on GDPR erasure.
 Registered passkeys are bound to the rp id derived from site.domain.host, changing the production domain orphans every key, pick the domain before the first user registers one.

@@ -272,11 +272,15 @@ class <%= @app.camel %>
 
       log_audit_event(authenticated_by.include?('webauthn') ? :'user.webauthn.auth' : :'user.password.auth')
 
-      # A passkey login is complete on its own — without the webauthn arm the 2FA
-      # selector dead-ends, it excludes the method just used. Password logins on 2FA
-      # accounts get redirected and user.login fires in after_two_factor_authentication
-      if authenticated_by.include?('webauthn') || two_factor_authenticated? || !uses_two_factor_authentication?
+      # user.login means authentication is complete. A UV passkey is already
+      # two-factor here; a non-UV one is possession only and gets the same 2FA
+      # prompt as a password login when another factor exists. Only a
+      # passkey-only account completes on possession — the selector would
+      # dead-end, it excludes the method just used — and its row says so
+      if two_factor_authenticated? || !uses_two_factor_authentication?
         log_audit_event(:'user.login')
+      elsif authenticated_by.include?('webauthn') && !otp_exists? && !recovery_codes_available?
+        log_audit_event(:'user.login', {}, payload: { user_verified: false })
       else
         require_two_factor_authenticated
       end
