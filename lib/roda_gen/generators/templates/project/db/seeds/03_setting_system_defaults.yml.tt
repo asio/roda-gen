@@ -10,8 +10,10 @@
   value: 12
   description: Rodauth — minimum password length in characters
 - name: max_invalid_logins
-  value: 5
-  description: Rodauth — failed login attempts before account lockout
+  value: 100
+  description: Rodauth — failed login attempts before account lockout. Brute force
+    is rack-attack's job (per-IP and per-email throttles), lockout is the backstop,
+    a low value lets anyone lock a known email out with a handful of requests
 - name: session_expiration_default
   value: "4 hours"
   description: Rodauth — inactivity window before session expires

@@ -2,6 +2,22 @@
 
 require 'spec_helper'
 
+# The seeded backstop is 100 (brute force is rack-attack's job) and a hundred
+# argon2 verifies would dominate the tier, so lockout examples lower the setting
+# and restore the seeded value, the suite shares one database
+RSpec.shared_context 'with a lowered lockout threshold' do
+  let(:max) { 3 }
+
+  around do |example|
+    setting = DB[:setting_system_defaults].where(name: 'max_invalid_logins')
+    seeded  = setting.get(:value)
+    setting.update(value: Sequel.pg_jsonb_wrap(max))
+    example.run
+  ensure
+    setting.update(value: Sequel.pg_jsonb_wrap(seeded))
+  end
+end
+
 RSpec.describe 'Rodauth web flow' do
   let(:email)    { Faker::Internet.email(name: "auth-#{SecureRandom.hex(4)}") }
   let(:password) { 'correct horse battery staple' }
@@ -138,7 +154,7 @@ RSpec.describe 'Rodauth web flow' do
   end
 
   describe 'account lockout' do
-    let(:max) { Settings.for_system('max_invalid_logins') }
+    include_context 'with a lowered lockout threshold'
 
     before do
       sign_up(email: email, password: password)
@@ -320,21 +336,24 @@ RSpec.describe 'Rodauth web flow' do
       expect(last_audit('user.email.verify', actor_label: "new-#{email}")).not_to be_nil
     end
 
-    it 'user.lockout.clear — fired when /unlock-account is submitted with a valid key' do
-      sign_up(email: email, password: password)
-      verify(Account.first(email: email))
-      # 5 wrong passwords is the seeded threshold
-      5.times { log_in(email: email, password: 'wrong') }
-      expect(last_audit('user.lockout', actor_label: email)).not_to be_nil
-      # Mint the <id>_<HMAC(raw_key)> token the unlock email would carry and POST it straight to
-      # /unlock-account, same path and hooks without the email round-trip
-      account_id = Account.first(email: email).id
-      raw_key    = DB[:account_lockouts].where(id: account_id).get(:key)
-      hmac_b64   = Base64.urlsafe_encode64(
-        OpenSSL::HMAC.digest('SHA256', <%= @app.camel %>Config.rodauth.hmac_secret, raw_key)
-      ).delete('=')
-      post_csrf("/account/unlock-account?key=#{account_id}_#{hmac_b64}")
-      expect(last_audit('user.lockout.clear', actor_label: email)).not_to be_nil
+    context 'when the account is locked' do
+      include_context 'with a lowered lockout threshold'
+
+      it 'user.lockout.clear — fired when /unlock-account is submitted with a valid key' do
+        sign_up(email: email, password: password)
+        verify(Account.first(email: email))
+        max.times { log_in(email: email, password: 'wrong') }
+        expect(last_audit('user.lockout', actor_label: email)).not_to be_nil
+        # Mint the <id>_<HMAC(raw_key)> token the unlock email would carry and POST it straight to
+        # /unlock-account, same path and hooks without the email round-trip
+        account_id = Account.first(email: email).id
+        raw_key    = DB[:account_lockouts].where(id: account_id).get(:key)
+        hmac_b64   = Base64.urlsafe_encode64(
+          OpenSSL::HMAC.digest('SHA256', <%= @app.camel %>Config.rodauth.hmac_secret, raw_key)
+        ).delete('=')
+        post_csrf("/account/unlock-account?key=#{account_id}_#{hmac_b64}")
+        expect(last_audit('user.lockout.clear', actor_label: email)).not_to be_nil
+      end
     end
 
     it 'user.profile.update — fired when /account/profile is submitted with changes' do

@@ -843,6 +843,7 @@ Sender identities sit under mail.accounts.<name>, the from address in config/set
 
 Rack::Attack, production only, three Redis-backed throttles, req/ip at 60 per minute, auth-post/ip at 5 per 20 s over every credential, token and 2FA path Rodauth ships, and auth-post/email at 6 per minute on the submitted login so IP rotation against one account still hits a ceiling.
 AUTH_POST_PATHS in config/initializers/25_rack_attack.rb lists the paths and Rack::Attack.auth_post? strips the /<locale>/ prefix first since rack-attack sits outside LocaleKit, add a path there whenever a new credential-bearing Rodauth route is enabled.
+These throttles are the brute-force defense, account lockout (max_invalid_logins, seeded at Rodauth's own 100) is only the backstop — lowering it turns lockout into a denial of service, five stray requests a day would keep any known email locked out.
 
 ### Daemons
 
