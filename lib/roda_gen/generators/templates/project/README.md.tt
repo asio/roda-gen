@@ -452,8 +452,8 @@ require_privilege!(*names) is mixed into the route scope by helpers/authorizatio
 
 ### Managing roles and privileges
 
-The tables are plain rows.
-For one-off work psql as the app role, the only one with INSERT on them:
+The tables are plain rows and both database roles may write them — the web role keeps DML so an in-app backoffice can manage users and roles.
+For one-off work psql as the app role:
 
     psql "$(ruby -ryaml -e 'puts YAML.safe_load_file("config/settings/development.local.yml")["database"]["app_url"]')"
 
