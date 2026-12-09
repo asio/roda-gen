@@ -83,17 +83,23 @@ module Gdpr
     end
 
     def export_audit(account_id)
-      audit_rows_for(account_id)
-        .naked.order(Sequel.desc(:occurred_at))
-        .select(:occurred_at, :action_id, :status_id, :ip_address)
-        .map do |row|
-          {
-            occurred_at: row[:occurred_at],
-            action:      AuditAction.cache.key(row[:action_id]),
-            status:      AuditStatus.cache.key(row[:status_id]),
-            ip_address:  row[:ip_address]&.to_s
-          }
-        end
+      AuditLog.where { Sequel.|({ actor_id: account_id }, { impersonator_id: account_id }) }
+              .naked.order(Sequel.desc(:occurred_at))
+              .select(:occurred_at, :action_id, :status_id, :ip_address, :impersonator_id)
+              .map { |row| export_audit_row(row, account_id) }
+    end
+
+    # A staff-impersonated row carries the staff member's network identifiers,
+    # someone else's personal data — the export says staff acted, never from where
+    def export_audit_row(row, account_id)
+      staff = !row[:impersonator_id].nil? && row[:impersonator_id] != account_id
+      {
+        occurred_at:  row[:occurred_at],
+        action:       AuditAction.cache.key(row[:action_id]),
+        status:       AuditStatus.cache.key(row[:status_id]),
+        ip_address:   staff ? nil : row[:ip_address]&.to_s,
+        impersonated: staff
+      }
     end
 
     def remove_pii!(account_id)
@@ -120,10 +126,6 @@ module Gdpr
         AccountPrivilege.where(account_id: account_id).delete
         Account.where(id: account_id).delete
       end
-    end
-
-    def audit_rows_for(account_id)
-      AuditLog.where { Sequel.|({ actor_id: account_id }, { impersonator_id: account_id }) }
     end
   end
 end

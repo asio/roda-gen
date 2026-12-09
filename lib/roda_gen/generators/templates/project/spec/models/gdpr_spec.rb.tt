@@ -44,6 +44,18 @@ RSpec.describe Gdpr do
       expect(data[:audit_events].map { |e| e[:action] }).to include('user.login')
       expect(data[:audit_events].map { |e| e[:ip_address] }).to include('203.0.113.9')
     end
+
+    it 'nulls the IP on staff-impersonated rows, it is the staff member\'s, not the subject\'s' do
+      staff = Account.create(email: Faker::Internet.email(name: "gdpr-staff-#{SecureRandom.hex(4)}"), status_id: 2)
+      AuditLog.record(action: 'user.login', actor_type: :user, actor_id: account.id,
+                      ip_address: '198.51.100.7', metadata: { impersonator_id: staff.id })
+
+      row = data[:audit_events].find { |e| e[:impersonated] }
+      expect(row).to include(ip_address: nil, impersonated: true)
+
+      staff_row = described_class.export(staff)[:audit_events].first
+      expect(staff_row).to include(ip_address: '198.51.100.7', impersonated: false)
+    end
   end
 
   describe '.erase!' do
