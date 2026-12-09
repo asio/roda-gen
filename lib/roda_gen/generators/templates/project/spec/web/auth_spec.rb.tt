@@ -516,4 +516,39 @@ RSpec.describe 'Rodauth web flow' do
       expect(last_response.body).to include(I18n.t('validation.must_not_be_blank'))
     end
   end
+
+  describe 'remember me' do
+    let(:email)    { Faker::Internet.email(name: "rem-#{SecureRandom.hex(4)}") }
+    let(:password) { 'correct horse battery staple' }
+
+    def log_in_remembered
+      sign_up(email: email, password: password)
+      verify(Account.first(email: email))
+      post_csrf('/account/login', 'login' => email, 'password' => password, 'remember' => '1')
+      Account.first(email: email)
+    end
+
+    it 'restores an expired session from the cookie, audited as user.remember.auth' do
+      account = log_in_remembered
+      cookie  = rack_mock_session.cookie_jar['_remember']
+      expect(cookie).not_to be_empty
+
+      # Expired rack session, surviving remember cookie
+      clear_cookies
+      set_cookie "_remember=#{cookie}"
+      get '/en/'
+
+      expect(last_audit('user.remember.auth', actor_id: account.id)).not_to be_nil
+      expect(DB[:account_active_session_keys].where(account_id: account.id).count).to be >= 1
+    end
+
+    it 'forgets the cookie at logout so the next request stays anonymous' do
+      account = log_in_remembered
+      post_csrf('/account/logout')
+      expect(rack_mock_session.cookie_jar['_remember'].to_s).to eq('')
+
+      get '/en/'
+      expect(last_audit('user.remember.auth', actor_id: account.id)).to be_nil
+    end
+  end
 end

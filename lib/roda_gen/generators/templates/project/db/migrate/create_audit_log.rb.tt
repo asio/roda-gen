@@ -69,6 +69,7 @@ Sequel.migration do
       { code: 'user.lockout',                category: 'auth',  description: 'Account locked out' },
       { code: 'user.lockout.clear',          category: 'auth',  description: 'Account unlocked' },
       { code: 'user.remember.set',           category: 'auth',  description: 'Remember-me cookie set' },
+      { code: 'user.remember.auth',          category: 'auth',  description: 'Session restored from remember-me cookie' },
       { code: 'user.profile.update',         category: 'auth',  description: 'Profile attributes changed' },
       { code: 'user.data.export',            category: 'gdpr',  description: 'Data export requested' },
       { code: 'user.data.erase',             category: 'gdpr',  description: 'Account erasure requested' },

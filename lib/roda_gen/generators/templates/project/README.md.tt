@@ -374,7 +374,7 @@ Rodauth (https://rodauth.jeremyevans.net/) with a thin RBAC layer and an account
 Configured in config/initializers/57_rodauth.rb:
 
 * Account creation and email verification with grace period
-* Login, logout, remember me
+* Login, logout, remember me — load_memory in the route prelude restores an expired session from the cookie as a single-factor login (confirm-password and 2FA walls still apply), logout forgets the cookie on that browser, the restore is audited as user.remember.auth
 * Password reset, change password, change login with verify-login-change
 * Close account, confirm password
 * Account expiration, inactivity is tracked but auto-expiry is off, see account_expired? { false }
@@ -494,7 +494,7 @@ Raw SQL and dataset writes such as AccountRole.where(account_id: id).delete skip
 ### Audit log integration
 
 Rodauth's own audit_logging feature is off, the after_* hooks in the initializer call AuditLog.record so authentication events land in audit_log.audit_log with everything else:
-user.account.create, user.account.verify, user.account.close, user.login (status carries success or failure, bad passwords share the action), user.logout, user.password.change, user.password.reset, user.password.reset_request, user.email.change, user.email.verify, user.otp.setup, user.otp.disable, user.otp.auth, user.otp.unlock, user.webauthn.setup, user.webauthn.remove, user.webauthn.auth (status carries success or failure), user.lockout, user.lockout.clear, user.remember.set, plus authorization.denied from require_privilege! and the rbac.* codes above.
+user.account.create, user.account.verify, user.account.close, user.login (status carries success or failure, bad passwords share the action), user.logout, user.password.change, user.password.reset, user.password.reset_request, user.email.change, user.email.verify, user.otp.setup, user.otp.disable, user.otp.auth, user.otp.unlock, user.webauthn.setup, user.webauthn.remove, user.webauthn.auth (status carries success or failure), user.lockout, user.lockout.clear, user.remember.set, user.remember.auth, plus authorization.denied from require_privilege! and the rbac.* codes above.
 
 ### Rodauth views
 

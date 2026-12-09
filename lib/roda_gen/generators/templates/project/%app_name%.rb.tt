@@ -24,6 +24,12 @@ class <%= @app.camel %>
     # Without these :active_sessions and :session_expiration only TRACK timestamps.
     # Sessionless paths skip Rack::Session::Redis (44_sessions.rb) and have nothing to inspect
     unless env.fetch('app.sessionless') { SessionlessPaths.match?(r.path_info) }
+      # A valid remember cookie restores an expired session as a single-factor
+      # login (authenticated_by ['remember']); runs before the checks so the
+      # restored session has its active-session row when they look. Not while
+      # impersonating: the cookie is the admin's, and become_account's switched
+      # session has no authenticated_by for load_memory to inspect
+      rodauth.load_memory unless impersonating?
       rodauth.check_active_session
       rodauth.check_session_expiration
       # A grant revoked mid-impersonation must not keep the session acting as the target

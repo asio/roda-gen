@@ -89,7 +89,9 @@ class <%= @app.camel %>
       { seconds: Settings.for_system('verify_login_change_deadline_interval').to_i }
     end
 
-    remember_period { Settings.for_system('remember_period').to_i }
+    # Sequel.date_add wants an interval Hash, a bare Integer raises at the
+    # first deadline extension
+    remember_period { { seconds: Settings.for_system('remember_period').to_i } }
 
     extend_remember_deadline? true
 
@@ -295,9 +297,17 @@ class <%= @app.camel %>
         payload: { reason: 'invalid_password', attempts:, lockout_threshold: max_invalid_logins }
       )
     end
-    # after_logout has nil session_value and account
+    # after_logout has nil session_value and account. It forgets the remember
+    # cookie: rodauth leaves it, and with load_memory in the route prelude the
+    # next request would log the browser right back in
     before_logout                { log_audit_event(:'user.logout') }
+    after_logout                 { forget_login }
     after_reset_password_request { log_audit_event(:'user.password.reset_request') }
+    after_load_memory do
+      # The anonymous SID must not become an authenticated one
+      request.env['rack.session.options'][:renew] = true
+      log_audit_event(:'user.remember.auth')
+    end
     # user.login for 2FA accounts fires here, after_login emits it for no-2FA
     after_two_factor_authentication do
       event = case authenticated_by.last

@@ -43,6 +43,7 @@ All notable changes to roda-gen, Keep a Changelog shape (https://keepachangelog.
 
 ### Fixed
 
+- The remember-me checkbox was decoration: the cookie was set at login but rodauth's load_memory was never called, so no session was ever restored — the route prelude now calls it (skipped while impersonating, become_account sessions carry no authenticated_by), logout forgets the cookie so it cannot log the browser straight back in, a restore renews the SID and audits the new user.remember.auth action, and remember_period now hands Sequel.date_add the interval Hash it expects instead of an Integer that raised at the first deadline extension
 - The test suite's Memory storages never reached uploader classes (Shrine.inherited dups the registry before spec_helper's swap ran), so upload specs silently wrote real files under upload/: the test env now gets Memory storages in config/initializers/37_shrine.rb, before any uploader class exists
 - The Caddyfile never handled X-Accel-Redirect, so every production upload download was an empty response leaking the storage path in the header: an intercept block (Caddy 2.8+) now serves the file with the app's headers and strips the header, verified against caddy 2.11
 - Two Caddyfile directives that caddy rejects: roll_disable is spelled roll_disabled, and reverse_proxy's trusted_proxies takes ranges directly, the static keyword belongs to the global option
