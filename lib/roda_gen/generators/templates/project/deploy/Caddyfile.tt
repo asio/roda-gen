@@ -1,5 +1,8 @@
 {
-	# Scrape at http://localhost:2019/metrics (admin API, localhost only)
+	# The admin API is unauthenticated, a caddy-owned socket keeps other local
+	# processes from reconfiguring the proxy. Scrape metrics as the caddy user:
+	#   curl --unix-socket /run/caddy/admin.sock http://localhost/metrics
+	admin unix//run/caddy/admin.sock|0600
 	servers {
 		metrics
 	}
@@ -23,6 +26,12 @@ http://<%= @app.dash %>.example.com {
 	}
 
 	root * /var/www/<%= @app.snake %>/public
+
+	# Edge cap on request bodies, file_upload_max_size is the real limit and
+	# stays admin-tunable below it
+	request_body {
+		max_size 100MB
+	}
 
 	encode zstd gzip
 

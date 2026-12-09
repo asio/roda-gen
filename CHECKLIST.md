@@ -51,3 +51,5 @@ What remains is manual judgment. Generate a project (`bin/roda generate project 
     session cookie Secure in production
     all five units start under the hardened block (systemd cannot be exercised on the macOS dev machine): an upload lands in upload/, a push notification sends, the oneshot timers run green, systemd-analyze security <app> reports the expected score
     a /home/<app>/<app> deploy has ProtectHome=false and both app ReadWritePaths pointed at its tree, or the units fail at start
+    caddy's admin socket answers curl --unix-socket /run/caddy/admin.sock http://localhost/metrics as the caddy user, TCP 2019 is closed, and the munin plugin's conf.d entry runs it as caddy
+    a POST over 100MB answers 413 from Caddy before reaching Puma
