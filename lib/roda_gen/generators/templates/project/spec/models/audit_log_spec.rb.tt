@@ -117,7 +117,8 @@ RSpec.describe AuditLog do
         first_name: 'Alice', last_name: 'Andersson',
         address: 'Storgatan 1', postal_code: '11122', city: 'Stockholm', country: 'SE',
         mobile_number: '+46701234567', personal_identity_number: '198001019876',
-        gender: 'female', language: 'sv', email: 'alice@example.test'
+        gender: 'female', language: 'sv', time_zone: 'Europe/Stockholm',
+        email: 'alice@example.test', marketing_consent: true
       }
     end
 
@@ -127,8 +128,11 @@ RSpec.describe AuditLog do
       described_class.record(
         action: 'user.account.create', actor_type: :user, actor_id: account_id,
         actor_label: 'alice@example.test',
-        metadata: { email: 'alice@example.test' },
-        payload:  { after: signup_payload }
+        metadata:    { email: 'alice@example.test' },
+        payload:     { after: signup_payload },
+        ip_address:  '192.0.2.10',
+        session_id:  'private-id-hash',
+        request_id:  'req-4242'
       )
       described_class.erase_for_account!(account_id)
     end
@@ -140,16 +144,20 @@ RSpec.describe AuditLog do
 
     it 'redacts every PII key inside payload.after' do
       after = row[:payload]['after']
-      %w[email first_name last_name address postal_code city mobile_number personal_identity_number].each do |k|
+      %w[email first_name last_name address postal_code city mobile_number personal_identity_number
+         gender country language time_zone].each do |k|
         expect(after[k]).to eq('[redacted]'), "expected payload.after.#{k} redacted, got #{after[k].inspect}"
       end
     end
 
-    it 'leaves non-PII keys (gender / language / country) untouched' do
-      after = row[:payload]['after']
-      expect(after['gender']).to   eq('female')
-      expect(after['language']).to eq('sv')
-      expect(after['country']).to  eq('SE')
+    it 'leaves keys outside REDACT_KEYS untouched' do
+      expect(row[:payload]['after']['marketing_consent']).to be true
+    end
+
+    it 'nulls the network and correlation identifiers' do
+      expect(row[:ip_address]).to be_nil
+      expect(row[:session_id]).to be_nil
+      expect(row[:request_id]).to be_nil
     end
 
     it 'preserves the audit fact — actor_id and action_id' do
@@ -173,9 +181,9 @@ RSpec.describe AuditLog do
 
   describe '.redact_pii — recursion shape' do
     it 'recurses into arrays of hashes (each element gets its PII keys masked)' do
-      input = [{ 'email' => 'a@b' }, { 'email' => 'c@d', 'gender' => 'female' }]
+      input = [{ 'email' => 'a@b' }, { 'email' => 'c@d', 'theme' => 'dark' }]
       out   = described_class.redact_pii(input)
-      expect(out).to eq([{ 'email' => '[redacted]' }, { 'email' => '[redacted]', 'gender' => 'female' }])
+      expect(out).to eq([{ 'email' => '[redacted]' }, { 'email' => '[redacted]', 'theme' => 'dark' }])
     end
   end
 

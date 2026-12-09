@@ -67,6 +67,7 @@ class AuditLog < Sequel::Model(Sequel[:audit_log][:audit_log]) # rubocop:disable
   REDACT_KEYS = %w[
     email first_name last_name address postal_code city
     mobile_number personal_identity_number
+    gender country language time_zone
   ].freeze
   REDACTION_MARKER = '[redacted]'
 
@@ -94,10 +95,15 @@ class AuditLog < Sequel::Model(Sequel[:audit_log][:audit_log]) # rubocop:disable
   def self.redact_row!(row)
     pk_filter = { audit_log_id: row[:audit_log_id], occurred_at: row[:occurred_at] }
     label     = row[:actor_label]
+    # The retention basis covers what happened, not the erased person's network
+    # and correlation identifiers
     dataset.where(pk_filter).update(
       actor_label: label.blank? ? label : REDACTION_MARKER,
       metadata:    Sequel.pg_jsonb_wrap(redact_pii(row[:metadata] || {})),
-      payload:     row[:payload] && Sequel.pg_jsonb_wrap(redact_pii(row[:payload]))
+      payload:     row[:payload] && Sequel.pg_jsonb_wrap(redact_pii(row[:payload])),
+      ip_address:  nil,
+      session_id:  nil,
+      request_id:  nil
     )
   end
   private_class_method :redact_row!
