@@ -551,4 +551,21 @@ RSpec.describe 'Rodauth web flow' do
       expect(last_audit('user.remember.auth', actor_id: account.id)).to be_nil
     end
   end
+
+  describe 'session expiration' do
+    it 'ends the session after session_inactivity_timeout idle seconds' do
+      allow(Settings).to receive(:for_system).and_call_original
+      allow(Settings).to receive(:for_system).with('session_inactivity_timeout').and_return(1)
+      sign_up_and_log_in
+
+      get '/sv/account/change-password'
+      expect(last_response.status).to eq(200)
+
+      # 2.5 and not 1.2: rodauth compares whole seconds, so a sub-second
+      # margin can land inside the same second as the last activity
+      sleep 2.5
+      get '/sv/account/change-password'
+      expect(last_response.headers['location']).to include('/account/login')
+    end
+  end
 end

@@ -38,14 +38,14 @@ RSpec.describe Settings do
   end
 
   describe 'interval auto-coercion' do
-    # session_expiration_default seeds as "4 hours"
+    # session_inactivity_timeout seeds as "4 hours"
     it 'returns an ActiveSupport::Duration for duration-shaped JSONB strings' do
-      expect(described_class.for_system('session_expiration_default')).to eq(4.hours)
+      expect(described_class.for_system('session_inactivity_timeout')).to eq(4.hours)
     end
 
     it 'auto-coerces under for_user too (falls back through to the system tier)' do
       account_id = Account.create(email: Faker::Internet.email(name: "secspec-#{SecureRandom.hex(4)}")).id
-      expect(described_class.for_user('session_expiration_default', account_id)).to eq(4.hours)
+      expect(described_class.for_user('session_inactivity_timeout', account_id)).to eq(4.hours)
     end
 
     it "leaves non-interval strings unchanged (try_interval returns NULL for 'light')" do

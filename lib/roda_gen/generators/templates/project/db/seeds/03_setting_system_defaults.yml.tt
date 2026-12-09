@@ -14,9 +14,13 @@
   description: Rodauth — failed login attempts before account lockout. Brute force
     is rack-attack's job (per-IP and per-email throttles), lockout is the backstop,
     a low value lets anyone lock a known email out with a handful of requests
-- name: session_expiration_default
+- name: session_inactivity_timeout
   value: "4 hours"
   description: Rodauth — inactivity window before session expires
+- name: max_session_lifetime
+  value: "1 day"
+  description: Rodauth — hard session lifetime cap regardless of activity, the
+    remember-me cookie logs the browser back in past it
 - name: remember_period
   value: "14 days"
   description: Rodauth — remember-me cookie validity

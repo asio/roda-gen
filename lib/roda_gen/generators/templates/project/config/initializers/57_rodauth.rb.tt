@@ -74,7 +74,8 @@ class <%= @app.camel %>
     end
 
     max_invalid_logins          { Settings.for_system('max_invalid_logins') }
-    session_expiration_default  { Settings.for_system('session_expiration_default').to_i }
+    session_inactivity_timeout  { Settings.for_system('session_inactivity_timeout').to_i }
+    max_session_lifetime        { Settings.for_system('max_session_lifetime').to_i }
     verify_account_grace_period { Settings.for_system('verify_account_grace_period').to_i }
 
     # Hash form required, Sequel.date_add emits timestamp + INTERVAL, a raw integer
