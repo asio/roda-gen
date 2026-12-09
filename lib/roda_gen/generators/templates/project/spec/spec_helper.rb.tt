@@ -58,11 +58,8 @@ ADMIN_DB = if ENV['DATABASE_ROLE'] == 'app'
              Database.connect(<%= @app.camel %>Config.database.app_url)
            end
 
-require 'shrine/storage/memory'
-Shrine.storages = {
-  cache: Shrine::Storage::Memory.new,
-  store: Shrine::Storage::Memory.new
-}
+# Shrine runs on Memory storages under RACK_ENV=test, wired in
+# config/initializers/37_shrine.rb before any uploader class exists
 
 Dir[File.expand_path('support/**/*.rb', __dir__)].each { |f| require f }
 

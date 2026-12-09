@@ -24,6 +24,31 @@ module UploadServing
     false
   end
 
+  # GDPR erasure parks files in :trash instead of unlinking them — a
+  # same-filesystem rename, so restore! can undo it when the erase
+  # transaction fails. The shrine-cleanup timer empties trash past
+  # file_cache_retention; a missing file is already gone, not an error
+  def self.trash!(uploaded_file)
+    Shrine.storages[:trash].upload(uploaded_file, trash_id(uploaded_file), move: true)
+    # A storage without move support (Memory in the test env) copies instead
+    uploaded_file.delete if uploaded_file.exists?
+  rescue Errno::ENOENT, Shrine::FileNotFound
+    nil
+  end
+
+  def self.restore!(uploaded_file)
+    trashed = Shrine.uploaded_file(storage: :trash, id: trash_id(uploaded_file))
+    uploaded_file.storage.upload(trashed, uploaded_file.id, move: true)
+    trashed.delete if trashed.exists?
+  rescue Errno::ENOENT, Shrine::FileNotFound
+    nil
+  end
+
+  # The origin storage rides in the trash path so restore! stays a rename
+  def self.trash_id(uploaded_file)
+    "#{uploaded_file.storage_key}/#{uploaded_file.id}"
+  end
+
   # The account prefix is what cache_owned? checks, the random part is the
   # unguessability Shrine's default location gives, the extension survives
   # sanitised so metadata extraction keeps working

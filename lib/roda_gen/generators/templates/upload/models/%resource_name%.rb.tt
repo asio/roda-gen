@@ -3,9 +3,37 @@
 # models.rb loads models/*.rb alphabetically and the uploader has to
 # exist before the Attachment include, so require it outright
 require_relative '<%= @resource_name %>_uploader'
+require_relative '../lib/gdpr'
 
 class <%= @resource.camel %> < Sequel::Model
   include <%= @resource.camel %>Uploader::Attachment(:file)
 
   many_to_one :account
+
+  # Uploads are the user's own content: the export lists them, the erasure
+  # moves the bytes to upload/trash and deletes the rows — the FK cascade
+  # alone never tells Shrine about the files
+  Gdpr.resources[table_name] = self
+
+  def self.gdpr_export(account_id)
+    where(account_id: account_id).map do |record|
+      file = record.file
+      { filename: file.original_filename, size: file.size,
+        mime_type: file.mime_type, created_at: record.created_at }
+    end
+  end
+
+  # Returns the moved files so gdpr_restore! can undo a failed transaction
+  def self.gdpr_erase!(account_id)
+    where(account_id: account_id).flat_map do |record|
+      files = [record.file, *record.file_attacher.derivatives.values]
+      files.each { |file| UploadServing.trash!(file) }
+      record.delete
+      files
+    end
+  end
+
+  def self.gdpr_restore!(files)
+    files.each { |file| UploadServing.restore!(file) }
+  end
 end

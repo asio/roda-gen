@@ -11,11 +11,12 @@ module Daemons
     )
       cutoff  = Time.now - retention_seconds
       deleted = 0
-      Shrine.storages[:cache].clear! do |path|
-        path.mtime < cutoff && (deleted += 1)
+      # trash holds GDPR-erased files parked by UploadServing.trash!
+      Shrine.storages.values_at(:cache, :trash).each do |storage|
+        storage.clear! { |path| path.mtime < cutoff && (deleted += 1) }
       end
       logger.info(
-        "[shrine_cache_cleaner] removed #{deleted} cache file(s) older than #{retention_seconds}s"
+        "[shrine_cache_cleaner] removed #{deleted} cache/trash file(s) older than #{retention_seconds}s"
       )
     end
   end

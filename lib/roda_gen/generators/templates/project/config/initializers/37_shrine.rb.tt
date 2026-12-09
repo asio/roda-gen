@@ -10,11 +10,27 @@ require 'vips'
 # "no thumb". Remove the line only for an app that must thumbnail those formats
 Vips.block_untrusted(true)
 
-# Outside public/, delivery goes through the authenticated serve_shrine_file route
-Shrine.storages = {
-  cache: Shrine::Storage::FileSystem.new('upload', prefix: 'cache'),
-  store: Shrine::Storage::FileSystem.new('upload', prefix: 'store')
-}
+# Outside public/, delivery goes through the authenticated serve_shrine_file route.
+# Tests get Memory here, not in spec_helper: Shrine.inherited dups the registry,
+# so a swap after an uploader class exists never reaches that class
+Shrine.storages =
+  if ENV['RACK_ENV'] == 'test'
+    require 'shrine/storage/memory'
+    {
+      cache: Shrine::Storage::Memory.new,
+      store: Shrine::Storage::Memory.new,
+      trash: Shrine::Storage::Memory.new
+    }
+  else
+    {
+      cache: Shrine::Storage::FileSystem.new('upload', prefix: 'cache'),
+      store: Shrine::Storage::FileSystem.new('upload', prefix: 'store'),
+      # GDPR erasure parks files here instead of unlinking them, so a failed
+      # erase transaction can move them back; the shrine-cleanup timer empties
+      # it past file_cache_retention
+      trash: Shrine::Storage::FileSystem.new('upload', prefix: 'trash')
+    }
+  end
 
 Shrine.plugin :sequel
 Shrine.plugin :determine_mime_type

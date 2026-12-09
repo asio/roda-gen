@@ -16,6 +16,15 @@ module Gdpr
   SESSION_TABLES = %i[account_webauthn_keys account_active_session_keys].freeze
 
   class << self
+    # Per-user models register here keyed by table_name (roda g upload does, app
+    # models can too): gdpr_export(account_id) returns the rows for the export,
+    # gdpr_erase!(account_id) removes rows and stored files and returns what
+    # gdpr_restore! needs when the erase transaction fails
+    def resources
+      # Models register at require time, before any thread exists
+      @resources ||= {} # rubocop:disable ThreadSafety/ClassInstanceVariable
+    end
+
     def export(account)
       account_id = account.id
       {
@@ -26,21 +35,27 @@ module Gdpr
         settings:           SettingUserValue.where(account_id: account_id).select_hash(:name, :value),
         push_subscriptions: PushSubscription.where(account_id: account_id).select(:endpoint, :created_at).all,
         audit_events:       export_audit(account_id)
-      }
+      }.merge(resource_exports(account_id))
     end
 
     # Returns the original email for the confirmation mail
     def erase!(account)
       account_id = account.id
       email      = account.email
+      erased     = []
       DB.transaction do
         remove_pii!(account_id)
         deactivate!(account_id)
+        resources.each_value { |model| erased << [model, model.gdpr_erase!(account_id)] }
         AuditLog.erase_for_account!(account_id)
         AuditLog.record(action: 'system.data.erase', actor_type: :system,
                         payload: { account_id: account_id }, status: :success)
       end
       email
+    rescue StandardError
+      # The rollback brought the rows back, the move-back brings the files
+      erased.each { |model, undo| model.gdpr_restore!(undo) }
+      raise
     end
 
     # Audit drops oldest-first by partition, so a skeleton whose deleted_at predates
@@ -53,6 +68,10 @@ module Gdpr
     end
 
     private
+
+    def resource_exports(account_id)
+      resources.transform_values { |model| model.gdpr_export(account_id) }
+    end
 
     def export_account(account)
       {
