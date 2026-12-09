@@ -14,6 +14,13 @@ class <%= @app.camel %>
     csp.img_src     :self, 'data:'
     csp.connect_src :self
     csp.frame_src   :self
+    # None of these fall back to default_src: without form_action injected markup
+    # can exfiltrate via <form action>, without base_uri an injected <base href>
+    # rebases every relative script URL, frame_ancestors is the CSP successor to
+    # the Caddyfile's X-Frame-Options (which stays for pre-CSP2 browsers)
+    csp.form_action     :self
+    csp.base_uri        :none
+    csp.frame_ancestors :none
   end
 
   # No :ip_from_header, it returns the whole comma-separated XFF header and fails the inet
