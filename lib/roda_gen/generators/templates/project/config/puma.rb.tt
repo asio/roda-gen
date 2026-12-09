@@ -18,7 +18,10 @@ if ENV.fetch('RACK_ENV', 'development') == 'production'
   # master before forking. Sequel is not fork-aware, so the shared fd corrupts and pg segfaults
   preload_app! false
 else
-  port ENV.fetch('PORT', 9292)
+  # Loopback only: dev serves exception pages and the profiler, and a forgotten
+  # RACK_ENV on a server must not expose them. HOST=0.0.0.0 bin/dev opts into
+  # LAN access for phone testing
+  port ENV.fetch('PORT', 9292), ENV.fetch('HOST', '127.0.0.1')
 end
 
 plugin :tmp_restart

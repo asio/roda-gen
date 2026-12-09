@@ -15,6 +15,7 @@ Two things are easier to change before the first migration than after, db/migrat
     bin/dev
 
 bin/dev runs Puma and tailwind --watch through foreman on http://localhost:9292.
+Dev Puma binds 127.0.0.1 only — exception pages and the profiler must not serve the LAN, and a forgotten RACK_ENV on a server then exposes nothing. HOST=0.0.0.0 bin/dev opts into LAN access for phone testing.
 Partition rollover is rake audit:add_next[2], the systemd timer in deploy/systemd/ runs it daily, see Audit log below.
 
 ### Reproducible baseline
