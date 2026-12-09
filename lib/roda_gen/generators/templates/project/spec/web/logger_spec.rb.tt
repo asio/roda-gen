@@ -9,7 +9,11 @@ RSpec.describe 'request log parameter filtering' do
       expect(<%= @app.camel %>::SENSITIVE_PARAMS).to include(
         'password', 'password_confirmation', 'password-confirm', 'new-password',
         'otp', 'otp_secret', 'otp_raw_secret',
-        'recovery-code', 'key', '_csrf'
+        'recovery-code', 'key', '_csrf',
+        'login', 'personal_identity_number', 'mobile_number',
+        'webauthn_setup', 'webauthn_auth',
+        'webauthn_setup_challenge', 'webauthn_setup_challenge_hmac',
+        'webauthn_auth_challenge', 'webauthn_auth_challenge_hmac'
       )
     end
   end
@@ -25,6 +29,15 @@ RSpec.describe 'request log parameter filtering' do
       expect(out).to     include('visible')
       expect(out).not_to include('super-secret')
       expect(out).not_to include('TOTPSEED')
+    end
+
+    it 'masks the PII atoms that ride in auth and profile params' do
+      logger.info(login: 'alice@example.test', personal_identity_number: '198001019876',
+                  mobile_number: '+46701234567')
+      out = buffer.string
+      expect(out).not_to include('alice@example.test')
+      expect(out).not_to include('198001019876')
+      expect(out).not_to include('+46701234567')
     end
 
     it 'recurses into nested hashes' do

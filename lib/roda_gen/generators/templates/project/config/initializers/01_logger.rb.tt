@@ -12,10 +12,15 @@ class <%= @app.camel %>
   SENSITIVE_PARAMS = %w[
     password password_confirmation
     password-confirm new-password login-confirm
+    login
     otp otp_secret otp_raw_secret
     recovery-code
     key
     _csrf
+    personal_identity_number mobile_number
+    webauthn_setup webauthn_auth
+    webauthn_setup_challenge webauthn_setup_challenge_hmac
+    webauthn_auth_challenge webauthn_auth_challenge_hmac
   ].freeze
 
   log_sink = if test? && !ENV['LOG']

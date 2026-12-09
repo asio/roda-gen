@@ -20,7 +20,8 @@ class <%= @app.camel %>
   configure :development do
     plugin :exception_page
     plugin :error_handler do |e|
-      warn e.full_message(highlight: false)
+      # Through FilteredLogger, Kernel#warn would hand raw traces to stderr
+      logger.error(e.full_message(highlight: false))
       exception_page(e)
     end
   end
@@ -30,7 +31,8 @@ class <%= @app.camel %>
     # Test stays quiet since validation specs deliberately trigger 500s
     log_500_traces = ENV['RACK_ENV'] == 'production'
     plugin :error_handler do |e|
-      warn e.full_message(highlight: false) if log_500_traces
+      # Through FilteredLogger, Kernel#warn would hand raw traces to stderr
+      logger.error(e.full_message(highlight: false)) if log_500_traces
       response.status = 500
       begin
         set_view_subdir(nil)
