@@ -13,6 +13,7 @@ All notable changes to roda-gen, Keep a Changelog shape (https://keepachangelog.
 ### Changed
 
 - The generated TOTP code fields (otp-auth, otp-setup confirmation, otp-unlock) moved from autocomplete="off" to one-time-code, so password managers that hold the TOTP secret can fill the current code; recovery-auth stays off since recovery codes come from a saved list
+- The generated JS (app, admin, push, upload, service-worker) moved from ES5 to the ES2020 the stylesheet side already demands: const/let, arrow functions, async/await, template literals, optional chaining. Behavior is unchanged, the browser suite proves the upload walker, the signup chain selects and the push flow
 
 ### Fixed
 

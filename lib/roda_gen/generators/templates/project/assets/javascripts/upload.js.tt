@@ -1,206 +1,192 @@
-(function () {
-  var zones = document.querySelectorAll('[data-upload-zone]');
+(() => {
+  const zones = document.querySelectorAll('[data-upload-zone]');
   if (!zones.length) return;
 
-  function send(url, csrf, file, relativePath, onProgress) {
-    return new Promise(function (resolve, reject) {
-      var body = new FormData();
-      body.append('file', file, file.name);
-      if (relativePath) body.append('relative_path', relativePath);
-      body.append('_csrf', csrf);
+  // XMLHttpRequest, not fetch: upload progress events have no fetch equivalent
+  const send = (url, csrf, file, relativePath, onProgress) => new Promise((resolve, reject) => {
+    const body = new FormData();
+    body.append('file', file, file.name);
+    if (relativePath) body.append('relative_path', relativePath);
+    body.append('_csrf', csrf);
 
-      var xhr = new XMLHttpRequest();
-      xhr.open('POST', url);
-      xhr.setRequestHeader('Accept', 'application/json');
-      xhr.upload.addEventListener('progress', function (event) {
-        if (event.lengthComputable) onProgress(event.loaded, event.total);
-      });
-      xhr.addEventListener('load', function () {
-        if (xhr.status >= 200 && xhr.status < 300) {
-          // A throw here would settle nothing and leave the submit buttons disabled,
-          // a proxy can hand back a 2xx HTML page
-          try {
-            resolve(JSON.parse(xhr.responseText));
-          } catch (error) {
-            reject(xhr.status);
-          }
-        } else {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', url);
+    xhr.setRequestHeader('Accept', 'application/json');
+    xhr.upload.addEventListener('progress', (event) => {
+      if (event.lengthComputable) onProgress(event.loaded, event.total);
+    });
+    xhr.addEventListener('load', () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        // A throw here would settle nothing and leave the submit buttons disabled,
+        // a proxy can hand back a 2xx HTML page
+        try {
+          resolve(JSON.parse(xhr.responseText));
+        } catch {
           reject(xhr.status);
         }
-      });
-      xhr.addEventListener('error', function () { reject(0); });
-      xhr.send(body);
+      } else {
+        reject(xhr.status);
+      }
     });
-  }
+    xhr.addEventListener('error', () => reject(0));
+    xhr.send(body);
+  });
 
   // webkitGetAsEntry is the only name every browser ships (the File System Access API
   // has no Firefox support), do not rename it. An item with no entry is taken as a loose file
-  function collect(transfer) {
-    var items = transfer.items || [];
-    var pending = [];
-    for (var i = 0; i < items.length; i++) {
-      var item = items[i];
-      var entry = typeof item.webkitGetAsEntry === 'function' ? item.webkitGetAsEntry() : null;
+  const collect = async (transfer) => {
+    const pending = [];
+    for (const item of transfer.items || []) {
+      const entry = typeof item.webkitGetAsEntry === 'function' ? item.webkitGetAsEntry() : null;
       if (entry) {
         pending.push(walk(entry));
       } else if (item.kind === 'file' && item.getAsFile()) {
-        pending.push(Promise.resolve([{ file: item.getAsFile(), path: '' }]));
+        pending.push([{ file: item.getAsFile(), path: '' }]);
       }
     }
     if (!pending.length) {
-      return Promise.resolve(Array.prototype.map.call(transfer.files, function (file) {
-        return { file: file, path: '' };
-      }));
+      return [...transfer.files].map((file) => ({ file: file, path: '' }));
     }
-    return Promise.all(pending).then(flatten);
-  }
+    return (await Promise.all(pending)).flat();
+  };
 
-  function walk(entry) {
+  const walk = async (entry) => {
     if (entry.isFile) {
-      return new Promise(function (resolve, reject) {
-        entry.file(function (file) {
-          // A loose file's fullPath is just "/<name>", so no path is kept for it
-          var path = entry.fullPath.replace(/^\//, '');
-          resolve([{ file: file, path: path === file.name ? '' : path }]);
-        }, reject);
-      });
+      const file = await new Promise((resolve, reject) => entry.file(resolve, reject));
+      // A loose file's fullPath is just "/<name>", so no path is kept for it
+      const path = entry.fullPath.replace(/^\//, '');
+      return [{ file: file, path: path === file.name ? '' : path }];
     }
     if (entry.isDirectory) {
-      return readAll(entry.createReader()).then(function (children) {
-        return Promise.all(children.map(walk)).then(flatten);
-      });
+      const children = await readAll(entry.createReader());
+      return (await Promise.all(children.map(walk))).flat();
     }
-    return Promise.resolve([]);
-  }
+    return [];
+  };
 
   // readEntries returns at most 100 entries per call and an empty batch once exhausted
-  function readAll(reader) {
-    var all = [];
-    return new Promise(function (resolve, reject) {
-      function next() {
-        reader.readEntries(function (batch) {
-          if (!batch.length) return resolve(all);
-          all = all.concat(Array.prototype.slice.call(batch));
-          next();
-        }, reject);
-      }
-      next();
-    });
-  }
+  const readAll = (reader) => new Promise((resolve, reject) => {
+    const all = [];
+    const next = () => {
+      reader.readEntries((batch) => {
+        if (!batch.length) return resolve(all);
+        all.push(...batch);
+        next();
+      }, reject);
+    };
+    next();
+  });
 
-  function flatten(lists) {
-    return lists.reduce(function (acc, list) { return acc.concat(list); }, []);
-  }
-
-  function setup(zone) {
-    var form = zone.closest('form');
-    var url = zone.getAttribute('data-url');
-    var csrf = zone.getAttribute('data-csrf');
-    var maxSize = parseInt(zone.getAttribute('data-max-size'), 10);
-    var maxFiles = parseInt(zone.getAttribute('data-max-files'), 10);
-    var list = zone.querySelector('[data-upload-list]');
-    var message = zone.querySelector('[data-upload-message]');
-    var inFlight = 0;
+  const setup = (zone) => {
+    const form     = zone.closest('form');
+    const url      = zone.getAttribute('data-url');
+    const csrf     = zone.getAttribute('data-csrf');
+    const maxSize  = parseInt(zone.getAttribute('data-max-size'), 10);
+    const maxFiles = parseInt(zone.getAttribute('data-max-files'), 10);
+    const list     = zone.querySelector('[data-upload-list]');
+    const message  = zone.querySelector('[data-upload-message]');
+    let inFlight = 0;
 
     // Hidden in markup so a no-JS visitor only sees the <noscript> input
     zone.removeAttribute('hidden');
 
-    function setBusy(busy) {
-      var buttons = form.querySelectorAll('button[type="submit"], input[type="submit"]');
-      for (var i = 0; i < buttons.length; i++) buttons[i].disabled = busy;
-    }
+    const setBusy = (busy) => {
+      for (const button of form.querySelectorAll('button[type="submit"], input[type="submit"]')) {
+        button.disabled = busy;
+      }
+    };
 
-    function warn(text) {
+    const warn = (text) => {
       message.textContent = text;
       message.removeAttribute('hidden');
-    }
+    };
 
     // Progress goes through the value attribute, not the property, so CSS and the browser specs can observe it
-    function row(name) {
-      var item = document.createElement('li');
+    const row = (name) => {
+      const item = document.createElement('li');
       item.className = 'flex items-center gap-3';
-      var label = document.createElement('span');
-      label.className = 'flex-1 truncate text-sm';
+      const label = document.createElement('span');
+      label.className   = 'flex-1 truncate text-sm';
       label.textContent = name;
-      var progress = document.createElement('progress');
+      const progress = document.createElement('progress');
       progress.className = 'progress progress-primary w-40';
       progress.setAttribute('max', '100');
       progress.setAttribute('value', '0');
-      var status = document.createElement('span');
+      const status = document.createElement('span');
       status.className = 'w-28 text-right text-sm';
       item.appendChild(label);
       item.appendChild(progress);
       item.appendChild(status);
       list.appendChild(item);
       return { progress: progress, status: status };
-    }
+    };
 
-    function fail(ui, text) {
+    const fail = (ui, text) => {
       ui.progress.classList.remove('progress-primary');
       ui.progress.classList.add('progress-error');
       ui.status.classList.add('text-error');
       ui.status.textContent = text;
-    }
+    };
 
-    function upload(file, path) {
-      var ui = row(path || file.name);
+    const upload = async (file, path) => {
+      const ui = row(path || file.name);
       if (file.size > maxSize) {
         fail(ui, zone.getAttribute('data-too-large'));
         return;
       }
       inFlight += 1;
       setBusy(true);
-      send(url, csrf, file, path, function (loaded, total) {
-        ui.progress.setAttribute('value', String(Math.round((loaded / total) * 100)));
-      }).then(function (json) {
+      try {
+        const json = await send(url, csrf, file, path, (loaded, total) => {
+          ui.progress.setAttribute('value', String(Math.round((loaded / total) * 100)));
+        });
         ui.progress.setAttribute('value', '100');
         ui.status.textContent = zone.getAttribute('data-done');
-        var hidden = document.createElement('input');
-        hidden.type = 'hidden';
-        hidden.name = 'files[]';
+        const hidden = document.createElement('input');
+        hidden.type  = 'hidden';
+        hidden.name  = 'files[]';
         hidden.value = JSON.stringify(json);
         form.appendChild(hidden);
-      }).catch(function (status) {
+      } catch (status) {
         fail(ui, zone.getAttribute(status === 413 ? 'data-too-large' : 'data-failed'));
-      }).then(function () {
+      } finally {
         inFlight -= 1;
         if (!inFlight) setBusy(false);
-      });
-    }
+      }
+    };
 
-    function accept(entries) {
+    const accept = (entries) => {
       message.setAttribute('hidden', '');
       if (entries.length > maxFiles) {
         warn(zone.getAttribute('data-too-many'));
         return;
       }
-      for (var i = 0; i < entries.length; i++) upload(entries[i].file, entries[i].path);
-    }
+      for (const entry of entries) upload(entry.file, entry.path);
+    };
 
-    zone.addEventListener('dragover', function (event) {
+    zone.addEventListener('dragover', (event) => {
       event.preventDefault();
       zone.classList.add('border-primary');
     });
-    zone.addEventListener('dragleave', function () {
+    zone.addEventListener('dragleave', () => {
       zone.classList.remove('border-primary');
     });
-    zone.addEventListener('drop', function (event) {
+    zone.addEventListener('drop', (event) => {
       event.preventDefault();
       zone.classList.remove('border-primary');
       collect(event.dataTransfer).then(accept);
     });
 
-    var inputs = zone.querySelectorAll('input[type="file"]');
-    for (var i = 0; i < inputs.length; i++) {
-      inputs[i].addEventListener('change', function (event) {
-        var picked = Array.prototype.map.call(event.target.files, function (file) {
-          return { file: file, path: file.webkitRelativePath || '' };
-        });
+    for (const input of zone.querySelectorAll('input[type="file"]')) {
+      input.addEventListener('change', (event) => {
+        const picked = [...event.target.files].map((file) => (
+          { file: file, path: file.webkitRelativePath || '' }
+        ));
         event.target.value = '';
         accept(picked);
       });
     }
-  }
+  };
 
-  for (var i = 0; i < zones.length; i++) setup(zones[i]);
+  for (const zone of zones) setup(zone);
 })();

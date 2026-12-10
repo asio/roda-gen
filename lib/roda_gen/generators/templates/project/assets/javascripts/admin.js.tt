@@ -1,80 +1,85 @@
 // Every row is a POST <form> carrying the page's data-csrf token, no inline handlers so CSP stays clean
-(function () {
-  function hidden(name, value) {
-    var input = document.createElement('input');
-    input.type = 'hidden';
-    input.name = name;
+(() => {
+  const hidden = (name, value) => {
+    const input = document.createElement('input');
+    input.type  = 'hidden';
+    input.name  = name;
     input.value = String(value);
     return input;
-  }
+  };
 
-  function renderRows(list, action, csrf, rows) {
+  const renderRows = (list, action, csrf, rows) => {
     list.textContent = '';
     if (!rows.length) {
-      var empty = document.createElement('li');
-      empty.className = 'opacity-60 px-2 py-1';
+      const empty = document.createElement('li');
+      empty.className   = 'opacity-60 px-2 py-1';
       empty.textContent = list.getAttribute('data-empty') || '';
       list.appendChild(empty);
       return;
     }
-    rows.forEach(function (row) {
-      var form = document.createElement('form');
+    for (const row of rows) {
+      const form = document.createElement('form');
       form.method = 'post';
       form.action = action;
       form.appendChild(hidden('_csrf', csrf));
       form.appendChild(hidden('account_id', row.id));
-      var button = document.createElement('button');
-      button.type = 'submit';
-      button.className = 'btn btn-ghost btn-sm btn-block justify-start font-normal';
-      button.textContent = row.name ? row.email + ' — ' + row.name : row.email;
+      const button = document.createElement('button');
+      button.type        = 'submit';
+      button.className   = 'btn btn-ghost btn-sm btn-block justify-start font-normal';
+      button.textContent = row.name ? `${row.email} — ${row.name}` : row.email;
       form.appendChild(button);
-      var item = document.createElement('li');
+      const item = document.createElement('li');
       item.appendChild(form);
       list.appendChild(item);
-    });
-  }
+    }
+  };
 
-  function fetchRows(url, done) {
-    fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
-      .then(function (resp) { return resp.ok ? resp.json() : []; })
-      .then(done)
-      .catch(function () { done([]); });
-  }
+  const fetchRows = async (url) => {
+    try {
+      const resp = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+      return resp.ok ? await resp.json() : [];
+    } catch {
+      return [];
+    }
+  };
 
-  function init() {
-    var search = document.getElementById('admin-impersonate-search');
-    var results = document.getElementById('admin-impersonate-results');
+  const init = () => {
+    const search  = document.getElementById('admin-impersonate-search');
+    const results = document.getElementById('admin-impersonate-results');
     if (search && results) {
-      var csrf = search.getAttribute('data-csrf');
-      var timer;
-      search.addEventListener('input', function () {
+      const csrf = search.getAttribute('data-csrf');
+      let timer;
+      search.addEventListener('input', () => {
         clearTimeout(timer);
-        var query = search.value.trim();
-        timer = setTimeout(function () {
-          if (!query) { results.textContent = ''; return; }
-          fetchRows('/admin/accounts/search?q=' + encodeURIComponent(query), function (rows) {
-            renderRows(results, '/admin/impersonate', csrf, rows);
-          });
+        const query = search.value.trim();
+        timer = setTimeout(async () => {
+          if (!query) {
+            results.textContent = '';
+            return;
+          }
+          const rows = await fetchRows(`/admin/accounts/search?q=${encodeURIComponent(query)}`);
+          renderRows(results, '/admin/impersonate', csrf, rows);
         }, 200);
       });
     }
 
-    document.addEventListener('click', function (event) {
-      var opener = event.target.closest && event.target.closest('[data-admin-open]');
+    document.addEventListener('click', (event) => {
+      const opener = event.target.closest?.('[data-admin-open]');
       if (!opener) return;
-      var key = opener.getAttribute('data-admin-open');
-      var dialog = document.getElementById('admin-' + key + '-dialog');
-      if (!dialog || typeof dialog.showModal !== 'function') return;
+      const key    = opener.getAttribute('data-admin-open');
+      const dialog = document.getElementById(`admin-${key}-dialog`);
+      if (typeof dialog?.showModal !== 'function') return;
       event.preventDefault();
       if (key === 'locked') {
-        var lockedList = document.getElementById('admin-locked-results');
-        fetchRows('/admin/accounts/locked', function (rows) {
+        // The dialog opens at once, the rows land when the fetch does
+        const lockedList = document.getElementById('admin-locked-results');
+        fetchRows('/admin/accounts/locked').then((rows) => {
           renderRows(lockedList, '/admin/accounts/unlock', lockedList.getAttribute('data-csrf'), rows);
         });
       }
       dialog.showModal();
     });
-  }
+  };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
