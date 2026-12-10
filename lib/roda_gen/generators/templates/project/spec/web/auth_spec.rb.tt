@@ -12,9 +12,12 @@ RSpec.shared_context 'with a lowered lockout threshold' do
     setting = DB[:setting_system_defaults].where(name: 'max_invalid_logins')
     seeded  = setting.get(:value)
     setting.update(value: Sequel.pg_jsonb_wrap(max))
+    # Raw dataset writes bypass the model hook that busts the Settings memo
+    Settings.invalidate!('max_invalid_logins')
     example.run
   ensure
     setting.update(value: Sequel.pg_jsonb_wrap(seeded))
+    Settings.invalidate!('max_invalid_logins')
   end
 end
 

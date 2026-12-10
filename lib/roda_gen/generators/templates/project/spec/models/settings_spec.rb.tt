@@ -60,4 +60,32 @@ RSpec.describe Settings do
       expect(described_class.for_system(name)).to eq(1.day + 6.hours)
     end
   end
+
+  # The session-expiration knobs read for_system on every logged-in request
+  describe 'system-value memo' do
+    let(:name) { "zz.cache.#{SecureRandom.hex(4)}" }
+
+    before { SettingSystemDefault.create(name: name, value: Sequel.pg_jsonb_wrap('one')) }
+
+    it 'hits the database once per TTL window' do
+      allow(described_class).to receive(:fetch_system).and_call_original
+      2.times { described_class.for_system(name) }
+      expect(described_class).to have_received(:fetch_system).once
+    end
+
+    it 'busts the entry when SettingSystemDefault saves' do
+      expect(described_class.for_system(name)).to eq('one')
+      SettingSystemDefault.with_pk!(name).update(value: Sequel.pg_jsonb_wrap('two'))
+      expect(described_class.for_system(name)).to eq('two')
+    end
+
+    it 'expires entries after CACHE_TTL' do
+      described_class.for_system(name)
+      DB[:setting_system_defaults].where(name: name).update(value: Sequel.pg_jsonb_wrap('later'))
+
+      now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      allow(Process).to receive(:clock_gettime).and_return(now + Settings::CACHE_TTL + 1)
+      expect(described_class.for_system(name)).to eq('later')
+    end
+  end
 end

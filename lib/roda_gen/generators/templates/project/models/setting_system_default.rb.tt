@@ -8,4 +8,15 @@ class SettingSystemDefault < Sequel::Model
   plugin :timestamps, update_on_create: true
 
   one_to_many :user_values, class: :SettingUserValue, key: :name
+
+  # The Settings memo must not serve a stale value after an admin change
+  def after_save
+    super
+    Settings.invalidate!(name)
+  end
+
+  def after_destroy
+    super
+    Settings.invalidate!(name)
+  end
 end
