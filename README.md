@@ -6,6 +6,8 @@ Opinionated scaffolder for Roda, Sequel and PostgreSQL web applications, the gem
 
 Ruby 3.4 or later.
 
+To see what comes out without installing anything, browse [roda-gen-example](https://github.com/asio/roda-gen-example), a generated project (with a `route` and an `upload` resource) regenerated for each release.
+
 ## Install
 
 ```sh
