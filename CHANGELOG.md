@@ -8,6 +8,8 @@ All notable changes to roda-gen, Keep a Changelog shape (https://keepachangelog.
 
 - autocomplete tokens on the generated personal-data fields (WCAG 1.3.5): given-name, family-name, street-address, postal-code, address-level2, country, language and tel on create-account and the profile form, off on display-only, admin and WebAuthn carrier inputs; erb_lint's RequireInputAutocomplete linter is now on
 
+- An x-default hreflang alternate in the generated head meta, pointing at the default-locale URL — it answers 200 where the unprefixed URL only redirects
+
 ### Changed
 
 - The generated TOTP code fields (otp-auth, otp-setup confirmation, otp-unlock) moved from autocomplete="off" to one-time-code, so password managers that hold the TOTP secret can fill the current code; recovery-auth stays off since recovery codes come from a saved list
