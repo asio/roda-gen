@@ -7,8 +7,8 @@
 module Settings
   CACHE_TTL = 30
 
-  @cache = {} # rubocop:disable ThreadSafety/ClassInstanceVariable -- guarded by @mutex
-  @mutex = Mutex.new # rubocop:disable ThreadSafety/ClassInstanceVariable -- the guard itself
+  @cache = {} # rubocop:disable ThreadSafety/MutableClassInstanceVariable -- mutated under @mutex, freezing would break it
+  @mutex = Mutex.new
 
   def self.for_system(name)
     key = name.to_s

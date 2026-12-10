@@ -17,6 +17,8 @@ All notable changes to roda-gen, Keep a Changelog shape (https://keepachangelog.
 
 ### Fixed
 
+- The generated profile re-render spec compared a Swedish page against I18n.t in the spec process's locale; it only passed while locale_kit 1.x leaked the request locale into the process, and the 2.0.0 leak fix exposed it. The spec now asserts the aria-invalid markup the failing field renders
+- A fresh bundle's rubocop-thread_safety 0.8.0 failed the generated quality gate: settings.rb's disable comments moved to ThreadSafety/MutableClassInstanceVariable (the memo hash stays mutable on purpose, it is guarded by the mutex), and Metrics/ClassLength now excludes routes/** alongside initializers since route files reopen the app class the same way
 - The generated upload.js left every submit button disabled when a 2xx response carried a non-JSON body (a proxy error page, for instance): JSON.parse threw inside the load listener and the promise never settled. The parse now rejects into the existing failure path, which marks the row failed and re-enables the buttons
 - The generated navbar collided at phone widths: the account button's email overflowed onto the brand (worse with the admin controls next to it), and the open account menu hung off-screen left of an admin's icon row. The button shows an icon under sm and the truncated email from sm up, and the menu pins to the viewport under sm, overriding daisyUI's anchored position. Verified with 375px and 1280px Playwright screenshots
 

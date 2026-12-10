@@ -59,10 +59,11 @@ Metrics/PerceivedComplexity:
   Exclude:
     - 'helpers/audit_helper.rb'
 
-# The Roda app class reopens across initializers, class size means nothing there
+# The Roda app class reopens across initializers and route files, class size means nothing there
 Metrics/ClassLength:
   Exclude:
     - 'config/initializers/**/*'
+    - 'routes/**/*'
 
 Layout/LineLength:
   Max: 120
