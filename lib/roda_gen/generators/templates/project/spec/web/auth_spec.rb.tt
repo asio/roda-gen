@@ -516,7 +516,9 @@ RSpec.describe 'Rodauth web flow' do
     it 're-renders the form with field errors when validation fails (covers the else of profile.valid?)' do
       post_csrf('/account/profile', profile_params(first_name: ''))
       expect(last_response.status).to eq(200)
-      expect(last_response.body).to include(I18n.t('validation.must_not_be_blank'))
+      # The markup, not the message: the page renders in the signed-up user's language (sv),
+      # a translated-text expectation would compare across locales
+      expect(last_response.body).to include('aria-invalid="true" aria-describedby="field-error-first_name"')
     end
   end
 
