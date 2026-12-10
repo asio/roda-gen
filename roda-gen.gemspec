@@ -11,7 +11,7 @@ Gem::Specification.new do |spec|
                        'Tailwind v4 + daisyUI asset pipeline (npm at build time only), ' \
                        'rack-attack, security headers, locale_kit, consent_kit, ' \
                        'Rodauth + RBAC + profile auth, partitioned audit log, ' \
-                       'sequel-listen_job daemons, systemd + nginx deployment artifacts.'
+                       'sequel-listen_job daemons, systemd + Caddy deployment artifacts.'
   spec.license       = 'MIT'
   spec.required_ruby_version = '>= 3.4'
 

@@ -12,7 +12,7 @@ module RodaGen
       desc 'project APP_NAME', 'Scaffold a new Roda+Sequel+PostgreSQL project'
       long_desc <<~DESC
         Generates an opinionated Roda application skeleton with PostgreSQL/Sequel,
-        Redis-backed sessions, rack-attack, vanilla-CSS assets, locale_kit,
+        Redis-backed sessions, rack-attack, Tailwind v4 + daisyUI assets, locale_kit,
         consent_kit, Rodauth + RBAC + profile auth, partitioned audit log,
         browser-driven WCAG/accessibility tests (Playwright + axe-core), and
         systemd + Caddy deployment artifacts wired up.
