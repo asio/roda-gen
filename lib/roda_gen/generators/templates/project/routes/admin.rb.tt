@@ -42,7 +42,9 @@ class <%= @app.camel %>
         target = admin_target!(r)
         DB[:account_lockouts].where(id: target.id).delete
         DB[:account_login_failures].where(id: target.id).delete
-        <%= @app.camel %>Mailer.sendmail('/account-unlocked', target.email, I18n.locale.to_s)
+        # The target's language, not the admin's request locale
+        locale = (target.profile&.language || I18n.default_locale).to_s
+        <%= @app.camel %>Mailer.sendmail('/account-unlocked', target.email, locale)
         audit_admin_action('admin.account.unlock', target)
         flash[:notice] = t('admin.locked_accounts.unlocked', email: target.email)
         r.redirect '/'

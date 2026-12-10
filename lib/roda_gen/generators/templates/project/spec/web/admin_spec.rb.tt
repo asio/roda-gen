@@ -240,6 +240,18 @@ RSpec.describe 'admin actions' do
       expect(last_audit('admin.account.unlock', actor_id: admin.id)).not_to be_nil
     end
 
+    it "sends the unlock mail in the target's language, not the admin's request locale" do
+      sign_in_admin
+      locked = make_account(locked: true) # profile language sv, admin browses /en
+      Mail::TestMailer.deliveries.clear
+
+      post '/admin/accounts/unlock', 'account_id' => locked.id, '_csrf' => data_csrf('admin-locked-results')
+
+      expected = I18n.t('mailers.account_unlocked.subject',
+                        app: <%= @app.camel %>Config.site.company.name, locale: :sv)
+      expect(Mail::TestMailer.deliveries.last.subject).to eq(expected)
+    end
+
     it '404s when the target account does not exist' do
       sign_in_admin
       post '/admin/accounts/unlock', 'account_id' => 0, '_csrf' => data_csrf('admin-locked-results')
