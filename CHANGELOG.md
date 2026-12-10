@@ -14,6 +14,7 @@ All notable changes to roda-gen, Keep a Changelog shape (https://keepachangelog.
 
 ### Fixed
 
+- The generated upload.js left every submit button disabled when a 2xx response carried a non-JSON body (a proxy error page, for instance): JSON.parse threw inside the load listener and the promise never settled. The parse now rejects into the existing failure path, which marks the row failed and re-enables the buttons
 - The generated navbar collided at phone widths: the account button's email overflowed onto the brand (worse with the admin controls next to it), and the open account menu hung off-screen left of an admin's icon row. The button shows an icon under sm and the truncated email from sm up, and the menu pins to the viewport under sm, overriding daisyUI's anchored position. Verified with 375px and 1280px Playwright screenshots
 
 ## [1.1.0] - 2026-12-10

@@ -17,7 +17,13 @@
       });
       xhr.addEventListener('load', function () {
         if (xhr.status >= 200 && xhr.status < 300) {
-          resolve(JSON.parse(xhr.responseText));
+          // A throw here would settle nothing and leave the submit buttons disabled,
+          // a proxy can hand back a 2xx HTML page
+          try {
+            resolve(JSON.parse(xhr.responseText));
+          } catch (error) {
+            reject(xhr.status);
+          }
         } else {
           reject(xhr.status);
         }
