@@ -12,6 +12,10 @@ All notable changes to roda-gen, Keep a Changelog shape (https://keepachangelog.
 
 - The generated TOTP code fields (otp-auth, otp-setup confirmation, otp-unlock) moved from autocomplete="off" to one-time-code, so password managers that hold the TOTP secret can fill the current code; recovery-auth stays off since recovery codes come from a saved list
 
+### Fixed
+
+- The generated navbar collided at phone widths: the account button's email overflowed onto the brand (worse with the admin controls next to it), and the open account menu hung off-screen left of an admin's icon row. The button shows an icon under sm and the truncated email from sm up, and the menu pins to the viewport under sm, overriding daisyUI's anchored position. Verified with 375px and 1280px Playwright screenshots
+
 ## [1.1.0] - 2026-12-10
 
 ### Added
