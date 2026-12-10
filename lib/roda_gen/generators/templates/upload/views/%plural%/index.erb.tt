@@ -11,8 +11,9 @@
 <ul class="mt-6 space-y-1">
   <%% @<%= @plural %>.each do |record| %>
     <li>
-      <a href="/<%= @plural %>/<%%= record.id %>"><%%= record.file.metadata['relative_path'] || record.file.original_filename %></a>
-      <%% if record.file(:thumb) %><img src="/<%= @plural %>/<%%= record.id %>/thumb" alt="" class="inline h-8"><%% end %>
+      <%%# link_to and localized_url keep the locale prefix, raw paths would 302 per click and per thumb -%>
+      <%%== link_to(h(record.file.metadata['relative_path'] || record.file.original_filename), "/<%= @plural %>/#{record.id}") %>
+      <%% if record.file(:thumb) %><img src="<%%= localized_url("/<%= @plural %>/#{record.id}/thumb") %>" alt="" class="inline h-8"><%% end %>
     </li>
   <%% end %>
 </ul>

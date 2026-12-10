@@ -2,19 +2,22 @@
 
 require 'spec_helper'
 
+# LocaleKit 302s bare GETs to /<locale>/…, so the specs target /en/ directly
 RSpec.describe '/<%= @plural %> routes' do
   describe 'GET /<%= @plural %>' do
     it 'renders the index' do
       <%= @resource.camel %>.create(name: 'alpha')
       <%= @resource.camel %>.create(name: 'beta')
 
-      get '/<%= @plural %>'
+      get '/en/<%= @plural %>'
       expect(last_response.status).to eq(200)
       expect(last_response.body).to include('alpha', 'beta')
     end
 
     it 'shows an empty state when no records exist' do
-      get '/<%= @plural %>'
+      # The suite never truncates between examples, empty the table here
+      <%= @resource.camel %>.dataset.delete
+      get '/en/<%= @plural %>'
       expect(last_response.body).to include('No <%= @plural %> yet')
     end
   end
@@ -23,13 +26,13 @@ RSpec.describe '/<%= @plural %> routes' do
     it 'renders the record' do
       record = <%= @resource.camel %>.create(name: 'gamma')
 
-      get "/<%= @plural %>/#{record.id}"
+      get "/en/<%= @plural %>/#{record.id}"
       expect(last_response.status).to eq(200)
       expect(last_response.body).to include('gamma')
     end
 
     it '404s on an unknown id' do
-      get '/<%= @plural %>/99999'
+      get '/en/<%= @plural %>/99999'
       expect(last_response.status).to eq(404)
     end
   end

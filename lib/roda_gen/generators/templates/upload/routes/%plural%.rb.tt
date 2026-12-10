@@ -29,11 +29,13 @@ class <%= @app.camel %>
               record.save_changes
             end
           end
-          flash[:notice] = "Uploaded #{@pending.size} file(s)"
+          flash[:notice] = t('uploads.uploaded', count: @pending.size,
+                                                 default: "Uploaded #{@pending.size} file(s)")
           r.redirect '/<%= @plural %>'
         else
           # Render, not redirect, so the form replays the cached uploads in hidden fields
-          flash.now[:error] = "Upload failed: #{failed.flat_map { |u| u.errors.full_messages }.uniq.join(', ')}"
+          errors = failed.flat_map { |u| u.errors.full_messages }.uniq.join(', ')
+          flash.now[:error] = t('uploads.failed', errors: errors, default: "Upload failed: #{errors}")
           @<%= @plural %> = <%= @resource.camel %>.where(account_id: current_account.id).reverse(:id).limit(10).all
           view('<%= @plural %>/index')
         end

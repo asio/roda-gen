@@ -4,4 +4,4 @@
 <p>created: <%%= @record.created_at %></p>
 <p>updated: <%%= @record.updated_at %></p>
 
-<p><a href="/<%= @plural %>">← Back to <%= @plural %></a></p>
+<p><%%== link_to('← Back to <%= @plural %>', '/<%= @plural %>') %></p>

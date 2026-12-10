@@ -5,7 +5,8 @@
 <%% else %>
   <ul>
     <%% @records.each do |record| %>
-      <li><a href="/<%= @plural %>/<%%= record.id %>"><%%= h record.name %></a></li>
+      <%%# link_to keeps the locale prefix (locale_kit), a raw <a href> would 302 every click -%>
+      <li><%%== link_to(h(record.name), "/<%= @plural %>/#{record.id}") %></li>
     <%% end %>
   </ul>
 <%% end %>
