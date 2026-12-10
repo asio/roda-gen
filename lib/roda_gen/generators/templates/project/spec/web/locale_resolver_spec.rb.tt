@@ -31,4 +31,10 @@ RSpec.describe 'LocaleKit user_locale_resolver' do
     get '/robots.txt'
     expect(last_response.status).to eq(200)
   end
+
+  # Pinned in 51_locale_kit.rb whatever the gem's default: detection on an
+  # excluded path would run user_locale_resolver (a DB read) per asset request
+  it 'keeps detection off on excluded paths' do
+    expect(LocaleKit.configuration.detect_on_excluded_paths).to be false
+  end
 end

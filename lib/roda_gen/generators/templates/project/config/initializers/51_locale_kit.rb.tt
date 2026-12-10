@@ -11,6 +11,11 @@ LocaleKit.configure do |c|
                      <%= @app.camel %>::SessionlessPaths::EXACT +
                      %w[/consent /consent/withdraw /push]
 
+  # Explicit, not the gem default: nothing above renders locale-dependent
+  # output, and detection would run user_locale_resolver (a DB read) on
+  # every asset request a dev server serves itself
+  c.detect_on_excluded_paths = false
+
   # Runs on every request, so session-only, no DB. Returning env lets user_locale_resolver
   # share CurrentAccountHelper's memo
   c.current_user_resolver do |env|
