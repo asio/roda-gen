@@ -13,7 +13,7 @@
       compute_hmac alone fails the session-binding check on submit -%>
   <input type="hidden" name="<%%= rodauth.webauthn_auth_challenge_hmac_param %>" value="<%%= rodauth.webauthn_credential_challenge_hmac(cred.challenge) %>">
   <input type="text" name="<%%= rodauth.webauthn_auth_param %>" id="webauthn-auth" value=""
-         class="hidden" aria-hidden="true">
+         class="hidden" aria-hidden="true" autocomplete="off">
 
   <div id="webauthn-auth-button">
     <button type="submit" class="btn btn-primary w-full"><%%= rodauth.webauthn_auth_button %></button>

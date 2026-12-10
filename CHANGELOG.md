@@ -2,6 +2,12 @@
 
 All notable changes to roda-gen, Keep a Changelog shape (https://keepachangelog.com/en/1.1.0/), SemVer (https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- autocomplete tokens on the generated personal-data fields (WCAG 1.3.5): given-name, family-name, street-address, postal-code, address-level2, country, language and tel on create-account and the profile form, off on display-only, admin and WebAuthn carrier inputs; erb_lint's RequireInputAutocomplete linter is now on
+
 ## [1.1.0] - 2026-12-10
 
 ### Added

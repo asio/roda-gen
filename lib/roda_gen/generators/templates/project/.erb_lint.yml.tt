@@ -11,7 +11,7 @@ exclude:
 EnableDefaultLinters: true
 linters:
   RequireInputAutocomplete:
-    enabled: false # wants autocomplete= on every <input>, opt in when ready
+    enabled: true # WCAG 1.3.5, every text-like <input> declares a token or off
   SpaceInHtmlTag:
     enabled: false # clashes with the layout's column-aligned attributes
   Rubocop:

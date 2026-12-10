@@ -25,7 +25,7 @@
                     <button type="submit" name="op" value="enable"  class="btn btn-xs btn-success"><%%= t('admin.flags.enable') %></button>
                     <button type="submit" name="op" value="disable" class="btn btn-xs btn-error"><%%= t('admin.flags.disable') %></button>
                     <span class="join">
-                      <input type="number" name="value" min="0" max="100" class="input input-xs input-bordered join-item w-20" aria-label="<%%= t('admin.flags.set_percentage') %>">
+                      <input type="number" name="value" min="0" max="100" autocomplete="off" class="input input-xs input-bordered join-item w-20" aria-label="<%%= t('admin.flags.set_percentage') %>">
                       <button type="submit" name="op" value="percentage" class="btn btn-xs join-item"><%%= t('admin.flags.set_percentage') %></button>
                     </span>
                   </form>
@@ -43,7 +43,7 @@
       <%%== csrf_tag('/admin/flags') %>
       <label class="block">
         <span class="block mb-1 text-sm font-medium"><%%= t('admin.flags.new_key') %></span>
-        <input type="text" name="key" class="input input-bordered" required>
+        <input type="text" name="key" class="input input-bordered" autocomplete="off" required>
       </label>
       <button type="submit" class="btn btn-primary"><%%= t('admin.flags.create') %></button>
     </form>

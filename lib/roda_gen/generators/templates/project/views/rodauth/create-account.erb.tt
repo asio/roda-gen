@@ -49,7 +49,7 @@
     <div class="grid sm:grid-cols-2 gap-3">
       <label class="block">
         <span class="block mb-1 text-sm font-medium"><%%= t('forms.create_account.label.first_name') %></span>
-        <input type="text" name="first_name" class="input w-full"
+        <input type="text" name="first_name" class="input w-full" autocomplete="given-name"
                value="<%%= rodauth.param_or_nil('first_name') %>" required>
         <%% if err = rodauth.field_error('first_name') %>
           <p class="text-error text-sm mt-1"><%%= err %></p>
@@ -58,7 +58,7 @@
 
       <label class="block">
         <span class="block mb-1 text-sm font-medium"><%%= t('forms.create_account.label.last_name') %></span>
-        <input type="text" name="last_name" class="input w-full"
+        <input type="text" name="last_name" class="input w-full" autocomplete="family-name"
                value="<%%= rodauth.param_or_nil('last_name') %>" required>
         <%% if err = rodauth.field_error('last_name') %>
           <p class="text-error text-sm mt-1"><%%= err %></p>
@@ -68,7 +68,7 @@
 
     <label class="block">
       <span class="block mb-1 text-sm font-medium"><%%= t('forms.create_account.label.address') %></span>
-      <input type="text" name="address" class="input w-full"
+      <input type="text" name="address" class="input w-full" autocomplete="street-address"
              value="<%%= rodauth.param_or_nil('address') %>" required>
       <%% if err = rodauth.field_error('address') %>
         <p class="text-error text-sm mt-1"><%%= err %></p>
@@ -78,7 +78,7 @@
     <div class="grid sm:grid-cols-3 gap-3">
       <label class="block">
         <span class="block mb-1 text-sm font-medium"><%%= t('forms.create_account.label.postal_code') %></span>
-        <input type="text" name="postal_code" class="input w-full"
+        <input type="text" name="postal_code" class="input w-full" autocomplete="postal-code"
                value="<%%= rodauth.param_or_nil('postal_code') %>" required>
         <%% if err = rodauth.field_error('postal_code') %>
           <p class="text-error text-sm mt-1"><%%= err %></p>
@@ -87,7 +87,7 @@
 
       <label class="block">
         <span class="block mb-1 text-sm font-medium"><%%= t('forms.create_account.label.city') %></span>
-        <input type="text" name="city" class="input w-full"
+        <input type="text" name="city" class="input w-full" autocomplete="address-level2"
                value="<%%= rodauth.param_or_nil('city') %>" required>
         <%% if err = rodauth.field_error('city') %>
           <p class="text-error text-sm mt-1"><%%= err %></p>
@@ -98,7 +98,7 @@
 
     <label class="block">
       <span class="block mb-1 text-sm font-medium"><%%= t('forms.create_account.label.country') %></span>
-      <select name="country" class="select w-full" required>
+      <select name="country" class="select w-full" autocomplete="country" required>
         <%% countries.each do |c| %>
           <option value="<%%= c.iso_code %>"<%%= ' selected' if rodauth.param_or_nil('country') == c.iso_code %>><%%= c.name %></option>
         <%% end %>
@@ -111,7 +111,7 @@
     <div class="grid sm:grid-cols-2 gap-3">
       <label class="block">
         <span class="block mb-1 text-sm font-medium"><%%= t('forms.create_account.label.language') %></span>
-        <select name="language" class="select w-full" required>
+        <select name="language" class="select w-full" autocomplete="language" required>
           <%% languages_by_country.each do |(country_iso, country_name), langs| %>
             <optgroup label="<%%= country_name %>" data-country-iso="<%%= country_iso %>">
               <%% langs.each do |lang| %>
@@ -144,7 +144,7 @@
 
     <label class="block">
       <span class="block mb-1 text-sm font-medium"><%%= t('forms.create_account.label.mobile_number') %></span>
-      <input type="tel" name="mobile_number" class="input w-full"
+      <input type="tel" name="mobile_number" class="input w-full" autocomplete="tel"
              value="<%%= rodauth.param_or_nil('mobile_number') %>" required>
       <%% if err = rodauth.field_error('mobile_number') %>
         <p class="text-error text-sm mt-1"><%%= err %></p>
@@ -156,7 +156,7 @@
         <span class="block mb-1 text-sm font-medium"><%%= t('forms.create_account.label.personal_identity_number') %></span>
         <input type="text" name="personal_identity_number" class="input w-full"
                value="<%%= rodauth.param_or_nil('personal_identity_number') %>"
-               required inputmode="numeric"
+               required inputmode="numeric" autocomplete="off"
                pattern="[0-9]{12}" maxlength="12"
                placeholder="YYYYMMDDNNNN">
         <%% if err = rodauth.field_error('personal_identity_number') %>

@@ -14,12 +14,12 @@
     <%%# Disabled on purpose, email changes via change-login and personal_identity_number is immutable after signup -%>
     <label class="block">
       <span class="block mb-1 text-sm font-medium"><%%= t('forms.create_account.label.email') %></span>
-      <input type="email" class="input w-full" value="<%%= current_account.email %>" disabled>
+      <input type="email" class="input w-full" value="<%%= current_account.email %>" disabled autocomplete="off">
     </label>
 
     <label class="block">
       <span class="block mb-1 text-sm font-medium"><%%= t('forms.create_account.label.personal_identity_number') %></span>
-      <input type="text" class="input w-full" value="<%%= @profile.personal_identity_number %>" disabled>
+      <input type="text" class="input w-full" value="<%%= @profile.personal_identity_number %>" disabled autocomplete="off">
     </label>
   </fieldset>
 
@@ -29,13 +29,13 @@
     <div class="grid sm:grid-cols-2 gap-3">
       <label class="block">
         <span class="block mb-1 text-sm font-medium"><%%= t('forms.create_account.label.first_name') %></span>
-        <input type="text" name="first_name" id="field-first_name" class="input w-full" value="<%%= @profile.first_name %>" required <%%== field_error_aria(:first_name) %>>
+        <input type="text" name="first_name" id="field-first_name" class="input w-full" autocomplete="given-name" value="<%%= @profile.first_name %>" required <%%== field_error_aria(:first_name) %>>
         <%%== field_error_for(:first_name) %>
       </label>
 
       <label class="block">
         <span class="block mb-1 text-sm font-medium"><%%= t('forms.create_account.label.last_name') %></span>
-        <input type="text" name="last_name" id="field-last_name" class="input w-full" value="<%%= @profile.last_name %>" required <%%== field_error_aria(:last_name) %>>
+        <input type="text" name="last_name" id="field-last_name" class="input w-full" autocomplete="family-name" value="<%%= @profile.last_name %>" required <%%== field_error_aria(:last_name) %>>
         <%%== field_error_for(:last_name) %>
       </label>
     </div>
@@ -57,27 +57,27 @@
 
     <label class="block">
       <span class="block mb-1 text-sm font-medium"><%%= t('forms.create_account.label.address') %></span>
-      <input type="text" name="address" id="field-address" class="input w-full" value="<%%= @profile.address %>" required <%%== field_error_aria(:address) %>>
+      <input type="text" name="address" id="field-address" class="input w-full" autocomplete="street-address" value="<%%= @profile.address %>" required <%%== field_error_aria(:address) %>>
       <%%== field_error_for(:address) %>
     </label>
 
     <div class="grid sm:grid-cols-2 gap-3">
       <label class="block">
         <span class="block mb-1 text-sm font-medium"><%%= t('forms.create_account.label.postal_code') %></span>
-        <input type="text" name="postal_code" id="field-postal_code" class="input w-full" value="<%%= @profile.postal_code %>" required <%%== field_error_aria(:postal_code) %>>
+        <input type="text" name="postal_code" id="field-postal_code" class="input w-full" autocomplete="postal-code" value="<%%= @profile.postal_code %>" required <%%== field_error_aria(:postal_code) %>>
         <%%== field_error_for(:postal_code) %>
       </label>
 
       <label class="block">
         <span class="block mb-1 text-sm font-medium"><%%= t('forms.create_account.label.city') %></span>
-        <input type="text" name="city" id="field-city" class="input w-full" value="<%%= @profile.city %>" required <%%== field_error_aria(:city) %>>
+        <input type="text" name="city" id="field-city" class="input w-full" autocomplete="address-level2" value="<%%= @profile.city %>" required <%%== field_error_aria(:city) %>>
         <%%== field_error_for(:city) %>
       </label>
     </div>
 
     <label class="block">
       <span class="block mb-1 text-sm font-medium"><%%= t('forms.create_account.label.country') %></span>
-      <select name="country" id="field-country" class="select w-full" required <%%== field_error_aria(:country) %>>
+      <select name="country" id="field-country" class="select w-full" autocomplete="country" required <%%== field_error_aria(:country) %>>
         <%% SignupFormData.countries.each do |c| %>
           <option value="<%%= c.iso_code %>"<%%= ' selected' if @profile.country == c.iso_code %>><%%= c.name %></option>
         <%% end %>
@@ -92,7 +92,7 @@
     <div class="grid sm:grid-cols-2 gap-3">
       <label class="block">
         <span class="block mb-1 text-sm font-medium"><%%= t('forms.create_account.label.language') %></span>
-        <select name="language" id="field-language" class="select w-full" required <%%== field_error_aria(:language) %>>
+        <select name="language" id="field-language" class="select w-full" autocomplete="language" required <%%== field_error_aria(:language) %>>
           <%% SignupFormData.languages_by_country.each do |(country_iso, country_name), langs| %>
             <optgroup label="<%%= country_name %>" data-country-iso="<%%= country_iso %>">
               <%% langs.each do |lang| %>
@@ -125,7 +125,7 @@
 
     <label class="block">
       <span class="block mb-1 text-sm font-medium"><%%= t('forms.create_account.label.mobile_number') %></span>
-      <input type="tel" name="mobile_number" id="field-mobile_number" class="input w-full" value="<%%= @profile.mobile_number %>" required <%%== field_error_aria(:mobile_number) %>>
+      <input type="tel" name="mobile_number" id="field-mobile_number" class="input w-full" autocomplete="tel" value="<%%= @profile.mobile_number %>" required <%%== field_error_aria(:mobile_number) %>>
       <%%== field_error_for(:mobile_number) %>
     </label>
   </fieldset>
