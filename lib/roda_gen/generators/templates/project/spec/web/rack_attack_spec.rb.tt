@@ -103,8 +103,13 @@ RSpec.describe 'Rack::Attack auth-throttle matcher' do
       expect(request.body.read).to include('User@X.se')
     end
 
-    it 'answers nil for malformed JSON' do
-      expect(Rack::Attack.auth_login_param(json_request('{nope'))).to be_nil
+    it 'buckets malformed JSON under the shared sentinel' do
+      expect(Rack::Attack.auth_login_param(json_request('{nope'))).to eq('invalid')
+    end
+
+    it 'buckets a body padded past the read cap under the shared sentinel' do
+      padded = %({"login":"user@x.se","password":"p","pad":"#{'x' * 17_000}"})
+      expect(Rack::Attack.auth_login_param(json_request(padded))).to eq('invalid')
     end
 
     it 'answers nil when no login is present' do

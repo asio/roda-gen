@@ -66,16 +66,21 @@ class << Rack::Attack
   # those, a JSON credential spray would miss the per-email counter. The read cap
   # bounds pre-throttle work, the rewind hands the body back to the app untouched
   def auth_login_param(req)
-    login = if req.media_type == 'application/json'
-              body = req.body&.read(16_384)
-              req.body&.rewind
-              JSON.parse(body.to_s)['login']
-            else
-              req.params['login']
-            end
-    login.to_s.downcase.strip unless login.to_s.empty?
+    return normalize_login(req.params['login']) unless req.media_type == 'application/json'
+
+    body = req.body&.read(16_385)
+    req.body&.rewind
+    # Oversized and unparseable bodies share one strict bucket, a spray padded
+    # past the cap must not slip the per-email counter
+    return 'invalid' if body.to_s.bytesize > 16_384
+
+    normalize_login(JSON.parse(body.to_s)['login'])
   rescue JSON::ParserError
-    nil
+    'invalid'
+  end
+
+  def normalize_login(login)
+    login.to_s.downcase.strip unless login.to_s.empty?
   end
 end
 
