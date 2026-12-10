@@ -75,6 +75,20 @@ RSpec.describe RodaGen::Generators::Daemon do
     end
   end
 
+  it 'refuses the names of shipped daemons, --force included' do
+    in_generated_project do |root|
+      base_before = File.read(File.join(root, 'lib/daemon/base.rb'))
+
+      expect do
+        capture_stdout do
+          described_class.new(['base'], force: true).invoke_all
+        end
+      end.to raise_error(SystemExit).and(output(/"base" is a daemon the scaffold ships/).to_stderr)
+
+      expect(File.read(File.join(root, 'lib/daemon/base.rb'))).to eq(base_before)
+    end
+  end
+
   it 'rejects a --channel that is not snake_case' do
     in_generated_project do
       expect do

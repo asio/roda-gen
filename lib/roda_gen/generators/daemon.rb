@@ -14,6 +14,10 @@ module RodaGen
     class Daemon < Thor::Group
       include Thor::Actions
 
+      # Daemons the project scaffold ships under lib/daemon/; generating
+      # over them breaks the daemon layer, --force included.
+      SHIPPED = %w[base gdpr_worker push_sender shrine_cache_cleaner].freeze
+
       def self.exit_on_failure? = true
 
       argument :raw_name, type: :string, banner: 'NAME'
@@ -44,6 +48,11 @@ module RodaGen
         @daemon      = AppName.new(raw_name)
         @daemon_name = @daemon.snake
         @channel     = options[:channel] || @daemon_name
+
+        if SHIPPED.include?(@daemon_name)
+          say_error "#{@daemon_name.inspect} is a daemon the scaffold ships, pick another name"
+          exit 1
+        end
 
         unless AppName::VALID.match?(@channel)
           say_error "invalid channel #{@channel.inspect}: must match #{AppName::VALID.source}"
