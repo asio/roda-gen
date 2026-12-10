@@ -41,7 +41,7 @@ class <%= @app.camel %>
     argon2_secret  { <%= @app.camel %>Config.rodauth.argon2_secret }
 
     # Pinned, not request.host, or a hostile Host header sends reset-password links to the
-    # attacker. HostAllowlist in 45_security.rb is the request-layer half
+    # attacker. HostAllowlist in 26_host_allowlist.rb is the request-layer half
     base_url { "#{<%= @app.camel %>Config.site.domain.scheme}://#{<%= @app.camel %>Config.site.domain.host}" }
     domain   { <%= @app.camel %>Config.site.domain.host }
 

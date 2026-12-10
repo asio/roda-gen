@@ -1,0 +1,32 @@
+# frozen_string_literal: true
+
+class <%= @app.camel %>
+  # Defence in depth on Rodauth's base_url, without it Host: attacker could trigger
+  # a reset-password email whose link points at the attacker. Ordered before the
+  # session middleware, untrusted input is rejected as early as possible
+  class HostAllowlist
+    def initialize(app, allowed_hosts:)
+      @app = app
+      @allowed_hosts = allowed_hosts.compact.freeze
+    end
+
+    def call(env)
+      host_header = env['HTTP_HOST']
+      host = if host_header
+               colon_index = host_header.index(':')
+               colon_index ? host_header.byteslice(0, colon_index) : host_header
+             end
+
+      return [400, { 'Content-Type' => 'text/plain' }, ['Bad Request']] unless @allowed_hosts.include?(host)
+
+      @app.call(env)
+    end
+  end
+
+  # simplecov:disable — env-gated, no test run boots this block
+  configure :production do
+    use HostAllowlist,
+        allowed_hosts: [<%= @app.camel %>Config.site.domain.host] + Array(<%= @app.camel %>Config.site.allowed_hosts)
+  end
+  # simplecov:enable
+end

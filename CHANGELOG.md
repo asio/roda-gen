@@ -11,6 +11,7 @@ All notable changes to roda-gen, Keep a Changelog shape (https://keepachangelog.
 ### Changed
 
 - Impersonation in the generated scaffold now switches Rodauth's own session through rodauth-become_account instead of a session-key overlay, so Rodauth flows act on the target too; a start requires the target's privileges to be a subset of the impersonator's and refuses closed accounts, accounts with a second factor, self and nesting, and a revoked grant forces the stop on the next request
+- HostAllowlist moved from 45_security.rb to its own 26_host_allowlist.rb, ahead of the session middleware — a rejected Host header is answered before any session machinery wraps the request
 
 ### Security
 
