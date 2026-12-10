@@ -15,7 +15,7 @@
       <span class="block mb-1 text-sm font-medium"><%%= rodauth.otp_auth_label %></span>
       <input type="text" name="<%%= rodauth.otp_auth_param %>"
              class="input w-full" required inputmode="numeric"
-             autocomplete="off">
+             autocomplete="one-time-code">
       <%% if err = rodauth.field_error(rodauth.otp_auth_param) %>
         <p class="text-error text-sm mt-1"><%%= err %></p>
       <%% end %>
