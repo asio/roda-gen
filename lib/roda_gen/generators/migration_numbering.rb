@@ -9,11 +9,17 @@ module RodaGen
     # The including generator must expose `@context` (a ProjectContext)
     # by the time this method is called.
     module MigrationNumbering
+      # A re-run reuses the existing `NNN_<stem>.rb` filename, so --force
+      # refreshes the migration in place instead of writing a duplicate
+      # under the next number.
       def next_migration_filename(stem)
-        existing = Dir[File.join(@context.root, 'db/migrate/*.rb')]
-                   .map { |f| File.basename(f) }
-                   .map { |b| (b[/^(\d+)_/, 1] || '0').to_i }
-        next_num = (existing.max || 0) + 1
+        basenames = Dir[File.join(@context.root, 'db/migrate/*.rb')]
+                    .map { |f| File.basename(f) }
+
+        existing = basenames.find { |b| b.match?(/\A\d+_#{Regexp.escape(stem)}\.rb\z/) }
+        return existing.delete_suffix('.rb') if existing
+
+        next_num = basenames.map { |b| (b[/^(\d+)_/, 1] || '0').to_i }.max.to_i + 1
         format('%03d_%s', next_num, stem)
       end
     end

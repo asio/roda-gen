@@ -51,6 +51,18 @@ RSpec.describe RodaGen::Generators::Model do
     end
   end
 
+  it 'reuses the existing migration filename on a --force re-run' do
+    in_generated_project do |root|
+      capture_stdout do
+        described_class.new(['user'], force: true).invoke_all
+        described_class.new(['user'], force: true).invoke_all
+      end
+
+      migrations = Dir[File.join(root, 'db/migrate/*_create_users.rb')]
+      expect(migrations.map { |f| File.basename(f) }).to eq(['016_create_users.rb'])
+    end
+  end
+
   it '--plural overrides the default pluralization' do
     in_generated_project do |root|
       capture_stdout do
