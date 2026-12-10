@@ -75,6 +75,16 @@ RSpec.describe RodaGen::Generators::Daemon do
     end
   end
 
+  it 'rejects a --channel that is not snake_case' do
+    in_generated_project do
+      expect do
+        capture_stdout do
+          described_class.new(['orders'], force: true, channel: 'order-placed').invoke_all
+        end
+      end.to raise_error(SystemExit).and(output(/invalid channel "order-placed"/).to_stderr)
+    end
+  end
+
   it 'aborts with a helpful message when not inside a roda-gen project' do
     Dir.mktmpdir do |dir|
       Dir.chdir(dir) do

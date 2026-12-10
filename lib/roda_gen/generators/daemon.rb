@@ -37,10 +37,18 @@ module RodaGen
         exit 1
       end
 
+      # The channel becomes a method name (handle_<channel>) in the
+      # generated daemon, so it gets the same snake_case constraint as
+      # every other name.
       def validate_name
         @daemon      = AppName.new(raw_name)
         @daemon_name = @daemon.snake
         @channel     = options[:channel] || @daemon_name
+
+        unless AppName::VALID.match?(@channel)
+          say_error "invalid channel #{@channel.inspect}: must match #{AppName::VALID.source}"
+          exit 1
+        end
       rescue AppName::InvalidName => e
         say_error e.message
         exit 1
